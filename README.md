@@ -1,7 +1,34 @@
 # ![](https://github.com/aimacode/aima-java/blob/gh-pages/aima3e/images/aima3e.jpg)aima-scala [![test](https://github.com/aimacode/aima-scala/actions/workflows/test.yml/badge.svg)](https://github.com/aimacode/aima-scala/actions/workflows/test.yml) [![Gitter](https://badges.gitter.im/aima-scala/community.svg)](https://gitter.im/aima-scala/community?utm_source=badge&utm_medium=badge&utm_campaign=pr-badge)
 Scala implementation of algorithms from [Russell](http://www.cs.berkeley.edu/~russell/) And [Norvig's](http://www.norvig.com/) [Artificial Intelligence - A Modern Approach 3rd Edition](http://aima.cs.berkeley.edu/). You can use this in conjunction with a course on AI, or for study on your own.
 
-## Formating the code
+## Index of Implemented Algorithms
+
+The figures are those of the 3rd edition, with the matching figure of the 4th edition; the [issues](https://github.com/aimacode/aima-scala/issues) list the algorithms still to implement, one per figure.
+
+|3rd ed.|4th ed.|Name (in book)|Code|
+|:---:|:---:|:---|:---|
+|2.3|2.3|Table-Driven-Vacuum-Agent|[TableDrivenVacuumAgentProgram](core/src/main/scala/aima/core/environment/vacuum/TableDrivenVacuumAgentProgram.scala)|
+|2.7|2.7|Table-Driven-Agent|[TableDrivenAgentProgram](core/src/main/scala/aima/core/agent/TableDrivenAgentProgram.scala)|
+|2.8|2.8|Reflex-Vacuum-Agent|[SimpleReflexVacuumAgentProgram](core/src/main/scala/aima/core/environment/vacuum/SimpleReflexVacuumAgentProgram.scala)|
+|2.10|2.10|Simple-Reflex-Agent|[SimpleReflexAgentProgram](core/src/main/scala/aima/core/agent/SimpleReflexAgentProgram.scala)|
+|2.12|2.12|Model-Based-Reflex-Agent|[ModelBasedReflexAgentProgram](core/src/main/scala/aima/core/agent/ModelBasedReflexAgentProgram.scala)|
+|3.1|x|Simple-Problem-Solving-Agent|[SimpleProblemSolvingAgentProgram](core/src/main/scala/aima/core/agent/SimpleProblemSolvingAgentProgram.scala)|
+|3.7|3.7|Tree-Search|[TreeSearch](core/src/main/scala/aima/core/search/uninformed/TreeSearch.scala)|
+|3.7|3.7|Graph-Search|[GraphSearch](core/src/main/scala/aima/core/search/uninformed/GraphSearch.scala)|
+|3.11|3.9|Breadth-First-Search|[BreadthFirstSearch](core/src/main/scala/aima/core/search/uninformed/BreadthFirstSearch.scala)|
+|3.14|3.9|Uniform-Cost-Search|[UniformCostSearch](core/src/main/scala/aima/core/search/uninformed/UniformCostSearch.scala)|
+|3.17|3.12|Depth-Limited-Search|[DepthLimitedTreeSearch](core/src/main/scala/aima/core/search/uninformed/DepthLimitedTreeSearch.scala)|
+|3.18|3.12|Iterative-Deepening-Search|[IterativeDeepeningSearch](core/src/main/scala/aima/core/search/uninformed/IterativeDeepeningSearch.scala)|
+|3.26|3.22|Recursive-Best-First-Search|[RecursiveBestFirstSearch](core/src/main/scala/aima/core/search/informed/RecursiveBestFirstSearch.scala)|
+|4.2|4.2|Hill-Climbing|[HillClimbing](core/src/main/scala/aima/core/search/local/HillClimbing.scala)|
+|4.5|4.4|Simulated-Annealing|[SimulatedAnnealingSearch](core/src/main/scala/aima/core/search/local/SimulatedAnnealingSearch.scala)|
+|4.8|4.7|Genetic-Algorithm|[GeneticAlgorithm](core/src/main/scala/aima/core/search/local/GeneticAlgorithm.scala)|
+|4.11|4.10|And-Or-Graph-Search|[AndOrGraphSearch](core/src/main/scala/aima/core/search/contingency/AndOrGraphSearch.scala)|
+|4.21|4.20|Online-DFS-Agent|[OnlineDFSAgent](core/src/main/scala/aima/core/agent/basic/OnlineDFSAgent.scala)|
+|4.24|4.23|LRTA\*-Agent|[LRTAStarAgent](core/src/main/scala/aima/core/agent/basic/LRTAStarAgent.scala)|
+|5.3|5.3|Minimax-Decision|[MinimaxSearch](core/src/main/scala/aima/core/search/adversarial/MinimaxSearch.scala)|
+
+## Formatting the code
 ```bash
 sbt scalafmt
 ```
