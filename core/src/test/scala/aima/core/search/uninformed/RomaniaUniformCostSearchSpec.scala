@@ -13,16 +13,16 @@ import scala.reflect.ClassTag
 class RomaniaUniformCostSearchSpec extends Specification {
 
   "going from Arad to Arad must return no actions" in new context {
-    search(new RomaniaRoadProblem(In(Arad), In(Arad)), NoAction) must beEmpty
+    search(new RomaniaRoadProblem(In(Arad), In(Arad)), NoAction) must beSome(List.empty[RomaniaAction])
   }
 
   "going from Arad to Bucharest must return a list of actions" in new context {
-    search(new RomaniaRoadProblem(In(Arad), In(Bucharest)), NoAction) must_== List(
+    search(new RomaniaRoadProblem(In(Arad), In(Bucharest)), NoAction) must_== Some(List(
       GoTo(Sibiu),
       GoTo(RimnicuVilcea),
       GoTo(Pitesti),
       GoTo(Bucharest)
-    )
+    ))
   }
 
   trait context extends Scope with UniformCostSearch[RomaniaState, RomaniaAction] {

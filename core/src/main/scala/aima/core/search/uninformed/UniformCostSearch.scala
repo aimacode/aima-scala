@@ -13,16 +13,16 @@ trait UniformCostSearch[State, Action]
 
   type Node = CostNode[State, Action]
 
-  def search(problem: Problem[State, Action], noAction: Action): List[Action] = {
+  def search(problem: Problem[State, Action], noAction: Action): Option[List[Action]] = {
     val initialFrontier = newFrontier(problem.initialState, noAction)
 
     @tailrec def searchHelper(
         frontier: Frontier[State, Action, Node],
         exploredSet: Set[State] = Set.empty[State]
-    ): List[Action] = {
+    ): Option[List[Action]] = {
       frontier.removeLeaf match {
-        case None                                               => List.empty[Action]
-        case Some((leaf, _)) if problem.isGoalState(leaf.state) => solution(leaf)
+        case None                                               => None // failure
+        case Some((leaf, _)) if problem.isGoalState(leaf.state) => Some(solution(leaf))
         case Some((leaf, updatedFrontier)) =>
           val updatedExploredSet = exploredSet + leaf.state
           val childNodes = for {
