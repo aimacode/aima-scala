@@ -7,7 +7,29 @@ import aima.core.search.api.OnlineSearchProblem
 import Ordering.Double.TotalOrdering
 
 /**
+  * <pre>
+  * function LRTA*-AGENT(s') returns an action
+  *   inputs: s', a percept that identifies the current state
+  *   persistent: result, a table, indexed by state and action, initially empty
+  *               H, a table of cost estimates indexed by state, initially empty
+  *               s, a, the previous state and action, initially null
   *
+  *   if GOAL-TEST(s') then return stop
+  *   if s' is a new state (not in H) then H[s'] &larr; h(s')
+  *   if s is not null
+  *     result[s, a] &larr; s'
+  *     H[s] &larr; min LRTA*-COST(s, b, result[s, b], H)
+  *           b (element of) ACTIONS(s)
+  *   a &larr; an action b in ACTIONS(s') that minimizes LRTA*-COST(s', b, result[s', b], H)
+  *   s &larr; s'
+  *   return a
+  *
+  * function LRTA*-COST(s, a, s', H) returns a cost estimate
+  *   if s' is undefined then return h(s)
+  *   else return c(s, a, s') + H[s']
+  * </pre>
+  *
+  * Figure 4.24 (3rd edition; 4.23 in the 4th edition).
   *
   * @author Shawn Garner
   */
@@ -24,13 +46,10 @@ final class LRTAStarAgent[PERCEPT, ACTION, STATE](
   type COST_ESTIMATES_TYPE = COST_ESTIMATES[STATE]
 
   def lrtaCost(s: STATE, a: ACTION, sPrime: Option[STATE], H: COST_ESTIMATES_TYPE): Double = {
-    val cost: Option[Double] = for {
-      sPrime_         <- sPrime
-      stepCost        = onlineProblem.stepCost(s, a, sPrime_)
-      tableLookupCost <- H.get(sPrime_)
-    } yield stepCost + tableLookupCost
-
-    cost.getOrElse(h(s))
+    sPrime match {
+      case None          => h(s)
+      case Some(sPrime_) => onlineProblem.stepCost(s, a, sPrime_) + H.getOrElse(sPrime_, h(sPrime_))
+    }
   }
 
   override val agentFunction: AgentFunction = {
@@ -48,7 +67,7 @@ final class LRTAStarAgent[PERCEPT, ACTION, STATE](
 
         val (updatedResult, updatedH2): (RESULT_TYPE, COST_ESTIMATES_TYPE) =
           (priorAgentState.previousState, priorAgentState.previousAction) match {
-            case (Some(_s), Some(_a)) if !priorAgentState.result.get2(_s, _a).contains(sPrime) =>
+            case (Some(_s), Some(_a)) =>
               val resultOrigActionToState: Map[ACTION, STATE] =
                 priorAgentState.result.getOrElse(_s, Map.empty[ACTION, STATE])
               val updatedResultActionToState

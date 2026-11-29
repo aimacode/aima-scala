@@ -135,6 +135,35 @@ class LRTAStarAgentSpec extends Specification with ScalaCheck {
 
   }
 
+  "keep updating H when a transition repeats, and leave a cheap trap" in {
+    // h is admissible but lures the agent to B; H[A] has to grow until G looks better
+    val mapTrap = new ExtendableMap2D() {
+      addBidirectionalLink("A", "B", Distance(1.0d))
+      addBidirectionalLink("A", "G", Distance(10.0d))
+    }
+    val problem = new OnlineSearchProblem[Map2DAction, InState] {
+      override def actions(s: InState): List[Map2DAction] =
+        Map2DFunctionFactory.actions(mapTrap)(s)
+
+      import Eqv.Implicits.stringEq
+      override def isGoalState(s: InState): Boolean =
+        Eqv[String].eqv("G", s.location)
+
+      override def stepCost(s: InState, a: Map2DAction, sPrime: InState): Double =
+        Map2DFunctionFactory.stepCost(mapTrap)(s, a, sPrime)
+    }
+
+    val lrtasa = new LRTAStarAgent[IntPercept, Map2DAction, InState](
+      alphabetPerceptToState,
+      problem,
+      inState => if (inState.location == "A") 5.0d else 0.0d,
+      NoOp
+    )
+
+    actionSequence(lrtasa, alphabetStateToPercept(InState("A"))) must_==
+      List(Go("B"), Go("A"), Go("B"), Go("A"), Go("B"), Go("A"), Go("G"), NoOp)
+  }
+
   implicit val arbInState: Arbitrary[InState] = Arbitrary {
     for {
       perceptInt <- Gen.choose(0, 5)
