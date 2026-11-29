@@ -21,9 +21,11 @@ class MixedChildrenDepthLimitedSearchSpec extends Specification {
     def stepCost(state: String, action: String, s: String): Int = 1
   }
 
+  val stringNodeTag: ClassTag[StateNode[String, String]] = classTag[StateNode[String, String]]
+
   trait context extends Scope {
     val dls = new DepthLimitedTreeSearch[String, String] {
-      override implicit val nCT: ClassTag[StateNode[String, String]] = classTag[StateNode[String, String]]
+      override implicit val nCT: ClassTag[StateNode[String, String]] = stringNodeTag
     }
     val ids = new IterativeDeepeningSearch[String, String] {
       val depthLimitedTreeSearch = dls
