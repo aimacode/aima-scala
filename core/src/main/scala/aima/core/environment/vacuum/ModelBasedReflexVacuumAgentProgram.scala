@@ -16,6 +16,8 @@ final case class VacuumWorldState(
 )
 
 /**
+  * The model-based reflex agent of figure 2.12 (3rd and 4th edition) for the vacuum world.
+  *
   * @author Shawn Garner
   */
 class ModelBasedReflexVacuumAgentProgram
@@ -48,6 +50,7 @@ class ModelBasedReflexVacuumAgentProgram
     case VacuumWorldState(_, _, dirty, _) if dirty                  => Suck
     case VacuumWorldState(locationA, _, _, _) if locationA          => RightMoveAction
     case VacuumWorldState(_, locationB, _, _) if locationB          => LeftMoveAction
+    case _                                                          => NoAction // location not perceived yet
   }
 
   lazy val initialState: VacuumWorldState = VacuumWorldState()

@@ -60,7 +60,8 @@ class GeneticAlgorithmSpec extends Specification with GeneticAlgorithm[String] w
   }
 
   "reproduce1 must cut after position c in 1 to n, so a child can be x itself" in {
-    val children = (1 to 200).map(i => reproduce1("xxxx", "yyyy", new scala.util.Random(i.toLong)).head).toSet
+    val random   = new scala.util.Random(42L)
+    val children = (1 to 200).map(_ => reproduce1("xxxx", "yyyy", random).head).toSet
     children must contain("xxxx")
     children must not contain ("yyyy")
   }

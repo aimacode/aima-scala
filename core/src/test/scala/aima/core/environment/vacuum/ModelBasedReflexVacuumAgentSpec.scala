@@ -63,6 +63,12 @@ class ModelBasedReflexVacuumAgentSpec extends Specification {
     }
   }
 
+  "should wait if the first percept is clean and the location is not known yet" in new context {
+    agent.agentFunction.apply(CleanPercept) must beLike {
+      case NoAction => ok
+    }
+  }
+
   trait context extends Scope {
     val agent = new ModelBasedReflexVacuumAgentProgram
   }

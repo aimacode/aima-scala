@@ -18,7 +18,7 @@ class TableDrivenVacuumAgentSpec extends Specification {
     invokeAgent(List(LocationAPercept, CleanPercept)) must_== List(NoAction, RightMoveAction)
   }
 
-  "first level B and Clean moves Right" in new context {
+  "first level B and Clean moves Left" in new context {
     invokeAgent(List(LocationBPercept, CleanPercept)) must_== List(NoAction, LeftMoveAction)
   }
 
@@ -34,7 +34,7 @@ class TableDrivenVacuumAgentSpec extends Specification {
     invokeAgent(givenPercepts) must_== expectedActions
   }
 
-  "second level B and Clean moves Right" in new context {
+  "second level B and Clean moves Left" in new context {
     val givenPercepts   = List.fill(2)(LocationAPercept) ++ List(LocationBPercept, CleanPercept)
     val expectedActions = List.fill(2)(NoAction) ++ List(NoAction, LeftMoveAction)
     invokeAgent(givenPercepts) must_== expectedActions
@@ -52,13 +52,13 @@ class TableDrivenVacuumAgentSpec extends Specification {
     invokeAgent(givenPercepts) must_== expectedActions
   }
 
-  "fourth level B and Clean moves Right" in new context {
+  "fourth level B and Clean moves Left" in new context {
     val givenPercepts   = List.fill(6)(LocationAPercept) ++ List(LocationBPercept, CleanPercept)
     val expectedActions = List.fill(6)(NoAction) ++ List(NoAction, LeftMoveAction)
     invokeAgent(givenPercepts) must_== expectedActions
   }
 
-  "twenty dirty percepts is undefined because out of table definition range" in new context {
+  "twenty location percepts is undefined because out of table definition range" in new context {
     val givenPercepts   = List.fill(20)(LocationAPercept)
     val expectedActions = List.fill(20)(NoAction)
     invokeAgent(givenPercepts) must_== expectedActions
