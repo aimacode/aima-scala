@@ -49,19 +49,19 @@ object Util {
 }
 
 /**
+  * <pre>
   * function GENETIC-ALGORITHM(population, FITNESS-FN) returns an individual
   *   inputs: population, a set of individuals
   *           FITNESS-FN, a function that measures the fitness of an individual
   *
   *   repeat
   *     new_population &lt;- empty set
-  *     repeat
+  *     for i = 1 to SIZE(population) do
   *       x &lt;- RANDOM-SELECTION(population, FITNESS-FN)
   *       y &lt;- RANDOM-SELECTION(population, FITNESS-FN)
   *       child &lt;- REPRODUCE(x, y)
   *       if (small random probability) then child &lt;- MUTATE(child)
   *       add child to new_population
-  *     until SIZE(new_population) = SIZE(population)
   *     population &lt;- new_population
   *   until some individual is fit enough, or enough time has elapsed
   *   return the best individual in population, according to FITNESS-FN
@@ -73,7 +73,7 @@ object Util {
   *   return APPEND(SUBSTRING(x, 1, c), SUBSTRING(y, c+1, n))
   * </pre>
   *
-  * Figure ?? A genetic algorithm. The algorithm is the same as the one
+  * Figure 4.8 (3rd edition; 4.7 in the 4th edition) A genetic algorithm. The algorithm is the same as the one
   * diagrammed in Figure 4.6, with one variation: in this more popular version,
   * each mating of two parents produces only one offspring, not two.
   *
@@ -96,7 +96,9 @@ trait GeneticAlgorithm[Individual] {
     val random   = new Random()
     val deadline = Deadline.start(timeLimit)
 
-    @tailrec def recurse(currentPopulation: Set[Individual], newPopulation: Set[Individual]): Individual = {
+    // The populations are lists: a child equal to another one still counts, so every
+    // generation has the size of the previous one, as in the book's for loop
+    @tailrec def recurse(currentPopulation: List[Individual], newPopulation: List[Individual]): Individual = {
       val children: List[Individual] = (for {
         x <- randomSelection(currentPopulation, fitnessFunction)(random)
         y <- randomSelection(currentPopulation, fitnessFunction)(random)
@@ -117,20 +119,21 @@ trait GeneticAlgorithm[Individual] {
       if (updatedNewPop.size < currentPopulation.size) {
         recurse(currentPopulation, updatedNewPop)
       } else {
-        val selected = selectBestIndividualIfReady(updatedNewPop, fitnessFunction)(fitEnough, deadline, random)
+        val nextPopulation = updatedNewPop.take(currentPopulation.size)
+        val selected       = selectBestIndividualIfReady(nextPopulation, fitnessFunction)(fitEnough, deadline, random)
         selected match {
           case Some(ind) => ind
-          case None      => recurse(updatedNewPop, Set.empty[Individual])
+          case None      => recurse(nextPopulation, List.empty[Individual])
         }
 
       }
     }
 
-    recurse(initialPopulation.value, Set.empty[Individual])
+    recurse(initialPopulation.value.toList, List.empty[Individual])
 
   }
 
-  def selectBestIndividualIfReady(population: Set[Individual], fitnessFunction: FitnessFunction)(
+  def selectBestIndividualIfReady(population: List[Individual], fitnessFunction: FitnessFunction)(
       fitEnough: FitEnough,
       deadline: Deadline,
       random: Random
@@ -158,7 +161,7 @@ trait GeneticAlgorithm[Individual] {
             }
         }
 
-      findBest(population.toList, None)
+      findBest(population, None)
     } else {
       None
     }
@@ -168,10 +171,10 @@ trait GeneticAlgorithm[Individual] {
   def isSmallRandomProbabilityOfMutation(mutationProbability: Probability, random: Random): Boolean =
     random.nextDouble <= mutationProbability.value
 
-  def randomSelection(population: Set[Individual], fitnessFunction: FitnessFunction)(
+  def randomSelection(population: List[Individual], fitnessFunction: FitnessFunction)(
       random: Random
   ): Option[Individual] = {
-    val populationList    = population.toList
+    val populationList    = population
     val populationFitness = populationList.map(fitnessFunction)
     val fValues           = Util.normalize(populationFitness.map(_.value))
     val probability       = random.nextDouble()
@@ -203,7 +206,7 @@ object GeneticAlgorithm {
       // n <- LENGTH(x);
       val n = x.length
       // c <- random number from 1 to n
-      val c = random.nextInt(n)
+      val c = random.nextInt(n) + 1
       // return APPEND(SUBSTRING(x, 1, c), SUBSTRING(y, c+1, n))
       List(
         x.substring(0, c) + y.substring(c, n)
@@ -215,7 +218,7 @@ object GeneticAlgorithm {
       // n <- LENGTH(x);
       val n = x.length
       // c <- random number from 1 to n
-      val c = random.nextInt(n)
+      val c = random.nextInt(n) + 1
       // return APPEND(SUBSTRING(x, 1, c), SUBSTRING(y, c+1, n)) and APPEND(SUBSTRING(y, 1, c), SUBSTRING(x, c+1, n))
       List(
         x.substring(0, c) + y.substring(c, n),

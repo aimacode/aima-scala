@@ -51,4 +51,17 @@ class GeneticAlgorithmSpec extends Specification with GeneticAlgorithm[String] w
     fitness aka fitIndividual must be greaterThanOrEqualTo 0.50d
   }
 
+  "must stop at the time limit even when every child is the same individual" in {
+    // zero fitness everywhere and no mutation: each generation is made of copies of one string
+    val population = NonEmptySet(Set("aa", "bb")).toOption.get
+    val result =
+      geneticAlgorithm(population, (_: String) => Fitness(0.0d))(_ => false, 200.millis, reproduce1, Probability(0.0d), mutate)
+    Set("aa", "bb", "ab", "ba") must contain(result)
+  }
+
+  "reproduce1 must cut after position c in 1 to n, so a child can be x itself" in {
+    val children = (1 to 200).map(i => reproduce1("xxxx", "yyyy", new scala.util.Random(i.toLong)).head).toSet
+    children must contain("xxxx")
+    children must not contain ("yyyy")
+  }
 }
