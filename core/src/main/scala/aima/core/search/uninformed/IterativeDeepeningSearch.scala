@@ -6,6 +6,15 @@ import scala.annotation.tailrec
 import scala.util.{Failure, Success, Try}
 
 /**
+  * <pre>
+  * function ITERATIVE-DEEPENING-SEARCH(problem) returns a solution, or failure
+  *   for depth = 0 to &infin; do
+  *     result &larr; DEPTH-LIMITED-SEARCH(problem, depth)
+  *     if result &ne; cutoff then return result
+  * </pre>
+  *
+  * Figure 3.18 (3rd edition; 3.12 in the 4th edition).
+  *
   * @author Shawn Garner
   */
 trait IterativeDeepeningSearch[State, Action] {
