@@ -1,52 +1,57 @@
 package aima.core.search.adversarial
 
-import scala.annotation.tailrec
-
 /**
-  * Figure 5.3 MINIMAX-DECISION
+  * <pre>
+  * function MINIMAX-DECISION(state) returns an action
+  *   return arg max a &isin; ACTIONS(s) MIN-VALUE(RESULT(state, a))
+  *
+  * function MAX-VALUE(state) returns a utility value
+  *   if TERMINAL-TEST(state) then return UTILITY(state)
+  *   v &larr; -&infin;
+  *   for each a in ACTIONS(state) do
+  *     v &larr; MAX(v, MIN-VALUE(RESULT(s, a)))
+  *   return v
+  *
+  * function MIN-VALUE(state) returns a utility value
+  *   if TERMINAL-TEST(state) then return UTILITY(state)
+  *   v &larr; &infin;
+  *   for each a in ACTIONS(state) do
+  *     v &larr; MIN(v, MAX-VALUE(RESULT(s, a)))
+  *   return v
+  * </pre>
+  *
+  * Figure 5.3 (3rd edition; 5.3 in the 4th edition as MINIMAX-SEARCH).
+  *
   * @author Aditya Lahiri
   * @author Shawn Garner
   */
 object MinimaxDecision {
   import scala.math.Ordering.Double.IeeeOrdering
+
   def minMaxDecision[PLAYER, STATE, ACTION](
       g: Game[PLAYER, STATE, ACTION],
       noAction: ACTION
-  ): (STATE) => ACTION = { (state: STATE) =>
-    @tailrec def maxMinValue(Actions: List[ACTION]): ACTION = Actions match {
-      case Nil                   => noAction
-      case singularAction :: Nil => singularAction
-      case action1 :: action2 :: rest =>
-        maxMinValue(
-          (if (minValue(g.result(state, action1)) > minValue(g.result(state, action2))) action1
-           else action2) :: rest
-        )
-    }
-
-    @tailrec def minMaxValue(Actions: List[ACTION]): ACTION = Actions match {
-      case Nil                   => noAction
-      case singularAction :: Nil => singularAction
-      case action1 :: action2 :: rest =>
-        minMaxValue(
-          (if (maxValue(g.result(state, action1)) < maxValue(g.result(state, action2))) action1
-           else action2) :: rest
-        )
-    }
-
-    def maxValue(state: STATE): UtilityValue = {
-      if (g.isTerminalState(state))
-        g.getUtility(state)
+  ): (STATE) => ACTION = {
+    def maxValue(state: STATE): UtilityValue =
+      if (g.isTerminalState(state)) g.getUtility(state)
       else
-        minValue(g.result(state, maxMinValue(g.getActions(state))))
-    }
+        g.getActions(state).foldLeft(UtilityValue(Double.NegativeInfinity)) { (v, a) =>
+          val w = minValue(g.result(state, a))
+          if (w > v) w else v
+        }
 
-    def minValue(state: STATE): UtilityValue = {
-      if (g.isTerminalState(state))
-        g.getUtility(state)
+    def minValue(state: STATE): UtilityValue =
+      if (g.isTerminalState(state)) g.getUtility(state)
       else
-        maxValue(g.result(state, minMaxValue(g.getActions(state))))
-    }
+        g.getActions(state).foldLeft(UtilityValue(Double.PositiveInfinity)) { (v, a) =>
+          val w = maxValue(g.result(state, a))
+          if (w < v) w else v
+        }
 
-    maxMinValue(g.getActions(g.initialState))
+    (state: STATE) =>
+      g.getActions(state) match {
+        case Nil     => noAction
+        case actions => actions.maxBy(a => minValue(g.result(state, a)))
+      }
   }
 }
