@@ -36,7 +36,7 @@ final case class HeuristicsNode[State, Action](
     hValue: Option[Double],
     fValue: Option[Double],
     action: Action,
-    parent: Option[CostNode[State, Action]]
+    parent: Option[HeuristicsNode[State, Action]]
 ) extends SearchNode[State, Action]
 
 /**
