@@ -80,4 +80,18 @@ class JointDistributionSpec extends Specification {
       (joint.isIndependent(List(toothache, cavity)) must beFalse) and (conditional must beTrue)
     }
   }
+
+  "A probability distribution" should {
+    "be normalized from weights proportional to its probabilities" in {
+      val d: Distribution[String] = Distribution.normalize(Map("a" -> 1.0, "b" -> 3.0))
+      (d("a") must beCloseTo(0.25, 1e-12)) and (d("b") must beCloseTo(0.75, 1e-12)) and
+        (d.values.sum must beCloseTo(1.0, 1e-12))
+    }
+    "be sampled in proportion to the weights" in {
+      val random  = new scala.util.Random(3L)
+      val samples = List.fill(4000)(Distribution.sample(List("a" -> 1.0, "b" -> 3.0), random))
+      (samples.count(_ == "b").toDouble / samples.size must beCloseTo(0.75, 0.03)) and
+        (Distribution.sample(List("only" -> 2.0), random) must_== "only")
+    }
+  }
 }
