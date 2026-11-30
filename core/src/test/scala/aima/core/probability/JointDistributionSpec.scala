@@ -6,7 +6,7 @@ class JointDistributionSpec extends Specification {
   val x: RandomVariable[Int] = RandomVariable("X", List(0, 1, 2))
   val y: RandomVariable[Int] = RandomVariable("Y", List(0, 1))
 
-  val p: JointDistribution[Int] = JointDistribution(
+  val pXY: JointDistribution[Int] = JointDistribution(
     List(x, y),
     Map(List(0, 0) -> 0.25, List(0, 1) -> 0.5, List(1, 1) -> 0.125, List(2, 1) -> 0.125)
   )
@@ -28,8 +28,8 @@ class JointDistributionSpec extends Specification {
 
   "Enumerate-Joint" should {
     "sum the rows of P consistent with the evidence" in {
-      (p.enumerateJoint(List(y), Map(x -> 0)) must beCloseTo(0.75, 1e-12)) and
-        (p.enumerateJoint(List(x), Map(y -> 1)) must beCloseTo(0.75, 1e-12))
+      (pXY.enumerateJoint(List(y), Map(x -> 0)) must beCloseTo(0.75, 1e-12)) and
+        (pXY.enumerateJoint(List(x), Map(y -> 1)) must beCloseTo(0.75, 1e-12))
     }
     "sum the rows of a joint distribution over four variables" in {
       (q.enumerateJoint(List(w), Map(x2 -> 0, y2 -> 0, z -> 1)) must beCloseTo(0.0, 1e-12)) and
@@ -46,7 +46,7 @@ class JointDistributionSpec extends Specification {
 
   "Enumerate-Joint-Ask" should {
     "give P(X | Y = 1) = <0.667, 0.167, 0.167>" in {
-      val d = p.ask(x, Map(y -> 1))
+      val d = pXY.ask(x, Map(y -> 1))
       (d(0) must beCloseTo(2.0 / 3, 1e-9)) and (d(1) must beCloseTo(1.0 / 6, 1e-9)) and
         (d(2) must beCloseTo(1.0 / 6, 1e-9))
     }
