@@ -32,6 +32,10 @@ The figures are those of the 3rd edition, with the matching figure of the 4th ed
 |5.3|5.3|Minimax-Decision|[MinimaxSearch](core/src/main/scala/aima/core/search/adversarial/MinimaxSearch.scala)|
 |5.7|5.7|Alpha-Beta-Search|[AlphaBetaSearch](core/src/main/scala/aima/core/search/adversarial/AlphaBetaSearch.scala)|
 |x|5.11|Monte-Carlo-Tree-Search|[MonteCarloTreeSearch](core/src/main/scala/aima/core/search/adversarial/MonteCarloTreeSearch.scala)|
+|6.3|6.3|AC-3|[AC3](core/src/main/scala/aima/core/search/csp/AC3.scala)|
+|6.5|6.5|Backtracking-Search|[BacktrackingSearch](core/src/main/scala/aima/core/search/csp/BacktrackingSearch.scala)|
+|6.8|6.9|Min-Conflicts|[MinConflicts](core/src/main/scala/aima/core/search/csp/MinConflicts.scala)|
+|6.11|6.11|Tree-CSP-Solver|[TreeCSPSolver](core/src/main/scala/aima/core/search/csp/TreeCSPSolver.scala)|
 
 ## Formatting the code
 ```bash
