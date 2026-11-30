@@ -145,6 +145,10 @@ The figures are those of the 3rd edition, with the matching figure of the 4th ed
 |§20.3.1|§20.3.1|EM (Mixture of Gaussians)|[ExpectationMaximization](core/src/main/scala/aima/core/learning/ExpectationMaximization.scala)|
 |§20.3.2|§20.3.2|EM (Bayesian network with a hidden variable)|[ExpectationMaximization](core/src/main/scala/aima/core/learning/ExpectationMaximization.scala)|
 |§20.3.3|§20.3.3|Baum-Welch|[BaumWelch](core/src/main/scala/aima/core/probability/temporal/BaumWelch.scala)|
+|§18.7|§21.1|Feed-Forward-Network|[NeuralNetwork](core/src/main/scala/aima/core/learning/neural/NeuralNetwork.scala)|
+|18.24|§21.4.1|Back-Prop-Learning|[BackPropLearning](core/src/main/scala/aima/core/learning/neural/NeuralNetLearning.scala)|
+|x|§21.4|SGD, Adam|[Optimizers](core/src/main/scala/aima/core/learning/neural/NeuralNetLearning.scala)|
+|x|§21.3|Convolution, Pooling, Batch-Normalization|[Layers1D](core/src/main/scala/aima/core/learning/neural/Layers1D.scala)|
 |21.2|22.2|Passive-ADP-Agent|[PassiveADPAgent](core/src/main/scala/aima/core/learning/reinforcement/PassiveADPAgent.scala)|
 |21.4|22.4|Passive-TD-Agent|[PassiveTDAgent](core/src/main/scala/aima/core/learning/reinforcement/PassiveTDAgent.scala)|
 |21.8|22.8|Q-Learning-Agent|[QLearningAgent](core/src/main/scala/aima/core/learning/reinforcement/QLearningAgent.scala)|
