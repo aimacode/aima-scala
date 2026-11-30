@@ -7,9 +7,8 @@ import scala.util.Random
 class SyntheticDataSpec extends Specification {
 
   "The waiting decision tree of figure 19.3" should {
-    "agree with the restaurant examples but x4" in {
-      Restaurant.examples.map(e => SyntheticData.waitingDecisionTree.classify(e) == e(Restaurant.target)) must_==
-        List(true, true, true, false, true, true, true, true, true, true, true, true)
+    "agree with every restaurant example" in {
+      Restaurant.examples.forall(e => SyntheticData.waitingDecisionTree.classify(e) == e(Restaurant.target)) must beTrue
     }
   }
 
