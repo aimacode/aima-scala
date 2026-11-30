@@ -1,0 +1,90 @@
+package aima.core.mdp
+
+import aima.core.mdp.GridAction._
+import org.specs2.mutable.Specification
+
+import scala.util.Random
+
+class MDPSpec extends Specification {
+  val world: FourByThreeWorld = FourByThreeWorld()
+
+  // the optimal policy of figure 17.2 (3rd edition; 17.2 in the 4th edition) for R = -0.04
+  val optimal: Map[(Int, Int), GridAction] = Map(
+    (1, 1) -> Up,
+    (1, 2) -> Up,
+    (1, 3) -> Right,
+    (2, 1) -> Left,
+    (2, 3) -> Right,
+    (3, 1) -> Left,
+    (3, 2) -> Up,
+    (3, 3) -> Right,
+    (4, 1) -> Left
+  )
+
+  "The 4 x 3 world" should {
+    "move as intended with probability 0.8" in {
+      (world.transition((1, 1), Up).toMap must_== Map((1, 2) -> 0.8, (1, 1) -> 0.1, (2, 1) -> 0.1)) and
+        (world.transition((3, 3), Right).toMap must_== Map((4, 3) -> 0.8, (3, 3) -> 0.1, (3, 2) -> 0.1)) and
+        (world.actions((4, 3)) must beEmpty)
+    }
+  }
+
+  "Value-Iteration" should {
+    "give the utilities of figure 17.3 with gamma = 1" in {
+      val u = ValueIteration(world, 1e-6)
+      val expected = Map(
+        (1, 1) -> 0.705,
+        (1, 2) -> 0.762,
+        (1, 3) -> 0.812,
+        (2, 1) -> 0.655,
+        (2, 3) -> 0.868,
+        (3, 1) -> 0.611,
+        (3, 2) -> 0.660,
+        (3, 3) -> 0.918,
+        (4, 1) -> 0.388
+      )
+      expected.forall { case (s, v) => math.abs(u(s) - v) < 0.001 } must beTrue
+    }
+    "lead to the optimal policy" in {
+      MDP.bestPolicy(world, ValueIteration(world, 1e-6)) must_== optimal
+    }
+  }
+
+  "Policy-Iteration" should {
+    "find the optimal policy from any random initial policy" in {
+      List(13L, 14L, 15L).map(seed => PolicyIteration(world, new Random(seed))) must_== List.fill(3)(optimal)
+    }
+  }
+
+  "POMDP-Value-Iteration" should {
+    // the two-state world of section 17.4: Stay keeps the state and Go switches it with probability 0.9, the sensor
+    // reports the right state with probability 0.6, and R(0) = 0, R(1) = 1
+    def twoStates(gamma: Double): POMDP[Int, String, Int] =
+      POMDP(
+        List(0, 1),
+        List("Stay", "Go"),
+        List(0, 1),
+        (s: Int, a: String) => if (a == "Stay") List((s, 0.9), (1 - s, 0.1)) else List((1 - s, 0.9), (s, 0.1)),
+        (e: Int, s: Int) => if (e == s) 0.6 else 0.4,
+        (s: Int) => s.toDouble,
+        gamma
+      )
+
+    "give the one-step plans [Stay] and [Go] the utilities of the book" in {
+      val pomdp = twoStates(1.0)
+      val plans = POMDPValueIteration.nextPlans(pomdp, List(POMDPValueIteration.emptyPlan(pomdp)))
+      val alphas = plans.map {
+        case AlphaPlan(PlanStep(a, _), alpha) => (a, alpha.map(x => math.round(x * 10) / 10.0))
+        case AlphaPlan(EmptyPlan(), alpha)    => ("", alpha)
+      }
+      alphas must_== List(("Stay", Vector(0.1, 1.9)), ("Go", Vector(0.9, 1.1)))
+    }
+    "converge to the utilities of the belief states with gamma = 0.9" in {
+      val u = POMDPValueIteration(twoStates(0.9), 0.1, resolution = 20)
+      // the belief states (P(0), P(1)) = (0, 1), (0.5, 0.5) and (1, 0)
+      (POMDPValueIteration.utility(u, Vector(0.0, 1.0)) must beCloseTo(7.040 +/- 0.01)) and
+        (POMDPValueIteration.utility(u, Vector(0.5, 0.5)) must beCloseTo(5.697 +/- 0.01)) and
+        (POMDPValueIteration.utility(u, Vector(1.0, 0.0)) must beCloseTo(6.040 +/- 0.01))
+    }
+  }
+}
