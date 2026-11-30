@@ -25,19 +25,24 @@ import scala.annotation.tailrec
   * at i), the effect axioms (an action at i implies its effects at i + 1), the frame axioms (a fluent keeps its
   * value from i to i + 1 unless an action at i changes it; together with the effect axioms, they are the
   * successor-state axioms of section 7.7.1) and the action exclusion axioms, which allow exactly one action per
-  * step. EXTRACT-SOLUTION reads the actions true in the model.
+  * step. SAT-SOLVER is DPLL by default, given the symbols in order of time (the actions of step i before the
+  * fluents of time i + 1), so that it branches on actions and the fluents follow by unit propagation.
+  * EXTRACT-SOLUTION reads the actions true in the model.
   *
   * @author Donato Meoli
   */
 object SATPlan {
 
-  type SATSolver = Set[Clause] => Option[Model]
+  /** A SAT solver: a model of the clauses, if any, given their symbols in the order to branch on. */
+  type SATSolver = (Set[Clause], List[Symbol]) => Option[Model]
 
-  def apply(problem: PlanningProblem, tMax: Int, satSolver: SATSolver = DPLLSatisfiable.solve): Option[List[Action]] = {
+  val dpll: SATSolver = DPLLSatisfiable.dpll(_, _, Map.empty)
+
+  def apply(problem: PlanningProblem, tMax: Int, satSolver: SATSolver = dpll): Option[List[Action]] = {
     @tailrec def plan(t: Int): Option[List[Action]] =
       if (t > tMax) None
       else
-        satSolver(translateToSAT(problem, t)) match {
+        satSolver(translateToSAT(problem, t), symbols(problem, t)) match {
           case Some(model) => Some(extractSolution(problem, model, t))
           case None        => plan(t + 1)
         }
@@ -47,6 +52,12 @@ object SATPlan {
   def fluentSymbol(f: Predicate, t: Int): Symbol = Symbol(s"$f^$t")
 
   def actionSymbol(a: Action, t: Int): Symbol = Symbol(s"$a^$t")
+
+  /** The symbols of TRANSLATE-TO-SAT(problem, t) in order of time. */
+  def symbols(problem: PlanningProblem, t: Int): List[Symbol] =
+    problem.fluents.map(fluentSymbol(_, 0)) ++ (0 until t).toList.flatMap { i =>
+      problem.groundActions.map(actionSymbol(_, i)) ++ problem.fluents.map(fluentSymbol(_, i + 1))
+    }
 
   def translateToSAT(problem: PlanningProblem, t: Int): Set[Clause] = {
     val fluents = problem.fluents
