@@ -22,7 +22,7 @@ object DecisionProcess {
     * R(s) belong to the states.
     */
   def apply[S, A, E](pomdp: POMDP[S, A, E]): DecisionProcess[S, A, E] =
-    DecisionProcess[S, A, E](
+    new DecisionProcess[S, A, E](
       pomdp.states,
       pomdp.actions,
       pomdp.percepts,
