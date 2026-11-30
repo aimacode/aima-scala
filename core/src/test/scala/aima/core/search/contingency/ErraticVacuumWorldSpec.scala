@@ -7,9 +7,13 @@ import scala.reflect.{ClassTag, classTag}
 
 class ErraticVacuumWorldSpec extends Specification {
 
+  // outside the search object, so that classTag does not find the implicit tags being defined
+  val actionTag: ClassTag[W.VacuumAction] = classTag[W.VacuumAction]
+  val stateTag: ClassTag[W.VacuumState]   = classTag[W.VacuumState]
+
   object andOr extends AndOrGraphSearch[W.VacuumAction, W.VacuumState] {
-    override implicit val aCT: ClassTag[W.VacuumAction] = classTag[W.VacuumAction]
-    override implicit val sCT: ClassTag[W.VacuumState]  = classTag[W.VacuumState]
+    override implicit val aCT: ClassTag[W.VacuumAction] = actionTag
+    override implicit val sCT: ClassTag[W.VacuumState]  = stateTag
   }
 
   "Suck must be erratic, as in the vacuum_world of aima-python" in {

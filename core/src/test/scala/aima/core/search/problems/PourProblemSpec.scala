@@ -9,11 +9,14 @@ import scala.reflect.{ClassTag, classTag}
 
 class PourProblemSpec extends Specification {
 
+  // outside the search object, so that classTag does not find the implicit tags being defined
   val jugsNodeTag: ClassTag[StateNode[Vector[Int], PourAction]] = classTag[StateNode[Vector[Int], PourAction]]
+  val jugsStateTag: ClassTag[Vector[Int]]                       = classTag[Vector[Int]]
+  val pourActionTag: ClassTag[PourAction]                       = classTag[PourAction]
 
   object jugsSearch extends BreadthFirstSearch[Vector[Int], PourAction] {
-    override implicit val sCT: ClassTag[Vector[Int]]                     = classTag[Vector[Int]]
-    override implicit val aCT: ClassTag[PourAction]                      = classTag[PourAction]
+    override implicit val sCT: ClassTag[Vector[Int]]                     = jugsStateTag
+    override implicit val aCT: ClassTag[PourAction]                      = pourActionTag
     override implicit val nCT: ClassTag[StateNode[Vector[Int], PourAction]] = jugsNodeTag
   }
 

@@ -77,4 +77,21 @@ class ReadBIFSpec extends Specification {
       EnumerationAsk(variableNamed("Burglary"), e, net)("true") must beCloseTo(0.284 +/- 0.001)
     }
   }
+
+  "The insurance network of aima-data read from its BIF file" should {
+    val insurance = ReadBIF(aima.data.AimaTestData.insurance)
+    def named(name: String): RandomVariable[String] = insurance.variables.find(_.name == name).get
+
+    "have its 27 variables, each after its parents" in {
+      (insurance.variables must haveSize(27)) and
+        (insurance.nodes.zipWithIndex.forall {
+          case (node, i) => node.parents.forall(parent => insurance.variables.indexOf(parent) < i)
+        } must beTrue)
+    }
+    "read the domains and the tables of Age and SocioEcon" in {
+      (named("Age").domain must_== List("Adolescent", "Adult", "Senior")) and
+        (insurance.node(named("Age")).cpt(Nil)("Adult") must beCloseTo(0.6 +/- 1e-12)) and
+        (insurance.node(named("SocioEcon")).cpt(List("Adolescent"))("UpperMiddle") must beCloseTo(0.19 +/- 1e-12))
+    }
+  }
 }
