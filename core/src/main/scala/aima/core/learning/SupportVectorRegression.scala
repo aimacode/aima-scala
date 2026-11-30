@@ -17,7 +17,7 @@ final case class SupportVectorRegression(examples: Vector[Vector[Double]], betas
   def predict(x: Vector[Double]): Double =
     examples.indices.map(j => betas(j) * (kernel(examples(j), x) + 1.0)).sum
 
-  def supportVectors: Vector[Vector[Double]] = examples.indices.filter(math.abs(betas(_)) > 1e-8).map(examples).toVector
+  def supportVectors: Vector[Vector[Double]] = examples.indices.filter(i => math.abs(betas(i)) > 1e-8).map(examples).toVector
 }
 
 /** Support vector regression with the &epsilon;-insensitive loss (section 19.7.5 of the 4th edition), after `SVR` of

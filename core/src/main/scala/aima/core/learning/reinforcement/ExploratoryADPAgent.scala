@@ -75,7 +75,7 @@ final class ExploratoryADPAgent[S, A](
             case Nil => None
             case moves =>
               val best = moves.map(optimistic(updated.u, updated, sPrime, _)).max
-              moves.find(optimistic(updated.u, updated, sPrime, _) >= best - 1e-12)
+              moves.find(a => optimistic(updated.u, updated, sPrime, a) >= best - 1e-12)
           }
       (action, updated.copy(s = action.map(_ => sPrime), a = action))
   }
