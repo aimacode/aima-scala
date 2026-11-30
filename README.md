@@ -36,6 +36,13 @@ The figures are those of the 3rd edition, with the matching figure of the 4th ed
 |6.5|6.5|Backtracking-Search|[BacktrackingSearch](core/src/main/scala/aima/core/search/csp/BacktrackingSearch.scala)|
 |6.8|6.9|Min-Conflicts|[MinConflicts](core/src/main/scala/aima/core/search/csp/MinConflicts.scala)|
 |6.11|6.11|Tree-CSP-Solver|[TreeCSPSolver](core/src/main/scala/aima/core/search/csp/TreeCSPSolver.scala)|
+|7.1|7.1|KB-Agent|[KBAgentProgram](core/src/main/scala/aima/core/logic/propositional/KBAgentProgram.scala)|
+|7.10|7.10|TT-Entails|[TTEntails](core/src/main/scala/aima/core/logic/propositional/TTEntails.scala)|
+|7.12|7.13|PL-Resolution|[PLResolution](core/src/main/scala/aima/core/logic/propositional/PLResolution.scala)|
+|7.15|7.15|PL-FC-Entails?|[PLFCEntails](core/src/main/scala/aima/core/logic/propositional/PLFCEntails.scala)|
+|7.17|7.17|DPLL-Satisfiable?|[DPLLSatisfiable](core/src/main/scala/aima/core/logic/propositional/DPLLSatisfiable.scala)|
+|7.18|7.18|WalkSAT|[WalkSAT](core/src/main/scala/aima/core/logic/propositional/WalkSAT.scala)|
+|7.20|7.20|Hybrid-Wumpus-Agent|[HybridWumpusAgentProgram](core/src/main/scala/aima/core/environment/wumpus/HybridWumpusAgentProgram.scala)|
 
 ## Formatting the code
 ```bash
