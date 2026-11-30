@@ -9,6 +9,8 @@ The figures are those of the 3rd edition, with the matching figure of the 4th ed
 |3rd ed.|4th ed.|Name (in book)|Code|
 |:---:|:---:|:---|:---|
 |2.3|2.3|Table-Driven-Vacuum-Agent|[TableDrivenVacuumAgentProgram](core/src/main/scala/aima/core/environment/vacuum/TableDrivenVacuumAgentProgram.scala)|
+|§2.4|§2.4|Random-Agent|[RandomAgentProgram](core/src/main/scala/aima/core/agent/RandomAgentProgram.scala)|
+|§2.4|§2.4|Random-Vacuum-Agent|[RandomVacuumAgentProgram](core/src/main/scala/aima/core/environment/vacuum/RandomVacuumAgentProgram.scala)|
 |2.7|2.7|Table-Driven-Agent|[TableDrivenAgentProgram](core/src/main/scala/aima/core/agent/TableDrivenAgentProgram.scala)|
 |2.8|2.8|Reflex-Vacuum-Agent|[SimpleReflexVacuumAgentProgram](core/src/main/scala/aima/core/environment/vacuum/SimpleReflexVacuumAgentProgram.scala)|
 |2.10|2.10|Simple-Reflex-Agent|[SimpleReflexAgentProgram](core/src/main/scala/aima/core/agent/SimpleReflexAgentProgram.scala)|
@@ -100,6 +102,7 @@ The figures are those of the 3rd edition, with the matching figure of the 4th ed
 |23.5|23.5|CYK-Parse|[CYKParse](core/src/main/scala/aima/core/nlp/CYKParse.scala)|
 |23.6|23.8|Sentence-Tree|[Treebank](core/src/main/scala/aima/core/nlp/Treebank.scala)|
 |25.9|26.6|Monte-Carlo-Localization|[MonteCarloLocalization](core/src/main/scala/aima/core/robotics/MonteCarloLocalization.scala)|
+|29.1|x|Powers-Of-2|[PowersOf2](core/src/main/scala/aima/core/util/PowersOf2.scala)|
 
 ## Formatting the code
 ```bash
