@@ -56,6 +56,24 @@ The figures are those of the 3rd edition, with the matching figure of the 4th ed
 |11.5|11.8|Hierarchical-Search|[HierarchicalSearch](core/src/main/scala/aima/core/planning/HierarchicalSearch.scala)|
 |11.8|11.11|Angelic-Search|[AngelicSearch](core/src/main/scala/aima/core/planning/AngelicSearch.scala)|
 |13.1|12.1|DT-Agent|[DTAgentProgram](core/src/main/scala/aima/core/agent/DTAgentProgram.scala)|
+|14.9|13.11|Enumeration-Ask|[EnumerationAsk](core/src/main/scala/aima/core/probability/EnumerationAsk.scala)|
+|14.11|13.13|Elimination-Ask|[EliminationAsk](core/src/main/scala/aima/core/probability/EliminationAsk.scala)|
+|14.13|13.16|Prior-Sample|[PriorSample](core/src/main/scala/aima/core/probability/PriorSample.scala)|
+|14.14|13.17|Rejection-Sampling|[RejectionSampling](core/src/main/scala/aima/core/probability/RejectionSampling.scala)|
+|14.15|13.18|Likelihood-Weighting|[LikelihoodWeighting](core/src/main/scala/aima/core/probability/LikelihoodWeighting.scala)|
+|14.16|13.20|Gibbs-Ask|[GibbsAsk](core/src/main/scala/aima/core/probability/GibbsAsk.scala)|
+|15.4|14.4|Forward-Backward|[ForwardBackward](core/src/main/scala/aima/core/probability/temporal/ForwardBackward.scala)|
+|15.6|14.6|Fixed-Lag-Smoothing|[FixedLagSmoothing](core/src/main/scala/aima/core/probability/temporal/FixedLagSmoothing.scala)|
+|15.17|14.17|Particle-Filtering|[ParticleFiltering](core/src/main/scala/aima/core/probability/temporal/ParticleFiltering.scala)|
+|x|15.5|OUPM|[CitationModel](core/src/main/scala/aima/core/probability/programming/CitationModel.scala)|
+|x|15.6|Net-Visa|[NetVisa](core/src/main/scala/aima/core/probability/programming/NetVisa.scala)|
+|x|15.9|Radar|[Radar](core/src/main/scala/aima/core/probability/programming/Radar.scala)|
+|x|15.11|Generate-Image|[GenerateImage](core/src/main/scala/aima/core/probability/programming/GenerateImage.scala)|
+|x|15.15|Generate-Markov-Letters|[GenerateMarkovLetters](core/src/main/scala/aima/core/probability/programming/GenerateMarkovLetters.scala)|
+|16.9|16.9|Information-Gathering-Agent|[InformationGatheringAgent](core/src/main/scala/aima/core/probability/decision/InformationGatheringAgent.scala)|
+|17.4|17.6|Value-Iteration|[ValueIteration](core/src/main/scala/aima/core/mdp/ValueIteration.scala)|
+|17.7|17.9|Policy-Iteration|[PolicyIteration](core/src/main/scala/aima/core/mdp/PolicyIteration.scala)|
+|17.9|17.16|POMDP-Value-Iteration|[POMDPValueIteration](core/src/main/scala/aima/core/mdp/POMDPValueIteration.scala)|
 
 ## Formatting the code
 ```bash
