@@ -17,7 +17,10 @@ class TreeGraphSearchSpec extends Specification {
     def stepCost(state: Int, action: String, next: Int): Int = 1
   }
 
+  // outside the search objects, so that classTag does not find the implicit tags being defined
   val nodeTag: ClassTag[StateNode[Int, String]] = classTag[StateNode[Int, String]]
+  val intTag: ClassTag[Int]                     = classTag[Int]
+  val stringTag: ClassTag[String]               = classTag[String]
 
   object treeSearch extends TreeSearch[Int, String] {
     implicit val nCT: ClassTag[StateNode[Int, String]] = nodeTag
@@ -28,8 +31,8 @@ class TreeGraphSearchSpec extends Specification {
   }
 
   object graphSearch extends GraphSearch[Int, String] {
-    implicit val sCT: ClassTag[Int]                     = classTag[Int]
-    implicit val aCT: ClassTag[String]                  = classTag[String]
+    implicit val sCT: ClassTag[Int]                     = intTag
+    implicit val aCT: ClassTag[String]                  = stringTag
     implicit val nCT: ClassTag[StateNode[Int, String]] = nodeTag
     def newFrontier(state: Int, noAction: String) =
       new FIFOQueueFrontier[Int, String, Node](StateNode(state, noAction, None))
