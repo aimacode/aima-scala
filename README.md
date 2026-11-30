@@ -8,6 +8,8 @@ The figures are those of the 3rd edition, with the matching figure of the 4th ed
 
 |3rd ed.|4th ed.|Name (in book)|Code|
 |:---:|:---:|:---|:---|
+|§2.2|§2.2.1|Performance-Measure, Environment-Simulator|[EnvironmentSimulator](core/src/main/scala/aima/core/agent/EnvironmentSimulator.scala)|
+|§2.2|§2.2.1|Vacuum-Performance-Measure|[VacuumPerformanceMeasure](core/src/main/scala/aima/core/environment/vacuum/VacuumPerformanceMeasure.scala)|
 |2.3|2.3|Table-Driven-Vacuum-Agent|[TableDrivenVacuumAgentProgram](core/src/main/scala/aima/core/environment/vacuum/TableDrivenVacuumAgentProgram.scala)|
 |§2.4|§2.4|Random-Agent|[RandomAgentProgram](core/src/main/scala/aima/core/agent/RandomAgentProgram.scala)|
 |§2.4|§2.4|Random-Vacuum-Agent|[RandomVacuumAgentProgram](core/src/main/scala/aima/core/environment/vacuum/RandomVacuumAgentProgram.scala)|
