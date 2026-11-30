@@ -84,6 +84,7 @@ The figures are those of the 3rd edition, with the matching figure of the 4th ed
 |21.8|22.8|Q-Learning-Agent|[QLearningAgent](core/src/main/scala/aima/core/learning/reinforcement/QLearningAgent.scala)|
 |23.5|23.5|CYK-Parse|[CYKParse](core/src/main/scala/aima/core/nlp/CYKParse.scala)|
 |23.6|23.8|Sentence-Tree|[Treebank](core/src/main/scala/aima/core/nlp/Treebank.scala)|
+|25.9|26.6|Monte-Carlo-Localization|[MonteCarloLocalization](core/src/main/scala/aima/core/robotics/MonteCarloLocalization.scala)|
 
 ## Formatting the code
 ```bash
