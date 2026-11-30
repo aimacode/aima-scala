@@ -27,6 +27,26 @@ class MDPSpec extends Specification {
         (world.transition((3, 3), Right).toMap must_== Map((4, 3) -> 0.8, (3, 3) -> 0.1, (3, 2) -> 0.1)) and
         (world.actions((4, 3)) must beEmpty)
     }
+    "reward -0.04 for each step, plus +1 or -1 for entering a terminal state" in {
+      (world.reward((1, 1), Up, (1, 2)) must beCloseTo(-0.04 +/- 1e-12)) and
+        (world.reward((3, 3), Right, (4, 3)) must beCloseTo(0.96 +/- 1e-12)) and
+        (world.reward((3, 2), Right, (4, 2)) must beCloseTo(-1.04 +/- 1e-12)) and
+        (world.states must haveSize(11)) and (world.initialState must_== ((1, 1)))
+    }
+  }
+
+  "Policy-Evaluation" should {
+    val zero = world.states.map(s => (s, 0.0)).toMap
+    "make one Bellman update for the policy: U(3, 3) = 0.8 (1 - 0.04) - 0.2 (0.04) = 0.76" in {
+      val u = PolicyIteration.policyEvaluation(optimal, zero, world, 1)
+      (u((3, 3)) must beCloseTo(0.76 +/- 1e-12)) and (u((1, 1)) must beCloseTo(-0.04 +/- 1e-12)) and
+        (u((4, 3)) must_== 0.0)
+    }
+    "converge to the utilities of figure 17.3 for the optimal policy" in {
+      val u = PolicyIteration.policyEvaluation(optimal, zero, world, 1000)
+      (u((1, 1)) must beCloseTo(0.705 +/- 0.001)) and (u((3, 3)) must beCloseTo(0.918 +/- 0.001)) and
+        (u((4, 1)) must beCloseTo(0.388 +/- 0.001))
+    }
   }
 
   "Value-Iteration" should {
