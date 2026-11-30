@@ -42,6 +42,9 @@ The figures are those of the 3rd edition, with the matching figure of the 4th ed
 |4.24|4.23|LRTA\*-Agent|[LRTAStarAgent](core/src/main/scala/aima/core/agent/basic/LRTAStarAgent.scala)|
 |5.3|5.3|Minimax-Decision|[MinimaxSearch](core/src/main/scala/aima/core/search/adversarial/MinimaxSearch.scala)|
 |5.7|5.7|Alpha-Beta-Search|[AlphaBetaSearch](core/src/main/scala/aima/core/search/adversarial/AlphaBetaSearch.scala)|
+|§5.4|§5.3|Alpha-Beta-Cutoff-Search|[AlphaBetaCutoffSearch](core/src/main/scala/aima/core/search/adversarial/AlphaBetaCutoffSearch.scala)|
+|§5.4|§5.3.2|Iterative-Deepening-Alpha-Beta|[IterativeDeepeningAlphaBetaSearch](core/src/main/scala/aima/core/search/adversarial/IterativeDeepeningAlphaBetaSearch.scala)|
+|§5.5|§5.5|Expectiminimax|[Expectiminimax](core/src/main/scala/aima/core/search/adversarial/Expectiminimax.scala)|
 |x|5.11|Monte-Carlo-Tree-Search|[MonteCarloTreeSearch](core/src/main/scala/aima/core/search/adversarial/MonteCarloTreeSearch.scala)|
 |6.3|6.3|AC-3|[AC3](core/src/main/scala/aima/core/search/csp/AC3.scala)|
 |6.5|6.5|Backtracking-Search|[BacktrackingSearch](core/src/main/scala/aima/core/search/csp/BacktrackingSearch.scala)|
