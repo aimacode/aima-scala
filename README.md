@@ -101,8 +101,11 @@ The figures are those of the 3rd edition, with the matching figure of the 4th ed
 |14.15|13.18|Likelihood-Weighting|[LikelihoodWeighting](core/src/main/scala/aima/core/probability/LikelihoodWeighting.scala)|
 |14.16|13.20|Gibbs-Ask|[GibbsAsk](core/src/main/scala/aima/core/probability/GibbsAsk.scala)|
 |15.4|14.4|Forward-Backward|[ForwardBackward](core/src/main/scala/aima/core/probability/temporal/ForwardBackward.scala)|
+|§15.2.3|§14.2.3|Viterbi|[Viterbi](core/src/main/scala/aima/core/probability/temporal/Viterbi.scala)|
 |15.6|14.6|Fixed-Lag-Smoothing|[FixedLagSmoothing](core/src/main/scala/aima/core/probability/temporal/FixedLagSmoothing.scala)|
 |15.17|14.17|Particle-Filtering|[ParticleFiltering](core/src/main/scala/aima/core/probability/temporal/ParticleFiltering.scala)|
+|§15.4|§14.4|Kalman-Filter|[KalmanFilter](core/src/main/scala/aima/core/probability/temporal/KalmanFilter.scala)|
+|§15.5|§14.5|Dynamic-Bayesian-Network|[DynamicBayesNet](core/src/main/scala/aima/core/probability/temporal/DynamicBayesNet.scala)|
 |x|15.5|OUPM|[CitationModel](core/src/main/scala/aima/core/probability/programming/CitationModel.scala)|
 |x|15.6|Net-Visa|[NetVisa](core/src/main/scala/aima/core/probability/programming/NetVisa.scala)|
 |x|15.9|Radar|[Radar](core/src/main/scala/aima/core/probability/programming/Radar.scala)|
