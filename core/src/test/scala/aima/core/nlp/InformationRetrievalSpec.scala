@@ -16,7 +16,7 @@ class InformationRetrievalSpec extends Specification {
 
   val system: IRSystem = IRSystem.withStopwords("how do i the a of").indexCollection(documents)
 
-  def check(results: List[(Double, Int)], expected: List[(Double, Int)]) =
+  def checkResults(results: List[(Double, Int)], expected: List[(Double, Int)]) =
     (results.map(_._2) must beEqualTo(expected.map(_._2))) and
       (results.zip(expected).forall { case ((s, _), (e, _)) => math.abs(s - e) < 1e-9 } must beTrue)
 
@@ -33,12 +33,12 @@ class InformationRetrievalSpec extends Specification {
       )
     }
     "answer \"how do I remove a file\" with rm and shred" in {
-      check(system.query("how do I remove a file"), List((0.6199062332840658, 0), (0.5796618766207392, 3)))
+      checkResults(system.query("how do I remove a file"), List((0.6199062332840658, 0), (0.5796618766207392, 3)))
     }
     "answer \"copy a directory\" with cp, \"word count\" with wc and \"delete\" with shred" in {
-      check(system.query("copy a directory"), List((0.683010746090859, 1))) and
-        check(system.query("word count"), List((0.7108361048063275, 4))) and
-        check(system.query("delete"), List((0.2242438242175754, 3)))
+      checkResults(system.query("copy a directory"), List((0.683010746090859, 1))) and
+        checkResults(system.query("word count"), List((0.7108361048063275, 4))) and
+        checkResults(system.query("delete"), List((0.2242438242175754, 3)))
     }
     "answer nothing to a query made of stopwords or of unknown words" in {
       (system.query("how do i") must beEmpty) and (system.query("philosophy") must beEmpty)

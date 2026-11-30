@@ -62,12 +62,12 @@ class NgramModelsSpec extends Specification {
     "count the characters of the words" in {
       val p1 = UnigramCharModel(Text.words("test unigram"))
       (p1.dictionary must haveSize(10)) and (p1.dictionary('t') must beEqualTo(2)) and
-        ("testunigram".toList.forall(p1.dictionary.contains) must beTrue)
+        ("testunigram".toCharArray.toList.forall(p1.dictionary.contains) must beTrue)
     }
     "count the characters of the words with the blank before each word" in {
       val p1 = NgramCharModel(1, Text.words("alpha beta"))
       (p1.counts.dictionary must haveSize(8)) and
-        ("alpha beta".toList.forall(c => p1.counts.dictionary.contains(List(c))) must beTrue)
+        ("alpha beta".toCharArray.toList.forall(c => p1.counts.dictionary.contains(List(c))) must beTrue)
     }
     "count the bigrams and trigrams of characters" in {
       val bigrams  = List(" b", "bi", "ig", "gr", "ra", "am").map(_.toList)
@@ -83,9 +83,10 @@ class NgramModelsSpec extends Specification {
 
   "A counting distribution" should {
     "estimate the probabilities of the faces of a die within 1/7 and 1/5 after 10000 throws" in {
+      val faces  = List('1', '2', '3', '4', '5', '6')
       val random = new Random(2L)
-      val d      = CountingProbDist.from(List.fill(10000)("123456"(random.nextInt(6))))
-      "123456".toList.map(d(_)).forall(p => p >= 1.0 / 7.0 && p <= 1.0 / 5.0) must beTrue
+      val d      = CountingProbDist.from(List.fill(10000)(faces(random.nextInt(6))))
+      faces.map(d(_)).forall(p => p >= 1.0 / 7.0 && p <= 1.0 / 5.0) must beTrue
     }
     "smooth the counts with the default" in {
       val d = CountingProbDist.from(List("a", "a", "b"), default = 1)
