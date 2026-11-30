@@ -79,6 +79,9 @@ The figures are those of the 3rd edition, with the matching figure of the 4th ed
 |18.8|19.8|Model-Selection|[ModelSelection](core/src/main/scala/aima/core/learning/ModelSelection.scala)|
 |18.11|19.11|Decision-List-Learning|[DecisionListLearning](core/src/main/scala/aima/core/learning/DecisionListLearning.scala)|
 |18.34|19.25|AdaBoost|[AdaBoost](core/src/main/scala/aima/core/learning/AdaBoost.scala)|
+|21.2|22.2|Passive-ADP-Agent|[PassiveADPAgent](core/src/main/scala/aima/core/learning/reinforcement/PassiveADPAgent.scala)|
+|21.4|22.4|Passive-TD-Agent|[PassiveTDAgent](core/src/main/scala/aima/core/learning/reinforcement/PassiveTDAgent.scala)|
+|21.8|22.8|Q-Learning-Agent|[QLearningAgent](core/src/main/scala/aima/core/learning/reinforcement/QLearningAgent.scala)|
 
 ## Formatting the code
 ```bash
