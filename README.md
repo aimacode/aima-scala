@@ -41,13 +41,18 @@ The figures are those of the 3rd edition, with the matching figure of the 4th ed
 |7.12|7.13|PL-Resolution|[PLResolution](core/src/main/scala/aima/core/logic/propositional/PLResolution.scala)|
 |7.15|7.15|PL-FC-Entails?|[PLFCEntails](core/src/main/scala/aima/core/logic/propositional/PLFCEntails.scala)|
 |7.17|7.17|DPLL-Satisfiable?|[DPLLSatisfiable](core/src/main/scala/aima/core/logic/propositional/DPLLSatisfiable.scala)|
+|x|x|CDCL-Satisfiable|[CDCLSatisfiable](core/src/main/scala/aima/core/logic/propositional/CDCLSatisfiable.scala)|
+|x|x|DPLL branching heuristics (MOMS, MOMSF, POSIT, ZM, DLIS, DLCS, JW, JW2)|[BranchingHeuristics](core/src/main/scala/aima/core/logic/propositional/BranchingHeuristics.scala)|
 |7.18|7.18|WalkSAT|[WalkSAT](core/src/main/scala/aima/core/logic/propositional/WalkSAT.scala)|
 |7.20|7.20|Hybrid-Wumpus-Agent|[HybridWumpusAgentProgram](core/src/main/scala/aima/core/environment/wumpus/HybridWumpusAgentProgram.scala)|
 |7.22|7.22|SATPlan|[SATPlan](core/src/main/scala/aima/core/planning/SATPlan.scala)|
 |9.1|9.1|Unify|[Unify](core/src/main/scala/aima/core/logic/fol/Unify.scala)|
+|x|x|Unify-MM (Martelli-Montanari)|[UnifyMM](core/src/main/scala/aima/core/logic/fol/UnifyMM.scala)|
 |9.3|9.3|FOL-FC-Ask|[FOLFCAsk](core/src/main/scala/aima/core/logic/fol/FOLFCAsk.scala)|
 |9.6|9.6|FOL-BC-Ask|[FOLBCAsk](core/src/main/scala/aima/core/logic/fol/FOLBCAsk.scala)|
 |9.8|9.8|Append|[Append](core/src/main/scala/aima/core/logic/fol/Append.scala)|
+|§9.5|§9.5|FOL-Resolution|[FOLResolution](core/src/main/scala/aima/core/logic/fol/FOLResolution.scala)|
+|§9.5.5|§9.5.5|Demodulation, Paramodulation|[FOLResolution](core/src/main/scala/aima/core/logic/fol/FOLResolution.scala)|
 |10.1|11.1|Air-Cargo-Transport-Problem|[PlanningProblems](core/src/main/scala/aima/core/planning/PlanningProblems.scala)|
 |10.2|11.2|Spare-Tire-Problem|[PlanningProblems](core/src/main/scala/aima/core/planning/PlanningProblems.scala)|
 |10.3|11.4|Blocks-World|[PlanningProblems](core/src/main/scala/aima/core/planning/PlanningProblems.scala)|
