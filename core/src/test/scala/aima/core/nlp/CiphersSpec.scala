@@ -13,7 +13,7 @@ class CiphersSpec extends Specification {
       Text.bigrams("this") must beEqualTo(List("th", "hi", "is"))
     }
     "translate each character" in {
-      ShiftCipher.translate("orange apple lemon ", c => if (c == ' ') "s " else c.toString) must beEqualTo(
+      ShiftCipher.translate("orange apple lemon ", c => if (c == ' ') "s " + c else c.toString) must beEqualTo(
         "oranges  apples  lemons  "
       )
     }
