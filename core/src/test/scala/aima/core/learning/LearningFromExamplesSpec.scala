@@ -142,4 +142,23 @@ class LearningFromExamplesSpec extends Specification {
         (machine.score(Vector(2.0, 0.0)) must beCloseTo(0.0, 0.1))
     }
   }
+
+  "Support vector regression" should {
+    val line = (0 to 4).toList.map(i => (Vector(i.toDouble), 2.0 * i + 1.0))
+    "fit the line y = 2x + 1 within the tube of half-width 0.1" in {
+      val svr = SupportVectorRegression.train(line, c = 10.0, epsilon = 0.1)
+      (line.forall { case (x, y) => math.abs(svr.predict(x) - y) <= 0.1 + 1e-6 } must beTrue) and
+        (svr.predict(Vector(2.5)) must beCloseTo(6.0, 0.1 + 1e-6))
+    }
+    "have no support vectors, and predict 0, when the tube holds all the examples" in {
+      val svr = SupportVectorRegression.train(line, c = 10.0, epsilon = 10.0)
+      (svr.supportVectors must beEmpty) and (svr.predict(Vector(2.0)) must_== 0.0)
+    }
+    "fit the sine with the Gaussian kernel" in {
+      val sine = (0 to 12).toList.map(i => (Vector(0.5 * i), math.sin(0.5 * i)))
+      val svr  = SupportVectorRegression.train(sine, c = 10.0, epsilon = 0.05, kernel = SupportVectorMachine.rbfKernel(0.5))
+      (sine.forall { case (x, y) => math.abs(svr.predict(x) - y) <= 0.05 + 1e-6 } must beTrue) and
+        (svr.predict(Vector(1.25)) must beCloseTo(math.sin(1.25), 0.1))
+    }
+  }
 }

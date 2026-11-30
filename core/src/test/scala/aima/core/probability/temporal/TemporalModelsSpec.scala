@@ -67,4 +67,17 @@ class TemporalModelsSpec extends Specification {
       (belief must beCloseTo(forward(0), 1e-9)) and (belief must beCloseTo(0.8673, 1e-4))
     }
   }
+
+  "The hidden Markov model of the umbrella world" should {
+    "have two states and the diagonal observation matrix of the umbrella" in {
+      (umbrella.numberOfStates must_== 2) and
+        (umbrella.observation(true) must_== Vector(Vector(0.9, 0.0), Vector(0.0, 0.2)))
+    }
+    "filter f(1:1) = <0.818, 0.182> forward from the prior after the umbrella appears" in {
+      close(umbrella.forward(umbrella.prior, true).toList, List(0.8182, 0.1818), 1e-4) must beTrue
+    }
+    "give the backward message b(2:2) = <0.69, 0.41> for the umbrella on day 2" in {
+      close(umbrella.backward(Vector(1.0, 1.0), true).toList, List(0.69, 0.41), 1e-9) must beTrue
+    }
+  }
 }

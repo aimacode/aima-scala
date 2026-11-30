@@ -28,4 +28,19 @@ class ModelSelectionSpec extends Specification {
       selected.errorRate must beEqualTo(0.0)
     }
   }
+
+  "The learning curve of decision trees on the conjunction of A and B" should {
+    val data = LearningData.conjunction
+    "give accuracy 1 at every size to a learner that knows the target" in {
+      val oracle: DataSet => DataSet.Hypothesis =
+        _ => (e: DataSet.Example) => if (e("A") == "1" && e("B") == "1") "Yes" else "No"
+      LearningCurve(oracle, data, List(2, 16, 30), 5, new Random(4L)) must_== List((2, 1.0), (16, 1.0), (30, 1.0))
+    }
+    "rise from the accuracy of a single example to that of the whole concept" in {
+      val tree: DataSet => DataSet.Hypothesis = dataSet => DecisionTreeLearning(dataSet, new Random(5L)).classify
+      val curve                               = LearningCurve(tree, data, List(1, 30), 20, new Random(6L))
+      (curve.map(_._1) must_== List(1, 30)) and (curve(0)._2 < curve(1)._2 must beTrue) and
+        (curve(1)._2 must beGreaterThanOrEqualTo(0.9))
+    }
+  }
 }

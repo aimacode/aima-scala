@@ -57,4 +57,22 @@ class ReinforcementLearningSpec extends Specification {
       state.q.getOrElse((Cell(1, 1), Some(Move.Up)), 0.0) must beCloseTo(0.705, 0.1)
     }
   }
+
+  "The exploratory ADP agent with R+ = 2 and Ne = 5" should {
+    val agent = new ExploratoryADPAgent[Cell, Move](world.actions, world.isTerminal, 1.0, ne = 5, rPlus = 2.0)
+    val state = world.runTrials(agent, ExploratoryADPAgentState[Cell, Move], 100, new Random(5L))
+
+    "try every action of (1, 1) at least Ne times" in {
+      Move.all.forall(m => state.nsa.getOrElse((Cell(1, 1), m), 0) >= 5) must beTrue
+    }
+    "learn to go up from (1, 1), the optimal first action of figure 17.2" in {
+      agent.greedyAction(state, Cell(1, 1)) must beSome(Move.Up: Move)
+    }
+    "learn the utility of (1, 1) within 0.06 after 100 trials" in {
+      state.u.getOrElse(Cell(1, 1), 0.0) must beCloseTo(0.705, 0.06)
+    }
+    "look as good as R+ for an action never tried" in {
+      agent.f(0.3, 0) must_== 2.0
+    }
+  }
 }
