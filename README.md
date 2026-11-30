@@ -154,7 +154,14 @@ The figures are those of the 3rd edition, with the matching figure of the 4th ed
 |21.4|22.4|Passive-TD-Agent|[PassiveTDAgent](core/src/main/scala/aima/core/learning/reinforcement/PassiveTDAgent.scala)|
 |21.8|22.8|Q-Learning-Agent|[QLearningAgent](core/src/main/scala/aima/core/learning/reinforcement/QLearningAgent.scala)|
 |§21.3.2|§22.3.3|SARSA-Agent|[SARSAAgent](core/src/main/scala/aima/core/learning/reinforcement/SARSAAgent.scala)|
+|§22.1|§23.1|N-Gram-Models|[NgramModel](core/src/main/scala/aima/core/nlp/NgramModels.scala)|
+|§22.1|§23.1|Viterbi-Segmentation|[ViterbiSegmentation](core/src/main/scala/aima/core/nlp/NgramModels.scala)|
+|§22.3|x|IR-System|[IRSystem](core/src/main/scala/aima/core/nlp/InformationRetrieval.scala)|
+|22.1|x|HITS|[Hits](core/src/main/scala/aima/core/nlp/Hits.scala)|
+|x|x|Shift-Decoder, Permutation-Decoder|[Ciphers](core/src/main/scala/aima/core/nlp/Ciphers.scala)|
+|§23.1|§23.2|Grammar (CFG, PCFG)|[Grammar](core/src/main/scala/aima/core/nlp/Grammar.scala)|
 |23.5|23.5|CYK-Parse|[CYKParse](core/src/main/scala/aima/core/nlp/CYKParse.scala)|
+|§23.2|§23.3|Chart-Parse|[ChartParse](core/src/main/scala/aima/core/nlp/ChartParse.scala)|
 |23.6|23.8|Sentence-Tree|[Treebank](core/src/main/scala/aima/core/nlp/Treebank.scala)|
 |25.9|26.6|Monte-Carlo-Localization|[MonteCarloLocalization](core/src/main/scala/aima/core/robotics/MonteCarloLocalization.scala)|
 |29.1|x|Powers-Of-2|[PowersOf2](core/src/main/scala/aima/core/util/PowersOf2.scala)|
