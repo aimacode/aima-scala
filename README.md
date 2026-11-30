@@ -92,6 +92,16 @@ The figures are those of the 3rd edition, with the matching figure of the 4th ed
 |11.5|11.8|Hierarchical-Search|[HierarchicalSearch](core/src/main/scala/aima/core/planning/HierarchicalSearch.scala)|
 |11.8|11.11|Angelic-Search|[AngelicSearch](core/src/main/scala/aima/core/planning/AngelicSearch.scala)|
 |11.10|18.1|Doubles-Tennis-Problem|[DoublesTennis](core/src/main/scala/aima/core/planning/DoublesTennis.scala)|
+|§17.5.1|§18.2|Dominant-Strategy|[StrategicGames](core/src/main/scala/aima/core/multiagent/StrategicGames.scala)|
+|x|§18.2|Iterated-Dominance|[StrategicGames](core/src/main/scala/aima/core/multiagent/StrategicGames.scala)|
+|§17.5.1|§18.2|Pure-Nash-Equilibria|[StrategicGames](core/src/main/scala/aima/core/multiagent/StrategicGames.scala)|
+|§17.5.1|§18.2|Zero-Sum-Game|[StrategicGames](core/src/main/scala/aima/core/multiagent/StrategicGames.scala)|
+|x|§18.3|Shapley-Value|[CooperativeGames](core/src/main/scala/aima/core/multiagent/CooperativeGames.scala)|
+|x|§18.3|Core|[CooperativeGames](core/src/main/scala/aima/core/multiagent/CooperativeGames.scala)|
+|§17.6|§18.4|Voting (Plurality, Borda, Condorcet)|[SocialChoice](core/src/main/scala/aima/core/multiagent/SocialChoice.scala)|
+|§17.6|§18.4|Vickrey-Auction|[Mechanisms](core/src/main/scala/aima/core/multiagent/Mechanisms.scala)|
+|x|§18.4|Contract-Net-Protocol|[Mechanisms](core/src/main/scala/aima/core/multiagent/Mechanisms.scala)|
+|x|§18.4|Alternating-Offers-Bargaining|[Mechanisms](core/src/main/scala/aima/core/multiagent/Mechanisms.scala)|
 |13.1|12.1|DT-Agent|[DTAgentProgram](core/src/main/scala/aima/core/agent/DTAgentProgram.scala)|
 |§13.3|§12.3|Full-Joint-Distribution|[JointDistribution](core/src/main/scala/aima/core/probability/JointDistribution.scala)|
 |14.9|13.11|Enumeration-Ask|[EnumerationAsk](core/src/main/scala/aima/core/probability/EnumerationAsk.scala)|
