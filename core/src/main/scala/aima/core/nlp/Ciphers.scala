@@ -70,7 +70,7 @@ final class PermutationDecoder(trainingText: String) {
 
   /** The code found for the canonical ciphertext. */
   def search(text: String): Map[Char, Char] = {
-    val domain = text.filter(_ != ' ').distinct.sorted.toList
+    val domain = text.filter(_ != ' ').toList.distinct.sorted
 
     def cost(code: Map[Char, Char]): Double = -logProbability(translate(text, code))
 
