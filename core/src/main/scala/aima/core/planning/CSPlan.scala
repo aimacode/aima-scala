@@ -1,7 +1,7 @@
 package aima.core.planning
 
 import aima.core.logic.fol.Predicate
-import aima.core.search.csp.{ACSearchSolver, Constraint, NaryCSP}
+import aima.core.search.csp.{ACSearchSolver, ACSolver, Constraint, NaryCSP}
 
 import scala.annotation.tailrec
 
@@ -46,7 +46,7 @@ object CSPlan {
 
   type CSPSolver = NaryCSP[CSPlanVariable, CSPlanValue] => Option[Map[CSPlanVariable, CSPlanValue]]
 
-  val acSearch: CSPSolver = csp => ACSearchSolver(csp)
+  val acSearch: CSPSolver = csp => ACSearchSolver[CSPlanVariable, CSPlanValue](csp, ACSolver.satUp[CSPlanVariable, CSPlanValue])
 
   def apply(problem: PlanningProblem, maxLength: Int, solver: CSPSolver = acSearch): Option[List[Action]] = {
     @tailrec def plan(length: Int): Option[List[Action]] =
