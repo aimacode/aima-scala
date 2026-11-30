@@ -104,6 +104,7 @@ The figures are those of the 3rd edition, with the matching figure of the 4th ed
 |x|§18.4|Alternating-Offers-Bargaining|[Mechanisms](core/src/main/scala/aima/core/multiagent/Mechanisms.scala)|
 |13.1|12.1|DT-Agent|[DTAgentProgram](core/src/main/scala/aima/core/agent/DTAgentProgram.scala)|
 |§13.3|§12.3|Full-Joint-Distribution|[JointDistribution](core/src/main/scala/aima/core/probability/JointDistribution.scala)|
+|§14.3|§13.2.3|Hybrid-Bayesian-Network (linear Gaussian, logit)|[HybridBayesNet](core/src/main/scala/aima/core/probability/HybridBayesNet.scala)|
 |14.9|13.11|Enumeration-Ask|[EnumerationAsk](core/src/main/scala/aima/core/probability/EnumerationAsk.scala)|
 |14.11|13.13|Elimination-Ask|[EliminationAsk](core/src/main/scala/aima/core/probability/EliminationAsk.scala)|
 |14.13|13.16|Prior-Sample|[PriorSample](core/src/main/scala/aima/core/probability/PriorSample.scala)|
