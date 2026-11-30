@@ -1,5 +1,6 @@
 package aima.core.planning
 
+import aima.core.logic.fol.Constant
 import org.specs2.mutable.Specification
 
 /**
@@ -27,6 +28,34 @@ class PlanningProblemsSpec extends Specification {
     }
     "be solved by SATPLAN in two steps" in {
       SATPlan(haveCakeAndEatCakeToo, 2).map(_.map(_.toString)) must beSome(List("Eat(Cake)", "Bake(Cake)"))
+    }
+  }
+
+  "the three-block tower (the Sussman anomaly)" should {
+    "not hold its goal in the initial state" in {
+      threeBlockTower.isGoal(threeBlockTower.initial) must beFalse
+    }
+    "be solved by the plan of figure 10.3" in {
+      threeBlockTower.isSolution(
+        actions(threeBlockTower, "MoveToTable(C, A)", "Move(B, Table, C)", "Move(A, Table, B)")
+      ) must beTrue
+    }
+    "not be solved by stacking B on C first" in {
+      threeBlockTower.isSolution(actions(threeBlockTower, "Move(B, Table, C)", "Move(A, Table, B)")) must beFalse
+    }
+    "be solved by SATPLAN with the same plan" in {
+      SATPlan(threeBlockTower, 3).map(_.map(_.toString)) must_==
+        Some(List("MoveToTable(C, A)", "Move(B, Table, C)", "Move(A, Table, B)"))
+    }
+    "be one of the blocks worlds of blocksWorldOf, whose blocks are typed by Block" in {
+      val (blockA, blockB) = (Constant("A"), Constant("B"))
+      val twoBlocks = blocksWorldOf(
+        Set(atom("On", blockA, blockB), atom("On", blockB, Constant("Table")), atom("Clear", blockA)),
+        List(pos("On", blockB, blockA)),
+        List(blockA, blockB)
+      )
+      (twoBlocks.initial.contains(atom("Block", blockB)), SATPlan(twoBlocks, 3).map(_.map(_.toString))) must_==
+        ((true, Some(List("MoveToTable(A, B)", "Move(B, Table, A)"))))
     }
   }
 

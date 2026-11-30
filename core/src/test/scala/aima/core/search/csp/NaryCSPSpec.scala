@@ -140,4 +140,26 @@ class NaryCSPSpec extends Specification {
       kakuro.constraints.size must beEqualTo(12)
     }
   }
+
+  "GAC with domain splitting" should {
+    val twoColors = List(1, 2)
+    "split a domain that GAC leaves with two values, and find a solution" in {
+      val csp = NaryCSP(List("x" -> twoColors, "y" -> twoColors), List(Constraint.allDiff[String, Int](List("x", "y"))))
+      (ACSolver.gac(csp) must_== Some(Map("x" -> twoColors, "y" -> twoColors))) and
+        (ACSolver.domainSplitting(csp) must_== Some(Map("x" -> 1, "y" -> 2)))
+    }
+    "find no solution for a triangle with two colors, where GAC alone prunes nothing" in {
+      val triangle = NaryCSP(
+        List("x" -> twoColors, "y" -> twoColors, "z" -> twoColors),
+        List(
+          Constraint.allDiff[String, Int](List("x", "y")),
+          Constraint.allDiff[String, Int](List("y", "z")),
+          Constraint.allDiff[String, Int](List("x", "z"))
+        )
+      )
+      (ACSolver.gac(triangle).map(_.values.map(_.size).toList) must_== Some(List(2, 2, 2))) and
+        (ACSolver.domainSplitting(triangle) must_== None) and
+        (ACSolver.domainSplitting(triangle, ACSolver.noHeuristic[String, Int]) must_== None)
+    }
+  }
 }

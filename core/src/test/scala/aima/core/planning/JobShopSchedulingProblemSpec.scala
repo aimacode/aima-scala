@@ -50,4 +50,23 @@ class JobShopSchedulingProblemSpec extends Specification {
       carAssembly.isFeasible(schedule) must beFalse
     }
   }
+
+  "a job-shop scheduling problem with one machine shared by two jobs" should {
+    val machine = Map("Machine" -> 1)
+    val problem = JobShopSchedulingProblem(
+      jobs = List(
+        List(ScheduledAction("Cut1", 10, use = machine), ScheduledAction("Paint1", 5)),
+        List(ScheduledAction("Cut2", 20, use = machine))
+      ),
+      resources = Map("Machine" -> 1)
+    )
+    "have the longest job as its critical path, with the slack of the other one" in {
+      (problem.criticalPathLength, problem.slack) must_== ((20, Map("Cut1" -> 5, "Paint1" -> 5, "Cut2" -> 0)))
+    }
+    "not let the two cuts share the machine, but accept them one after the other" in {
+      (problem.isFeasible(Map("Cut1" -> 0, "Paint1" -> 10, "Cut2" -> 5)) must beFalse) and
+        (problem.isFeasible(Map("Cut1" -> 0, "Paint1" -> 10, "Cut2" -> 10)) must beTrue) and
+        (problem.makespan(Map("Cut1" -> 0, "Paint1" -> 10, "Cut2" -> 10)) must_== 30)
+    }
+  }
 }

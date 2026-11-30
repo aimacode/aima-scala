@@ -177,6 +177,53 @@ object PlanningProblems {
   }
 
   /**
+    * A blocks world over the given blocks, from any initial state to any goal (aima-python's blocks_world): the
+    * actions of figure 10.3, whose static preconditions Block(b), Block(x) and Block(y) hold for the given blocks.
+    */
+  def blocksWorldOf(initial: State, goal: List[Literal], blocks: List[Constant]): PlanningProblem = {
+    val table     = Constant("Table")
+    val (b, x, y) = (Variable("b"), Variable("x"), Variable("y"))
+    PlanningProblem(
+      initial = initial ++ blocks.map(atom("Block", _)),
+      goal = goal,
+      actions = List(
+        ActionSchema(
+          "Move",
+          List(b, x, y),
+          List(pos("On", b, x), pos("Clear", b), pos("Clear", y), pos("Block", b), pos("Block", y)),
+          List(pos("On", b, y), pos("Clear", x), neg("On", b, x), neg("Clear", y))
+        ),
+        ActionSchema(
+          "MoveToTable",
+          List(b, x),
+          List(pos("On", b, x), pos("Clear", b), pos("Block", b), pos("Block", x)),
+          List(pos("On", b, table), pos("Clear", x), neg("On", b, x))
+        )
+      )
+    )
+  }
+
+  /**
+    * THREE-BLOCK-TOWER (aima-python's three_block_tower): the problem of figure 10.3 (3rd edition; 11.4 in the 4th
+    * edition), also known as the Sussman anomaly, built by [[blocksWorldOf]]: from C on A, with A and B on the table,
+    * to A on B on C. Its only plan of three steps is [MoveToTable(C, A), Move(B, Table, C), Move(A, Table, B)].
+    */
+  val threeBlockTower: PlanningProblem = {
+    val (blockA, blockB, blockC, table) = (Constant("A"), Constant("B"), Constant("C"), Constant("Table"))
+    blocksWorldOf(
+      initial = Set(
+        atom("On", blockA, table),
+        atom("On", blockB, table),
+        atom("On", blockC, blockA),
+        atom("Clear", blockB),
+        atom("Clear", blockC)
+      ),
+      goal = List(pos("On", blockA, blockB), pos("On", blockB, blockC)),
+      blocks = List(blockA, blockB, blockC)
+    )
+  }
+
+  /**
     * <pre>
     * Init(Have(Cake))
     * Goal(Have(Cake) &and; Eaten(Cake))
