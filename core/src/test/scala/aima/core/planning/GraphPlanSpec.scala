@@ -100,4 +100,26 @@ class GraphPlanSpec extends Specification {
       GraphPlan(noBake) must beNone
     }
   }
+
+  "Linearize" should {
+    def ground(problem: PlanningProblem, name: String): Action = problem.groundActions.find(_.toString == name).get
+
+    "order the actions of a level so that each is applicable in turn" in {
+      val (shoe, sock) = (ground(socksAndShoes, "RightShoe"), ground(socksAndShoes, "RightSock"))
+      GraphPlan.linearize(socksAndShoes, List(List(shoe, sock))) must_== Some(List(sock, shoe))
+    }
+    "execute the levels in turn" in {
+      val (leftSock, rightSock) = (ground(socksAndShoes, "LeftSock"), ground(socksAndShoes, "RightSock"))
+      val (leftShoe, rightShoe) = (ground(socksAndShoes, "LeftShoe"), ground(socksAndShoes, "RightShoe"))
+      GraphPlan.linearize(socksAndShoes, List(List(leftSock, rightSock), List(rightShoe, leftShoe))) must_==
+        Some(List(leftSock, rightSock, rightShoe, leftShoe))
+    }
+    "fail when no order of a level is applicable" in {
+      GraphPlan.linearize(socksAndShoes, List(List(ground(socksAndShoes, "RightShoe")))) must_== None
+    }
+    "give the plan of figure 10.3 from the levels of GRAPHPLAN on the three-block tower" in {
+      GraphPlan(threeBlockTower).flatMap(GraphPlan.linearize(threeBlockTower, _)).map(_.map(_.toString)) must_==
+        Some(List("MoveToTable(C, A)", "Move(B, Table, C)", "Move(A, Table, B)"))
+    }
+  }
 }

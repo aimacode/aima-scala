@@ -92,4 +92,24 @@ class ArcConsistencySpec extends Specification {
       )
     }
   }
+
+  "The arc heuristics" should {
+    val csp = CSP[String, Int](
+      List("A", "B", "C"),
+      Map("A" -> List(1, 2, 3), "B" -> List(1), "C" -> List(1, 2)),
+      Map("A" -> List("B", "C"), "B" -> List("A"), "C" -> List("A")),
+      (_, a, _, b) => a != b
+    )
+    val arcs = List(("B", "A"), ("A", "C"), ("A", "B"))
+    "leave the arcs in their order without heuristic (no_arc_heuristic)" in {
+      AC3.noArcHeuristic[String, Int](csp, arcs) must_== arcs
+    }
+    "pop first the arcs (Xi, Xj) with the smallest domain of Xj (dom_j_up)" in {
+      AC3.domJUp[String, Int](csp, arcs) must_== List(("A", "B"), ("A", "C"), ("B", "A"))
+    }
+    "lead AC-3 to the same domains" in {
+      AC3(csp, Queue.from(csp.arcs), AC3.domJUp[String, Int]).map(_.domains) must_==
+        AC3(csp, Queue.from(csp.arcs), AC3.noArcHeuristic[String, Int]).map(_.domains)
+    }
+  }
 }
