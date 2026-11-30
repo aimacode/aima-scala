@@ -7,7 +7,7 @@ Scala code for the book *[Artificial Intelligence: A Modern Approach](https://ai
 The code needs JDK 11 (the version the CI uses) and [sbt](https://www.scala-sbt.org); it is cross-built for the JVM and Scala.js, and sbt downloads Scala 2.13 and the dependencies on the first run.
 
 ```bash
-git clone https://github.com/aimacode/aima-scala.git
+git clone --recursive https://github.com/aimacode/aima-scala.git   # with the aima-data submodule
 cd aima-scala
 sbt test              # compile and run the tests on the JVM and on Scala.js
 sbt publishLocal      # install the library as "io.github.aimacode" %% "aima" % "0.1.0-SNAPSHOT"
