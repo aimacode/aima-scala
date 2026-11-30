@@ -9,8 +9,11 @@ import scala.reflect.{ClassTag, classTag}
 
 class DepthFirstSearchSpec extends Specification {
 
+  // outside the object, so that classTag does not find the implicit nCT being defined
+  val queensNodeTag: ClassTag[StateNode[Vector[Int], Int]] = classTag[StateNode[Vector[Int], Int]]
+
   object queensSearch extends DepthFirstTreeSearch[Vector[Int], Int] {
-    override implicit val nCT: ClassTag[StateNode[Vector[Int], Int]] = classTag[StateNode[Vector[Int], Int]]
+    override implicit val nCT: ClassTag[StateNode[Vector[Int], Int]] = queensNodeTag
   }
 
   object romaniaSearch extends DepthFirstGraphSearch[RomaniaState, RomaniaAction] {
