@@ -8,22 +8,22 @@ import scala.util.Random
 class KnowledgeInLearningSpec extends Specification {
   import Hypotheses._
 
-  def example(goal: Boolean, attributes: (String, String)*): GoalExample = GoalExample(attributes.toMap, goal)
+  def goalExample(goal: Boolean, attributes: (String, String)*): GoalExample = GoalExample(attributes.toMap, goal)
 
   val party: List[GoalExample] = List(
-    example(true, "Pizza" -> "Yes", "Soda" -> "No"),
-    example(true, "Pizza" -> "Yes", "Soda" -> "Yes"),
-    example(false, "Pizza" -> "No", "Soda" -> "No")
+    goalExample(true, "Pizza" -> "Yes", "Soda" -> "No"),
+    goalExample(true, "Pizza" -> "Yes", "Soda" -> "Yes"),
+    goalExample(false, "Pizza" -> "No", "Soda" -> "No")
   )
 
   val animalsUmbrellas: List[GoalExample] = List(
-    example(true, "Species" -> "Cat", "Rain" -> "Yes", "Coat" -> "No"),
-    example(true, "Species" -> "Cat", "Rain" -> "Yes", "Coat" -> "Yes"),
-    example(true, "Species" -> "Dog", "Rain" -> "Yes", "Coat" -> "Yes"),
-    example(false, "Species" -> "Dog", "Rain" -> "Yes", "Coat" -> "No"),
-    example(false, "Species" -> "Dog", "Rain" -> "No", "Coat" -> "No"),
-    example(false, "Species" -> "Cat", "Rain" -> "No", "Coat" -> "No"),
-    example(true, "Species" -> "Cat", "Rain" -> "No", "Coat" -> "Yes")
+    goalExample(true, "Species" -> "Cat", "Rain" -> "Yes", "Coat" -> "No"),
+    goalExample(true, "Species" -> "Cat", "Rain" -> "Yes", "Coat" -> "Yes"),
+    goalExample(true, "Species" -> "Dog", "Rain" -> "Yes", "Coat" -> "Yes"),
+    goalExample(false, "Species" -> "Dog", "Rain" -> "Yes", "Coat" -> "No"),
+    goalExample(false, "Species" -> "Dog", "Rain" -> "No", "Coat" -> "No"),
+    goalExample(false, "Species" -> "Cat", "Rain" -> "No", "Coat" -> "No"),
+    goalExample(true, "Species" -> "Cat", "Rain" -> "No", "Coat" -> "Yes")
   )
 
   val restaurant: List[GoalExample] = GoalExample.fromDataSet(Restaurant.dataSet, "Yes")
@@ -48,8 +48,8 @@ class KnowledgeInLearningSpec extends Specification {
     }
     "specialize a false positive and generalize a false negative" in {
       val h: Hypothesis = List(Map("Pizza" -> (Is("Yes"): ValueTest)))
-      val wrong         = example(false, "Pizza" -> "Yes", "Soda" -> "Yes")
-      val missed        = example(true, "Pizza" -> "No", "Soda" -> "Yes")
+      val wrong         = goalExample(false, "Pizza" -> "Yes", "Soda" -> "Yes")
+      val missed        = goalExample(true, "Pizza" -> "No", "Soda" -> "Yes")
       (falsePositive(wrong, h) must beTrue) and
         (CurrentBestLearning.specializations(List(wrong), h, new Random(4L)).forall(isConsistent(wrong, _)) must beTrue) and
         (falseNegative(missed, h) must beTrue) and
@@ -85,17 +85,15 @@ class KnowledgeInLearningSpec extends Specification {
     ).map(row => List("Sample", "Mass", "Temp", "Material", "Size", "GOAL").zip(row).toMap)
 
     "find Pizza for the party, and no attribute for its two positive examples" in {
-      (MinimalConsistentDet(party.map(goal), List("Pizza", "Soda"), "GOAL") must beSome(Set("Pizza"))) and
-        (MinimalConsistentDet(party.take(2).map(goal), List("Pizza", "Soda"), "GOAL") must beSome(Set.empty[String]))
+      (MinimalConsistentDet(party.map(goal), List("Pizza", "Soda"), "GOAL") must_== Some(Set("Pizza"))) and
+        (MinimalConsistentDet(party.take(2).map(goal), List("Pizza", "Soda"), "GOAL") must_== Some(Set.empty[String]))
     }
     "need all the attributes of the animals and umbrellas" in {
-      MinimalConsistentDet(animalsUmbrellas.map(goal), List("Species", "Rain", "Coat"), "GOAL") must
-        beSome(Set("Species", "Rain", "Coat"))
+      MinimalConsistentDet(animalsUmbrellas.map(goal), List("Species", "Rain", "Coat"), "GOAL") must_== Some(Set("Species", "Rain", "Coat"))
     }
     "find that Material and Temperature determine the conductance, as in section 19.4" in {
-      (MinimalConsistentDet(conductance, List("Mass", "Temp", "Material", "Size"), "GOAL") must
-        beSome(Set("Temp", "Material"))) and
-        (MinimalConsistentDet(conductance, List("Mass", "Temp", "Size"), "GOAL") must beSome(Set("Mass", "Temp", "Size")))
+      (MinimalConsistentDet(conductance, List("Mass", "Temp", "Material", "Size"), "GOAL") must_== Some(Set("Temp", "Material"))) and
+        (MinimalConsistentDet(conductance, List("Mass", "Temp", "Size"), "GOAL") must_== Some(Set("Mass", "Temp", "Size")))
     }
   }
 
@@ -156,7 +154,7 @@ class KnowledgeInLearningSpec extends Specification {
   val parentNegative: List[Substitution] =
     pairs("Anne" -> "Eugenie", "Beatrice" -> "Eugenie", "Mark" -> "Elizabeth", "Beatrice" -> "Philip")
 
-  def only(name: String): Substitution = Map(x -> Constant(name))
+  def binding(name: String): Substitution = Map(x -> Constant(name))
 
   "The knowledge base of FOIL" should {
     "answer the facts told to it" in {
@@ -166,9 +164,9 @@ class KnowledgeInLearningSpec extends Specification {
         (kb.ask(fact("Male", "Mum")) must beEmpty)
     }
     "extend an example with the constants that satisfy a literal" in {
-      (smallFamily.extendExample(only("Andrew"), literal("Father", x, y)) must haveSize(2)) and
-        (smallFamily.extendExample(only("Andrew"), literal("Mother", x, y)) must beEmpty) and
-        (smallFamily.extendExample(only("Andrew"), literal("Female", y)) must haveSize(6))
+      (smallFamily.extendExample(binding("Andrew"), literal("Father", x, y)) must haveSize(2)) and
+        (smallFamily.extendExample(binding("Andrew"), literal("Mother", x, y)) must beEmpty) and
+        (smallFamily.extendExample(binding("Andrew"), literal("Female", y)) must haveSize(6))
     }
     "generate the new literals sharing a variable with the clause" in {
       val p = Variable("p")
@@ -181,15 +179,15 @@ class KnowledgeInLearningSpec extends Specification {
         (smallFamily.gain(literal("Male", x), parentPositive, parentNegative) must beCloseTo(1.16, 0.005))
     }
     "choose the literal of highest gain, the first one on ties" in {
-      val negative = List(only("Elizabeth"), only("Sarah"))
+      val negative = List(binding("Elizabeth"), binding("Sarah"))
       val first = smallFamily.chooseLiteral(
         List(literal("Father", x, y), literal("Father", x, y), literal("Mother", x, y), literal("Mother", x, y)),
-        List(only("Philip"), only("Mark"), only("Peter")),
+        List(binding("Philip"), binding("Mark"), binding("Peter")),
         negative
       )
       val second = smallFamily.chooseLiteral(
         List(literal("Father", x, y), literal("Father", y, x), literal("Male", x)),
-        List(only("Philip"), only("Mark"), only("Andrew")),
+        List(binding("Philip"), binding("Mark"), binding("Andrew")),
         negative
       )
       (first must beEqualTo(literal("Father", x, y))) and (second must beEqualTo(literal("Father", x, y)))

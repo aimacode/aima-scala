@@ -6,7 +6,7 @@ class DynamicDecisionNetworkSpec extends Specification {
 
   // two states; the actions 0 and 1 pay off in the states 0 and 1 and scramble the state, the action 2 keeps the
   // state and senses it through the sensor model [[0.8, 0.2], [0.3, 0.7]]
-  val process: DecisionProcess[Int, Int, Int] = DecisionProcess[Int, Int, Int](
+  val process: DecisionProcess[Int, Int, Int] = new DecisionProcess[Int, Int, Int](
     List(0, 1),
     List(0, 1, 2),
     List(0, 1),
