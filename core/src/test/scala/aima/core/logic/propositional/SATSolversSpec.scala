@@ -46,10 +46,10 @@ class SATSolversSpec extends Specification {
 
   "DPLL" should {
     "find the models of the instances of test_logic.py" in {
-      DPLLSatisfiable.satisfyingModel(forced) must beSome(forcedModel)
-      DPLLSatisfiable.satisfyingModel(A & B & !C & D) must beSome(Map(A -> true, B -> true, C -> false, D -> true))
-      DPLLSatisfiable.satisfyingModel(A <=> B) must beSome(Map(A -> true, B -> true))
-      DPLLSatisfiable.satisfyingModel(A & !B) must beSome(Map(A -> true, B -> false))
+      DPLLSatisfiable.satisfyingModel(forced) must_== Some(forcedModel)
+      DPLLSatisfiable.satisfyingModel(A & B & !C & D) must_== Some(Map(A -> true, B -> true, C -> false, D -> true))
+      DPLLSatisfiable.satisfyingModel(A <=> B) must_== Some(Map(A -> true, B -> true))
+      DPLLSatisfiable.satisfyingModel(A & !B) must_== Some(Map(A -> true, B -> false))
       DPLLSatisfiable.satisfyingModel(contradiction) must beNone
     }
     "find a model, or none, with every branching heuristic" in {
@@ -81,10 +81,10 @@ class SATSolversSpec extends Specification {
 
   "CDCL" should {
     "find the models of the instances of test_logic.py" in {
-      CDCLSatisfiable.satisfyingModel(forced) must beSome(forcedModel)
-      CDCLSatisfiable.satisfyingModel(A & B & !C & D) must beSome(Map(A -> true, B -> true, C -> false, D -> true))
-      CDCLSatisfiable.satisfyingModel(A <=> B) must beSome(Map(A -> true, B -> true))
-      CDCLSatisfiable.satisfyingModel(A & !B) must beSome(Map(A -> true, B -> false))
+      CDCLSatisfiable.satisfyingModel(forced) must_== Some(forcedModel)
+      CDCLSatisfiable.satisfyingModel(A & B & !C & D) must_== Some(Map(A -> true, B -> true, C -> false, D -> true))
+      CDCLSatisfiable.satisfyingModel(A <=> B) must_== Some(Map(A -> true, B -> true))
+      CDCLSatisfiable.satisfyingModel(A & !B) must_== Some(Map(A -> true, B -> false))
       CDCLSatisfiable.satisfyingModel(contradiction) must beNone
     }
     "find a model, or none, with every restart strategy" in {
@@ -104,7 +104,7 @@ class SATSolversSpec extends Specification {
       CDCLSatisfiable(kb) must beTrue
       CDCLSatisfiable(And(kb, P12)) must beFalse
       satisfies(kb, CDCLSatisfiable.satisfyingModel(kb)) must beTrue
-      CDCLSatisfiable.satSolver(CNF(kb), kb.symbols).map(_.keySet) must beSome(kb.symbols.toSet)
+      CDCLSatisfiable.satSolver(CNF(kb), kb.symbols).map(_.keySet) must_== Some(kb.symbols.toSet)
     }
     "follow the Luby sequence" in {
       (1 to 15).toList.map(lubySequence) must_== List(1, 1, 2, 1, 1, 2, 4, 1, 1, 2, 1, 1, 2, 4, 8)

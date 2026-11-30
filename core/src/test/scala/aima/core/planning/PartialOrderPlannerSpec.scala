@@ -21,8 +21,8 @@ class PartialOrderPlannerSpec extends Specification {
       addOrdering(edges, "e", "b") must beNone
     }
     "accept the orderings that keep them acyclic" in {
-      addOrdering(edges, "b", "e").flatMap(addOrdering(_, "a", "e")) must
-        beSome(edges + ("b" -> "e") + ("a" -> "e"))
+      addOrdering(edges, "b", "e").flatMap(addOrdering(_, "a", "e")) must_==
+        Some(edges + ("b" -> "e") + ("a" -> "e"))
     }
   }
 

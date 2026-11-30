@@ -95,9 +95,13 @@ object ACSolver {
   /** Domain splitting: GAC, then, if some domain has more than one value, the search goes on with each half of the
     * domain of the first such variable in turn; a solution when every domain is left with one value.
     */
+  def domainSplitting[Var, Value](csp: NaryCSP[Var, Value]): Option[Map[Var, Value]] =
+    domainSplitting(csp, satUp[Var, Value])
+
+  /** Domain splitting with the arc heuristic given. */
   def domainSplitting[Var, Value](
       csp: NaryCSP[Var, Value],
-      arcHeuristic: ArcHeuristic[Var, Value] = satUp[Var, Value]
+      arcHeuristic: ArcHeuristic[Var, Value]
   ): Option[Map[Var, Value]] = {
     def split(domains: Map[Var, List[Value]], toDo: List[Arc[Var, Value]]): Option[Map[Var, Value]] =
       gac(csp, domains, toDo, arcHeuristic).flatMap { reduced =>
@@ -132,9 +136,12 @@ object ACSolver {
   */
 object ACSearchSolver {
 
+  /** The search with the sat_up arc heuristic. */
+  def apply[Var, Value](csp: NaryCSP[Var, Value]): Option[Map[Var, Value]] = apply(csp, ACSolver.satUp[Var, Value])
+
   def apply[Var, Value](
       csp: NaryCSP[Var, Value],
-      arcHeuristic: ACSolver.ArcHeuristic[Var, Value] = ACSolver.satUp[Var, Value]
+      arcHeuristic: ACSolver.ArcHeuristic[Var, Value]
   ): Option[Map[Var, Value]] = {
     def successors(state: Map[Var, List[Value]]): List[Map[Var, List[Value]]] =
       csp.variables.find(v => state.getOrElse(v, Nil).size > 1) match {
