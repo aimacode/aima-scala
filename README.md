@@ -43,10 +43,18 @@ The figures are those of the 3rd edition, with the matching figure of the 4th ed
 |7.17|7.17|DPLL-Satisfiable?|[DPLLSatisfiable](core/src/main/scala/aima/core/logic/propositional/DPLLSatisfiable.scala)|
 |7.18|7.18|WalkSAT|[WalkSAT](core/src/main/scala/aima/core/logic/propositional/WalkSAT.scala)|
 |7.20|7.20|Hybrid-Wumpus-Agent|[HybridWumpusAgentProgram](core/src/main/scala/aima/core/environment/wumpus/HybridWumpusAgentProgram.scala)|
+|7.22|7.22|SATPlan|[SATPlan](core/src/main/scala/aima/core/planning/SATPlan.scala)|
 |9.1|9.1|Unify|[Unify](core/src/main/scala/aima/core/logic/fol/Unify.scala)|
 |9.3|9.3|FOL-FC-Ask|[FOLFCAsk](core/src/main/scala/aima/core/logic/fol/FOLFCAsk.scala)|
 |9.6|9.6|FOL-BC-Ask|[FOLBCAsk](core/src/main/scala/aima/core/logic/fol/FOLBCAsk.scala)|
 |9.8|9.8|Append|[Append](core/src/main/scala/aima/core/logic/fol/Append.scala)|
+|10.1|11.1|Air-Cargo-Transport-Problem|[PlanningProblems](core/src/main/scala/aima/core/planning/PlanningProblems.scala)|
+|10.2|11.2|Spare-Tire-Problem|[PlanningProblems](core/src/main/scala/aima/core/planning/PlanningProblems.scala)|
+|10.3|11.4|Blocks-World|[PlanningProblems](core/src/main/scala/aima/core/planning/PlanningProblems.scala)|
+|11.1|11.13|Job-Shop-Scheduling-Problem|[JobShopSchedulingProblem](core/src/main/scala/aima/core/planning/JobShopSchedulingProblem.scala)|
+|11.4|11.7|Refinement-High-Level-Actions|[Refinement](core/src/main/scala/aima/core/planning/HierarchicalSearch.scala)|
+|11.5|11.8|Hierarchical-Search|[HierarchicalSearch](core/src/main/scala/aima/core/planning/HierarchicalSearch.scala)|
+|11.8|11.11|Angelic-Search|[AngelicSearch](core/src/main/scala/aima/core/planning/AngelicSearch.scala)|
 
 ## Formatting the code
 ```bash
