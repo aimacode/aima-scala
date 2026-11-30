@@ -141,6 +141,10 @@ The figures are those of the 3rd edition, with the matching figure of the 4th ed
 |19.3|x|Version-Space-Learning|[VersionSpaceLearning](core/src/main/scala/aima/core/learning/knowledge/VersionSpaceLearning.scala)|
 |19.8|x|Minimal-Consistent-Det|[MinimalConsistentDet](core/src/main/scala/aima/core/learning/knowledge/MinimalConsistentDet.scala)|
 |19.12|x|FOIL|[FOILKnowledgeBase](core/src/main/scala/aima/core/learning/knowledge/FOIL.scala)|
+|§20.2.2|§20.2.2|Naive-Bayes|[NaiveBayes](core/src/main/scala/aima/core/learning/NaiveBayes.scala)|
+|§20.3.1|§20.3.1|EM (Mixture of Gaussians)|[ExpectationMaximization](core/src/main/scala/aima/core/learning/ExpectationMaximization.scala)|
+|§20.3.2|§20.3.2|EM (Bayesian network with a hidden variable)|[ExpectationMaximization](core/src/main/scala/aima/core/learning/ExpectationMaximization.scala)|
+|§20.3.3|§20.3.3|Baum-Welch|[BaumWelch](core/src/main/scala/aima/core/probability/temporal/BaumWelch.scala)|
 |21.2|22.2|Passive-ADP-Agent|[PassiveADPAgent](core/src/main/scala/aima/core/learning/reinforcement/PassiveADPAgent.scala)|
 |21.4|22.4|Passive-TD-Agent|[PassiveTDAgent](core/src/main/scala/aima/core/learning/reinforcement/PassiveTDAgent.scala)|
 |21.8|22.8|Q-Learning-Agent|[QLearningAgent](core/src/main/scala/aima/core/learning/reinforcement/QLearningAgent.scala)|
