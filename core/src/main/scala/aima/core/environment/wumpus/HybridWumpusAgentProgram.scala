@@ -8,7 +8,7 @@ import scala.collection.immutable.Queue
 
 /**
   * The atemporal "wumpus physics" of section 7.4.3 and 7.7: a square is breezy iff a neighbouring square has a pit,
-  * it is smelly iff a neighbouring square has the wumpus, there is exactly one wumpus, and [1,1] has neither a pit
+  * it is smelly iff it or a neighbouring square has the wumpus, there is exactly one wumpus, and [1,1] has neither a pit
   * nor the wumpus.
   *
   * @author Donato Meoli
@@ -24,7 +24,7 @@ object WumpusKB {
     val squares: List[Sentence] = grid.rooms.flatMap { r =>
       List(
         Iff(breeze(r), Sentence.disjunction(grid.adjacent(r).map(pit))),
-        Iff(stench(r), Sentence.disjunction(grid.adjacent(r).map(wumpus)))
+        Iff(stench(r), Sentence.disjunction((r :: grid.adjacent(r)).map(wumpus)))
       )
     }
     val atMostOneWumpus: List[Sentence] = for {
