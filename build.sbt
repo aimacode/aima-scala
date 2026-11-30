@@ -6,7 +6,9 @@ lazy val commonSettings = Seq(
     version := "0.1.0-SNAPSHOT",
     scalaVersion := "2.13.1",
     scalafmtConfig := file(".scalafmt"),
-    scalafmtOnCompile := true,
+    // the JVM and JS projects share their sources: formatting them on both compiles at once in CI lets one
+    // formatter read a file while the other one rewrites it, and a source compiled empty loses its classes
+    scalafmtOnCompile := !sys.env.contains("CI"),
     coverageEnabled := false,
     coverageMinimum := 70,
     coverageFailOnMinimum := false,
@@ -23,3 +25,4 @@ lazy val core = crossProject(JSPlatform, JVMPlatform)
   .settings(commonSettings: _*)
   .settings(name := "core")
   .settings(dependencies.commonDependencies)
+  .jsSettings(scalafmtOnCompile := false)
