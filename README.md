@@ -36,6 +36,16 @@ The figures are those of the 3rd edition, with the matching figure of the 4th ed
 |6.5|6.5|Backtracking-Search|[BacktrackingSearch](core/src/main/scala/aima/core/search/csp/BacktrackingSearch.scala)|
 |6.8|6.9|Min-Conflicts|[MinConflicts](core/src/main/scala/aima/core/search/csp/MinConflicts.scala)|
 |6.11|6.11|Tree-CSP-Solver|[TreeCSPSolver](core/src/main/scala/aima/core/search/csp/TreeCSPSolver.scala)|
+|x|x|AC-3b|[AC3b](core/src/main/scala/aima/core/search/csp/AC3b.scala)|
+|x|x|AC-4|[AC4](core/src/main/scala/aima/core/search/csp/AC4.scala)|
+|x|x|N-ary-CSP|[NaryCSP](core/src/main/scala/aima/core/search/csp/NaryCSP.scala)|
+|x|x|GAC-Domain-Splitting|[ACSolver](core/src/main/scala/aima/core/search/csp/ACSolver.scala)|
+|x|x|AC-Search-Solver|[ACSearchSolver](core/src/main/scala/aima/core/search/csp/ACSolver.scala)|
+|x|x|Crossword|[Crossword](core/src/main/scala/aima/core/search/problems/Crossword.scala)|
+|x|x|Kakuro|[Kakuro](core/src/main/scala/aima/core/search/problems/Kakuro.scala)|
+|6.2|6.2|Cryptarithmetic|[Cryptarithmetic](core/src/main/scala/aima/core/search/problems/Cryptarithmetic.scala)|
+|§6.2.6|§6.2.6|Sudoku|[Sudoku](core/src/main/scala/aima/core/search/problems/Sudoku.scala)|
+|ex.|ex.|Zebra-Puzzle|[Zebra](core/src/main/scala/aima/core/search/problems/Zebra.scala)|
 |7.1|7.1|KB-Agent|[KBAgentProgram](core/src/main/scala/aima/core/logic/propositional/KBAgentProgram.scala)|
 |7.10|7.10|TT-Entails|[TTEntails](core/src/main/scala/aima/core/logic/propositional/TTEntails.scala)|
 |7.12|7.13|PL-Resolution|[PLResolution](core/src/main/scala/aima/core/logic/propositional/PLResolution.scala)|
