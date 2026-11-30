@@ -115,6 +115,7 @@ The figures are those of the 3rd edition, with the matching figure of the 4th ed
 |17.4|17.6|Value-Iteration|[ValueIteration](core/src/main/scala/aima/core/mdp/ValueIteration.scala)|
 |17.7|17.9|Policy-Iteration|[PolicyIteration](core/src/main/scala/aima/core/mdp/PolicyIteration.scala)|
 |17.9|17.16|POMDP-Value-Iteration|[POMDPValueIteration](core/src/main/scala/aima/core/mdp/POMDPValueIteration.scala)|
+|17.11|§17.5|Dynamic-Decision-Network|[DynamicDecisionNetwork](core/src/main/scala/aima/core/mdp/DynamicDecisionNetwork.scala)|
 |18.5|19.5|Learn-Decision-Tree|[DecisionTreeLearning](core/src/main/scala/aima/core/learning/DecisionTreeLearning.scala)|
 |18.8|19.8|Model-Selection|[ModelSelection](core/src/main/scala/aima/core/learning/ModelSelection.scala)|
 |18.11|19.11|Decision-List-Learning|[DecisionListLearning](core/src/main/scala/aima/core/learning/DecisionListLearning.scala)|
