@@ -32,7 +32,27 @@ import scala.collection.immutable.Queue
   */
 object AC3 {
 
+  /** An arc heuristic: the order in which the arcs of the initial queue are popped. */
+  type ArcHeuristic[Var, Value] = (CSP[Var, Value], List[(Var, Var)]) => List[(Var, Var)]
+
+  /** The arcs in the order given (aima-python's no_arc_heuristic). */
+  def noArcHeuristic[Var, Value]: ArcHeuristic[Var, Value] = (_, arcs) => arcs
+
+  /** First the arcs (X<sub>i</sub>, X<sub>j</sub>) with the smallest domain of X<sub>j</sub>, ties in the order
+    * given (aima-python's dom_j_up, after the double-support heuristics of Gent et al., Arc Consistency for
+    * Constraint Satisfaction (1997), and of van Dongen, AC-3<sub>d</sub> (2002)).
+    */
+  def domJUp[Var, Value]: ArcHeuristic[Var, Value] =
+    (csp, arcs) => arcs.sortBy(arc => csp.domainOf(arc._2).size)
+
   def apply[Var, Value](csp: CSP[Var, Value]): Option[CSP[Var, Value]] = apply(csp, Queue.from(csp.arcs))
+
+  /** AC-3 with the initial queue of arcs ordered by an arc heuristic; the arcs added later go to the back. */
+  def apply[Var, Value](
+      csp: CSP[Var, Value],
+      queue: Queue[(Var, Var)],
+      arcHeuristic: ArcHeuristic[Var, Value]
+  ): Option[CSP[Var, Value]] = apply(csp, Queue.from(arcHeuristic(csp, queue.toList)))
 
   /** AC-3 with an initial queue of arcs other than all the arcs in csp. */
   def apply[Var, Value](csp: CSP[Var, Value], queue: Queue[(Var, Var)]): Option[CSP[Var, Value]] = {

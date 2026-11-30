@@ -118,4 +118,16 @@ object BacktrackingSearch {
         csp.withDomain(variable, List(assignment(variable))),
         Queue.from(csp.neighborsOf(variable).map(n => (n, variable)))
       )
+
+  /** Maintaining arc consistency with another propagation from the arcs (X<sub>j</sub>, var), such as AC-3b or AC-4
+    * (aima-python's mac, whose default is AC-3b).
+    */
+  def maintainingArcConsistencyWith[Var, Value](
+      propagation: (CSP[Var, Value], List[(Var, Var)]) => Option[CSP[Var, Value]]
+  ): Inference[Var, Value] =
+    (csp, variable, assignment) =>
+      propagation(
+        csp.withDomain(variable, List(assignment(variable))),
+        csp.neighborsOf(variable).map(n => (n, variable))
+      )
 }
