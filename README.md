@@ -43,6 +43,10 @@ The figures are those of the 3rd edition, with the matching figure of the 4th ed
 |7.17|7.17|DPLL-Satisfiable?|[DPLLSatisfiable](core/src/main/scala/aima/core/logic/propositional/DPLLSatisfiable.scala)|
 |7.18|7.18|WalkSAT|[WalkSAT](core/src/main/scala/aima/core/logic/propositional/WalkSAT.scala)|
 |7.20|7.20|Hybrid-Wumpus-Agent|[HybridWumpusAgentProgram](core/src/main/scala/aima/core/environment/wumpus/HybridWumpusAgentProgram.scala)|
+|9.1|9.1|Unify|[Unify](core/src/main/scala/aima/core/logic/fol/Unify.scala)|
+|9.3|9.3|FOL-FC-Ask|[FOLFCAsk](core/src/main/scala/aima/core/logic/fol/FOLFCAsk.scala)|
+|9.6|9.6|FOL-BC-Ask|[FOLBCAsk](core/src/main/scala/aima/core/logic/fol/FOLBCAsk.scala)|
+|9.8|9.8|Append|[Append](core/src/main/scala/aima/core/logic/fol/Append.scala)|
 
 ## Formatting the code
 ```bash
