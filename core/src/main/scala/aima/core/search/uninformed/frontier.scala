@@ -86,3 +86,30 @@ class PriorityQueueHashSetFrontier[State, Action, Node <: SearchNode[State, Acti
     self
   }
 }
+
+/** A LIFO stack, for depth-first search: the nodes added last are removed first, and of the nodes added together the
+  * last one is on top, as when the children of a node are pushed in order.
+  */
+class LIFOStackFrontier[State, Action, Node <: SearchNode[State, Action]](stack: List[Node])
+    extends Frontier[State, Action, Node] {
+  def this(n: Node) = this(List(n))
+
+  def removeLeaf: Option[(Node, Frontier[State, Action, Node])] = stack match {
+    case Nil          => None
+    case leaf :: rest => Some((leaf, new LIFOStackFrontier[State, Action, Node](rest)))
+  }
+
+  def addAll(iterable: Iterable[Node]): Frontier[State, Action, Node] =
+    new LIFOStackFrontier[State, Action, Node](iterable.foldLeft(stack)((acc, node) => node :: acc))
+
+  def contains(state: State): Boolean = stack.exists(_.state == state)
+
+  def replaceByState(node: Node): Frontier[State, Action, Node] =
+    if (contains(node.state))
+      new LIFOStackFrontier[State, Action, Node](stack.map(n => if (n.state == node.state) node else n))
+    else this
+
+  def getNode(state: State): Option[Node] = stack.find(_.state == state)
+
+  def add(node: Node): Frontier[State, Action, Node] = new LIFOStackFrontier[State, Action, Node](node :: stack)
+}
