@@ -126,9 +126,16 @@ The figures are those of the 3rd edition, with the matching figure of the 4th ed
 |17.7|17.9|Policy-Iteration|[PolicyIteration](core/src/main/scala/aima/core/mdp/PolicyIteration.scala)|
 |17.9|17.16|POMDP-Value-Iteration|[POMDPValueIteration](core/src/main/scala/aima/core/mdp/POMDPValueIteration.scala)|
 |17.11|§17.5|Dynamic-Decision-Network|[DynamicDecisionNetwork](core/src/main/scala/aima/core/mdp/DynamicDecisionNetwork.scala)|
+|18.2|19.3|Waiting-Decision-Tree|[SyntheticData](core/src/main/scala/aima/core/learning/SyntheticData.scala)|
 |18.5|19.5|Learn-Decision-Tree|[DecisionTreeLearning](core/src/main/scala/aima/core/learning/DecisionTreeLearning.scala)|
 |18.8|19.8|Model-Selection|[ModelSelection](core/src/main/scala/aima/core/learning/ModelSelection.scala)|
 |18.11|19.11|Decision-List-Learning|[DecisionListLearning](core/src/main/scala/aima/core/learning/DecisionListLearning.scala)|
+|§18.6.1|§19.6.1|Linear-Regression|[LinearRegression](core/src/main/scala/aima/core/learning/LinearRegression.scala)|
+|§18.6.3|§19.6.3|Perceptron-Learning-Rule|[LinearClassifier](core/src/main/scala/aima/core/learning/LinearClassifier.scala)|
+|§18.6.4|§19.6.5|Logistic-Regression|[LinearClassifier](core/src/main/scala/aima/core/learning/LinearClassifier.scala)|
+|§18.8.1|§19.7.1|k-Nearest-Neighbors|[NearestNeighbors](core/src/main/scala/aima/core/learning/NearestNeighbors.scala)|
+|§18.9|§19.7.5|Support-Vector-Machine|[SupportVectorMachine](core/src/main/scala/aima/core/learning/SupportVectorMachine.scala)|
+|§18.10|§19.8.2|Random-Forest|[Ensembles](core/src/main/scala/aima/core/learning/Ensembles.scala)|
 |18.34|19.25|AdaBoost|[AdaBoost](core/src/main/scala/aima/core/learning/AdaBoost.scala)|
 |21.2|22.2|Passive-ADP-Agent|[PassiveADPAgent](core/src/main/scala/aima/core/learning/reinforcement/PassiveADPAgent.scala)|
 |21.4|22.4|Passive-TD-Agent|[PassiveTDAgent](core/src/main/scala/aima/core/learning/reinforcement/PassiveTDAgent.scala)|
