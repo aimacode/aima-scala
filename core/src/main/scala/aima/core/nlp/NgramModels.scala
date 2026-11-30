@@ -133,7 +133,7 @@ object Text {
   def canonicalize(text: String): String = words(text).mkString(" ")
 
   /** The pairs of consecutive characters of the text. */
-  def bigrams(text: String): List[String] = text.sliding(2).filter(_.length == 2).toList
+  def bigrams(text: String): List[String] = text.toList.sliding(2).filter(_.length == 2).map(_.mkString).toList
 }
 
 /** The most probable segmentation of a string of characters into words, by dynamic programming (the Viterbi
