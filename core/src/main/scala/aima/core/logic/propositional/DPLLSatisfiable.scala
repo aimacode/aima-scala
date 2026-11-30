@@ -26,6 +26,11 @@ package aima.core.logic.propositional
   * logic. Here DPLL returns the (partial) model it found rather than true, so that it can serve as the SAT solver of
   * SATPLAN and of the entailment test of a knowledge base.
   *
+  * The clauses are kept simplified by the model: a clause true in the model is dropped and the false literals are
+  * removed from the others, so that "every clause is true" means that no clause is left and "some clause is false"
+  * that the empty clause is left. A symbol that occurs in no clause left can take any value, so DPLL branches on the
+  * first symbol that still occurs.
+  *
   * @author Donato Meoli
   */
 object DPLLSatisfiable {
@@ -42,24 +47,32 @@ object DPLLSatisfiable {
   def entails(kb: Sentence, alpha: Sentence): Boolean = !apply(And(kb, Not(alpha)))
 
   def dpll(clauses: Set[Clause], symbols: List[Symbol], model: Model): Option[Model] = {
-    val values = clauses.toList.map(clauseValue(_, model))
-    if (values.forall(_.contains(true))) Some(model)
-    else if (values.exists(_.contains(false))) None
+    val open = clauses
+      .filterNot(clauseValue(_, model).contains(true))
+      .map(_.filterNot(_.value(model).contains(false)))
+    search(open, symbols.filterNot(model.contains), model)
+  }
+
+  private def search(clauses: Set[Clause], symbols: List[Symbol], model: Model): Option[Model] =
+    if (clauses.isEmpty) Some(model)
+    else if (clauses.contains(Set.empty[Literal])) None
     else
-      findPureSymbol(symbols, clauses, model) match {
-        case Some((p, value)) => dpll(clauses, symbols.filterNot(_ == p), model + (p -> value))
+      findPureSymbol(symbols, clauses).orElse(findUnitClause(clauses)) match {
+        case Some((p, value)) => search(assign(clauses, p, value), symbols.filterNot(_ == p), model + (p -> value))
         case None =>
-          findUnitClause(clauses, model) match {
-            case Some((p, value)) => dpll(clauses, symbols.filterNot(_ == p), model + (p -> value))
-            case None =>
-              symbols match {
-                case p :: rest =>
-                  dpll(clauses, rest, model + (p -> true)).orElse(dpll(clauses, rest, model + (p -> false)))
-                case Nil => None // only when some symbol of the clauses is missing from symbols
-              }
+          val occurring = clauses.flatten.map(_.symbol)
+          symbols.find(occurring).orElse(occurring.headOption) match {
+            case Some(p) =>
+              val rest = symbols.filterNot(_ == p)
+              search(assign(clauses, p, value = true), rest, model + (p -> true))
+                .orElse(search(assign(clauses, p, value = false), rest, model + (p -> false)))
+            case None => None // never: the clauses left are not empty
           }
       }
-  }
+
+  /** The clauses simplified by the assignment of value to p. */
+  def assign(clauses: Set[Clause], p: Symbol, value: Boolean): Set[Clause] =
+    clauses.collect { case c if !c.contains(Literal(p, value)) => c - Literal(p, !value) }
 
   /** The value of a clause in a partial model: true if some literal is true, false if all are false. */
   def clauseValue(c: Clause, model: Model): Option[Boolean] = {
@@ -70,11 +83,11 @@ object DPLLSatisfiable {
   }
 
   /**
-    * A symbol that appears with the same sign in every clause not yet true in the model, with the value that makes
-    * its literals true.
+    * FIND-PURE-SYMBOL: a symbol that appears with the same sign in every clause (not yet true in the model) where it
+    * appears, with the value that makes its literals true.
     */
-  def findPureSymbol(symbols: List[Symbol], clauses: Set[Clause], model: Model): Option[(Symbol, Boolean)] = {
-    val literals = clauses.filterNot(clauseValue(_, model).contains(true)).flatten
+  def findPureSymbol(symbols: List[Symbol], clauses: Set[Clause]): Option[(Symbol, Boolean)] = {
+    val literals = clauses.flatten
     symbols.iterator.flatMap { p =>
       val positive = literals.contains(Literal(p, positive = true))
       val negative = literals.contains(Literal(p, positive = false))
@@ -85,16 +98,9 @@ object DPLLSatisfiable {
   }
 
   /**
-    * A clause not yet true in the model whose literals are all false but one, unassigned: the symbol of that literal
-    * with the value that makes it true.
+    * FIND-UNIT-CLAUSE: a clause whose literals, but one, are all false in the model (so that it is left with one
+    * literal), with the symbol of that literal and the value that makes it true.
     */
-  def findUnitClause(clauses: Set[Clause], model: Model): Option[(Symbol, Boolean)] =
-    clauses.iterator.flatMap { c =>
-      if (clauseValue(c, model).contains(true)) None
-      else
-        c.toList.filterNot(l => model.contains(l.symbol)) match {
-          case l :: Nil => Some(l.symbol -> l.positive)
-          case _        => None
-        }
-    }.nextOption()
+  def findUnitClause(clauses: Set[Clause]): Option[(Symbol, Boolean)] =
+    clauses.find(_.size == 1).flatMap(_.headOption).map(l => l.symbol -> l.positive)
 }
