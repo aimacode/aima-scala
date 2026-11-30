@@ -71,5 +71,9 @@ object TwoPlayerGame {
       case "L" => UtilityValue(5)
       case "M" => UtilityValue(2)
     }
+
+    // the game is zero-sum: the utility for MIN is the opposite of that for MAX
+    override def utility(state: State, player: Player): UtilityValue =
+      if (player.name == "MAX") getUtility(state) else UtilityValue(-getUtility(state).value)
   }
 }
