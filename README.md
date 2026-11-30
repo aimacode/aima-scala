@@ -55,6 +55,7 @@ The figures are those of the 3rd edition, with the matching figure of the 4th ed
 |11.4|11.7|Refinement-High-Level-Actions|[Refinement](core/src/main/scala/aima/core/planning/HierarchicalSearch.scala)|
 |11.5|11.8|Hierarchical-Search|[HierarchicalSearch](core/src/main/scala/aima/core/planning/HierarchicalSearch.scala)|
 |11.8|11.11|Angelic-Search|[AngelicSearch](core/src/main/scala/aima/core/planning/AngelicSearch.scala)|
+|13.1|12.1|DT-Agent|[DTAgentProgram](core/src/main/scala/aima/core/agent/DTAgentProgram.scala)|
 
 ## Formatting the code
 ```bash
