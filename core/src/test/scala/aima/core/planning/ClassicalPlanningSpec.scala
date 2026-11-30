@@ -56,6 +56,11 @@ class ClassicalPlanningSpec extends Specification {
     "have no plan of two steps" in {
       SATPlan(spareTire, 2) must beNone
     }
+    "have a plan of three steps and none of two with SATPlan on CDCL" in {
+      val plan = SATPlan(spareTire, 5, SATPlan.cdcl)
+      (plan.map(spareTire.isSolution), plan.map(_.size), SATPlan(spareTire, 2, SATPlan.cdcl)) must_==
+        ((Some(true), Some(3), None))
+    }
   }
 
   "the air cargo problem" should {

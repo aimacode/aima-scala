@@ -175,4 +175,113 @@ object PlanningProblems {
       )
     )
   }
+
+  /**
+    * <pre>
+    * Init(Have(Cake))
+    * Goal(Have(Cake) &and; Eaten(Cake))
+    * Action(Eat(Cake)
+    *   PRECOND: Have(Cake)
+    *   EFFECT: &not; Have(Cake) &and; Eaten(Cake))
+    * Action(Bake(Cake)
+    *   PRECOND: &not; Have(Cake)
+    *   EFFECT: Have(Cake))
+    * </pre>
+    *
+    * Figure 10.7 (3rd edition; not in the 4th edition): the "have cake and eat cake too" problem.
+    */
+  val haveCakeAndEatCakeToo: PlanningProblem = {
+    val cake = Constant("Cake")
+    PlanningProblem(
+      initial = Set(atom("Have", cake)),
+      goal = List(pos("Have", cake), pos("Eaten", cake)),
+      actions = List(
+        ActionSchema("Eat", List(cake), List(pos("Have", cake)), List(neg("Have", cake), pos("Eaten", cake))),
+        ActionSchema("Bake", List(cake), List(neg("Have", cake)), List(pos("Have", cake)))
+      )
+    )
+  }
+
+  /**
+    * A simpler blocks world without a table object (aima-python's simple_blocks_world): from A on B, with B and C
+    * on the table, to C on B on A. One solution is [ToTable(A, B), FromTable(B, A), FromTable(C, B)].
+    */
+  val simpleBlocksWorld: PlanningProblem = {
+    val (blockA, blockB, blockC) = (Constant("A"), Constant("B"), Constant("C"))
+    val (x, y)                   = (Variable("x"), Variable("y"))
+    PlanningProblem(
+      initial = Set(
+        atom("On", blockA, blockB),
+        atom("Clear", blockA),
+        atom("OnTable", blockB),
+        atom("OnTable", blockC),
+        atom("Clear", blockC)
+      ),
+      goal = List(pos("On", blockB, blockA), pos("On", blockC, blockB)),
+      actions = List(
+        ActionSchema(
+          "ToTable",
+          List(x, y),
+          List(pos("On", x, y), pos("Clear", x)),
+          List(neg("On", x, y), pos("Clear", y), pos("OnTable", x))
+        ),
+        ActionSchema(
+          "FromTable",
+          List(y, x),
+          List(pos("OnTable", y), pos("Clear", y), pos("Clear", x)),
+          List(neg("OnTable", y), neg("Clear", x), pos("On", y, x))
+        )
+      )
+    )
+  }
+
+  /**
+    * The shopping problem of aima-python (shopping_problem): buy milk and bananas at the supermarket and a drill at
+    * the hardware store, starting from home. The typing predicates Place, Store and Item are static atoms of the
+    * initial state.
+    */
+  val shopping: PlanningProblem = {
+    val (home, sm, hw)        = (Constant("Home"), Constant("SM"), Constant("HW"))
+    val (milk, banana, drill) = (Constant("Milk"), Constant("Banana"), Constant("Drill"))
+    val (x, y, store)         = (Variable("x"), Variable("y"), Variable("store"))
+    PlanningProblem(
+      initial = Set(
+        atom("At", home),
+        atom("Sells", sm, milk),
+        atom("Sells", sm, banana),
+        atom("Sells", hw, drill)
+      ) ++ List(home, sm, hw).map(atom("Place", _)) ++ List(sm, hw).map(atom("Store", _)) ++
+        List(milk, banana, drill).map(atom("Item", _)),
+      goal = List(pos("Have", milk), pos("Have", banana), pos("Have", drill)),
+      actions = List(
+        ActionSchema(
+          "Buy",
+          List(x, store),
+          List(pos("At", store), pos("Sells", store, x), pos("Store", store), pos("Item", x)),
+          List(pos("Have", x))
+        ),
+        ActionSchema(
+          "Go",
+          List(x, y),
+          List(pos("At", x), pos("Place", x), pos("Place", y)),
+          List(pos("At", y), neg("At", x))
+        )
+      )
+    )
+  }
+
+  /**
+    * Putting on socks and shoes (aima-python's socks_and_shoes), the classic example of partial-order planning: each
+    * shoe goes on after its sock, and the two feet are independent.
+    */
+  val socksAndShoes: PlanningProblem = PlanningProblem(
+    initial = Set.empty,
+    goal = List(pos("RightShoeOn"), pos("LeftShoeOn")),
+    actions = List(
+      ActionSchema("RightShoe", Nil, List(pos("RightSockOn")), List(pos("RightShoeOn"))),
+      ActionSchema("RightSock", Nil, Nil, List(pos("RightSockOn"))),
+      ActionSchema("LeftShoe", Nil, List(pos("LeftSockOn")), List(pos("LeftShoeOn"))),
+      ActionSchema("LeftSock", Nil, Nil, List(pos("LeftSockOn")))
+    )
+  )
 }

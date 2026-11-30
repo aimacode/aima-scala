@@ -100,6 +100,24 @@ final case class PlanningProblem(initial: State, goal: List[Literal], actions: L
     atoms.filter(isFluent).distinct
   }
 
+  /** The literals of the goal on fluents. */
+  lazy val fluentGoal: List[Literal] = goal.filter(l => isFluent(l.atom))
+
+  /** Whether the literals of the goal on static predicates hold: they hold in every state, or in none. */
+  lazy val staticGoalHolds: Boolean = Literal.holdAll(goal.filterNot(l => isFluent(l.atom)), initial)
+
+  /** The preconditions of a ground action on fluents (the static ones hold by construction of the action). */
+  def fluentPrecond(a: Action): List[Literal] = a.precond.filter(l => isFluent(l.atom)).distinct
+
+  /** The effects of a ground action as RESULT applies them: an atom both deleted and added is added. */
+  def fluentEffect(a: Action): List[Literal] = {
+    val adds = a.effect.filter(_.positive).map(_.atom).toSet
+    a.effect.filter(l => l.positive || !adds.contains(l.atom)).distinct
+  }
+
+  /** The state as a set of literals on the fluents, a negative literal for each fluent that does not hold. */
+  def literals(s: State): Set[Literal] = fluents.map(f => Literal(f, s.contains(f))).toSet
+
   def result(s: State, plan: List[Action]): Option[State] = PlanningProblem.result(s, plan)
 
   def isSolution(plan: List[Action]): Boolean = result(initial, plan).exists(isGoal)
