@@ -30,6 +30,8 @@ The figures are those of the 3rd edition, with the matching figure of the 4th ed
 |4.21|4.20|Online-DFS-Agent|[OnlineDFSAgent](core/src/main/scala/aima/core/agent/basic/OnlineDFSAgent.scala)|
 |4.24|4.23|LRTA\*-Agent|[LRTAStarAgent](core/src/main/scala/aima/core/agent/basic/LRTAStarAgent.scala)|
 |5.3|5.3|Minimax-Decision|[MinimaxSearch](core/src/main/scala/aima/core/search/adversarial/MinimaxSearch.scala)|
+|5.7|5.7|Alpha-Beta-Search|[AlphaBetaSearch](core/src/main/scala/aima/core/search/adversarial/AlphaBetaSearch.scala)|
+|x|5.11|Monte-Carlo-Tree-Search|[MonteCarloTreeSearch](core/src/main/scala/aima/core/search/adversarial/MonteCarloTreeSearch.scala)|
 
 ## Formatting the code
 ```bash
