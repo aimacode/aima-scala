@@ -55,7 +55,7 @@ The figures are those of the 3rd edition, with the matching figure of the 4th ed
 |11.4|11.7|Refinement-High-Level-Actions|[Refinement](core/src/main/scala/aima/core/planning/HierarchicalSearch.scala)|
 |11.5|11.8|Hierarchical-Search|[HierarchicalSearch](core/src/main/scala/aima/core/planning/HierarchicalSearch.scala)|
 |11.8|11.11|Angelic-Search|[AngelicSearch](core/src/main/scala/aima/core/planning/AngelicSearch.scala)|
-|11.10|18.1|Doubles-Tennis-Problem|[DoublesTennis](core/src/main/scala/aima/core/planning/problems/DoublesTennis.scala)|
+|11.10|18.1|Doubles-Tennis-Problem|[DoublesTennis](core/src/main/scala/aima/core/planning/DoublesTennis.scala)|
 |13.1|12.1|DT-Agent|[DTAgentProgram](core/src/main/scala/aima/core/agent/DTAgentProgram.scala)|
 |14.9|13.11|Enumeration-Ask|[EnumerationAsk](core/src/main/scala/aima/core/probability/EnumerationAsk.scala)|
 |14.11|13.13|Elimination-Ask|[EliminationAsk](core/src/main/scala/aima/core/probability/EliminationAsk.scala)|
