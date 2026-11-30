@@ -66,7 +66,7 @@ final case class JobShopSchedulingProblem(jobs: List[List[ScheduledAction]], res
     def running(a: ScheduledAction, time: Int): Boolean = start(a.name) <= time && time < end(a)
 
     val scheduled = actions.forall(a => start.contains(a.name) && start(a.name) >= 0)
-    lazy val ordered = jobs.forall(job => job.zip(job.drop(1)).forall { case (a, b) => end(a) <= start(b) })
+    lazy val ordered = jobs.forall(job => job.zip(job.drop(1)).forall { case (a, b) => end(a) <= start(b.name) })
     // the use of a reusable resource can only grow when an action starts
     lazy val reusable = actions.forall { a =>
       val active = actions.filter(running(_, start(a.name)))
