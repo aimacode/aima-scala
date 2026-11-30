@@ -1,0 +1,115 @@
+package aima.core.multiagent
+
+import aima.core.multiagent.StrategicGames.Payoff
+import org.specs2.mutable.Specification
+
+class GameTheorySpec extends Specification {
+
+  def matrix(rows: Vector[Int]*): Payoff = rows.toVector.map(_.map(_.toDouble))
+
+  def close(a: Vector[Double], b: Vector[Double]): Boolean =
+    a.size == b.size && a.zip(b).forall { case (x, y) => math.abs(x - y) < 1e-9 }
+
+  // the prisoner's dilemma, with the utilities as minus the years in prison: 0 = testify, 1 = refuse,
+  // indexed by the strategies of Ali (rows) and Bo (columns)
+  val ali: Payoff = matrix(Vector(-5, 0), Vector(-10, -1))
+  val bo: Payoff  = matrix(Vector(-5, -10), Vector(0, -1))
+
+  val penniesRow: Payoff    = matrix(Vector(1, -1), Vector(-1, 1))
+  val penniesColumn: Payoff = matrix(Vector(-1, 1), Vector(1, -1))
+
+  "Dominance in the prisoner's dilemma" should {
+    "make testify strongly dominate refuse for Ali" in {
+      (StrategicGames.dominates(ali, 0, 1) must beTrue) and (StrategicGames.dominates(ali, 1, 0) must beFalse)
+    }
+    "make testify the dominant strategy of both players" in {
+      (StrategicGames.dominantStrategy(ali) must beSome(0)) and
+        (StrategicGames.dominantStrategy(bo.transpose) must beSome(0))
+    }
+    "find no dominant strategy in matching pennies" in {
+      StrategicGames.dominantStrategy(penniesRow) must beNone
+    }
+    "tell weak from strong dominance" in {
+      val weak = matrix(Vector(1, 1), Vector(1, 0))
+      (StrategicGames.dominates(weak, 0, 1, strongly = false) must beTrue) and
+        (StrategicGames.dominates(weak, 0, 1) must beFalse)
+    }
+  }
+
+  "Iterated dominance" should {
+    "reduce the prisoner's dilemma to (testify, testify)" in {
+      StrategicGames.iteratedDominance(ali, bo) must_== ((List(0), List(0)))
+    }
+    "remove nothing from matching pennies" in {
+      StrategicGames.iteratedDominance(penniesRow, penniesColumn) must_== ((List(0, 1), List(0, 1)))
+    }
+  }
+
+  "The pure Nash equilibria" should {
+    "be (testify, testify) alone in the prisoner's dilemma" in {
+      StrategicGames.pureNashEquilibria(ali, bo) must_== List((0, 0))
+    }
+    "not exist in matching pennies" in {
+      StrategicGames.pureNashEquilibria(penniesRow, penniesColumn) must beEmpty
+    }
+    "be the two matching outcomes of a coordination game" in {
+      val coordination = matrix(Vector(2, 0), Vector(0, 1))
+      StrategicGames.pureNashEquilibria(coordination, coordination) must_== List((0, 0), (1, 1))
+    }
+    "be the two matching outcomes of the battle of the sexes" in {
+      StrategicGames.pureNashEquilibria(matrix(Vector(2, 0), Vector(0, 1)), matrix(Vector(1, 0), Vector(0, 2))) must_==
+        List((0, 0), (1, 1))
+    }
+    "be hunting the stag together or foraging alone in the stag hunt" in {
+      StrategicGames.pureNashEquilibria(matrix(Vector(3, 0), Vector(2, 2)), matrix(Vector(3, 2), Vector(0, 2))) must_==
+        List((0, 0), (1, 1))
+    }
+  }
+
+  "A zero-sum game" should {
+    "have value -1/12 and strategies [7/12, 5/12] in two-finger Morra" in {
+      val solution = StrategicGames.solveZeroSumGame(matrix(Vector(2, -3), Vector(-3, 4)))
+      (solution.value must beCloseTo(-1.0 / 12.0, 1e-9)) and
+        (close(solution.rowStrategy, Vector(7.0 / 12.0, 5.0 / 12.0)) must beTrue) and
+        (close(solution.columnStrategy, Vector(7.0 / 12.0, 5.0 / 12.0)) must beTrue)
+    }
+    "have value 0 and uniform strategies in matching pennies" in {
+      val solution = StrategicGames.solveZeroSumGame(penniesRow)
+      (solution.value must beCloseTo(0.0, 1e-9)) and
+        (close(solution.rowStrategy, Vector(0.5, 0.5)) must beTrue) and
+        (close(solution.columnStrategy, Vector(0.5, 0.5)) must beTrue)
+    }
+    "have the strategies 1/9, 1/9, 1/9, 1/3, 1/3 in rock-paper-scissors-fire-water" in {
+      val payoff = matrix(
+        Vector(0, -1, 1, -1, 1),
+        Vector(1, 0, -1, -1, 1),
+        Vector(-1, 1, 0, -1, 1),
+        Vector(1, 1, 1, 0, -1),
+        Vector(-1, -1, -1, 1, 0)
+      )
+      val solution = StrategicGames.solveZeroSumGame(payoff)
+      val expected = Vector(1.0 / 9.0, 1.0 / 9.0, 1.0 / 9.0, 1.0 / 3.0, 1.0 / 3.0)
+      (solution.value must beCloseTo(0.0, 1e-9)) and
+        (close(solution.rowStrategy, expected) must beTrue) and
+        (close(solution.columnStrategy, expected) must beTrue)
+    }
+    "be solved in pure strategies at a saddle point" in {
+      val solution = StrategicGames.solveZeroSumGame(matrix(Vector(4, 3), Vector(2, 1)))
+      (solution.value must beCloseTo(3.0, 1e-9)) and
+        (close(solution.rowStrategy, Vector(1.0, 0.0)) must beTrue) and
+        (close(solution.columnStrategy, Vector(0.0, 1.0)) must beTrue)
+    }
+  }
+
+  "The simplex method" should {
+    "solve max 3x + 5y subject to x <= 4, 2y <= 12, 3x + 2y <= 18" in {
+      val lp = LinearProgram.maximize(
+        Vector(3.0, 5.0),
+        Vector(Vector(1.0, 0.0), Vector(0.0, 2.0), Vector(3.0, 2.0)),
+        Vector(4.0, 12.0, 18.0)
+      )
+      (lp.value must beCloseTo(36.0, 1e-9)) and (close(lp.x, Vector(2.0, 6.0)) must beTrue) and
+        (close(lp.dual, Vector(0.0, 1.5, 1.0)) must beTrue)
+    }
+  }
+}
