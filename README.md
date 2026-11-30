@@ -1,6 +1,6 @@
 # aima-scala [![tests](https://github.com/aimacode/aima-scala/actions/workflows/tests.yml/badge.svg)](https://github.com/aimacode/aima-scala/actions/workflows/tests.yml) [![license](https://img.shields.io/github/license/aimacode/aima-scala)](LICENSE)
 
-Scala code for the book *[Artificial Intelligence: A Modern Approach](https://aima.cs.berkeley.edu)*. You can use this in conjunction with a course on AI, or for study on your own.
+Scala code for the book *[Artificial Intelligence: A Modern Approach](https://aima.cs.berkeley.edu)*.
 
 ## Installation
 
