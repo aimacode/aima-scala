@@ -137,6 +137,10 @@ The figures are those of the 3rd edition, with the matching figure of the 4th ed
 |§18.9|§19.7.5|Support-Vector-Machine|[SupportVectorMachine](core/src/main/scala/aima/core/learning/SupportVectorMachine.scala)|
 |§18.10|§19.8.2|Random-Forest|[Ensembles](core/src/main/scala/aima/core/learning/Ensembles.scala)|
 |18.34|19.25|AdaBoost|[AdaBoost](core/src/main/scala/aima/core/learning/AdaBoost.scala)|
+|19.2|x|Current-Best-Learning|[CurrentBestLearning](core/src/main/scala/aima/core/learning/knowledge/CurrentBestLearning.scala)|
+|19.3|x|Version-Space-Learning|[VersionSpaceLearning](core/src/main/scala/aima/core/learning/knowledge/VersionSpaceLearning.scala)|
+|19.8|x|Minimal-Consistent-Det|[MinimalConsistentDet](core/src/main/scala/aima/core/learning/knowledge/MinimalConsistentDet.scala)|
+|19.12|x|FOIL|[FOILKnowledgeBase](core/src/main/scala/aima/core/learning/knowledge/FOIL.scala)|
 |21.2|22.2|Passive-ADP-Agent|[PassiveADPAgent](core/src/main/scala/aima/core/learning/reinforcement/PassiveADPAgent.scala)|
 |21.4|22.4|Passive-TD-Agent|[PassiveTDAgent](core/src/main/scala/aima/core/learning/reinforcement/PassiveTDAgent.scala)|
 |21.8|22.8|Q-Learning-Agent|[QLearningAgent](core/src/main/scala/aima/core/learning/reinforcement/QLearningAgent.scala)|
