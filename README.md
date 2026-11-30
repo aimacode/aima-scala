@@ -164,6 +164,11 @@ The figures are those of the 3rd edition, with the matching figure of the 4th ed
 |23.5|23.5|CYK-Parse|[CYKParse](core/src/main/scala/aima/core/nlp/CYKParse.scala)|
 |§23.2|§23.3|Chart-Parse|[ChartParse](core/src/main/scala/aima/core/nlp/ChartParse.scala)|
 |23.6|23.8|Sentence-Tree|[Treebank](core/src/main/scala/aima/core/nlp/Treebank.scala)|
+|§24.2.1|§25.2.1|Edge-Detection (gradient, Gaussian derivative, Laplacian)|[EdgeDetection](core/src/main/scala/aima/core/perception/EdgeDetection.scala)|
+|§24.2.4|§25.2.4|Segmentation (contour detection, k-means, min cut)|[Segmentation](core/src/main/scala/aima/core/perception/Segmentation.scala)|
+|§24.3|§25.3|Histogram-of-Oriented-Gradients|[EdgeDetection](core/src/main/scala/aima/core/perception/EdgeDetection.scala)|
+|§24.4.1|§25.4.1|Optical-Flow (sum of squared differences)|[OpticalFlow](core/src/main/scala/aima/core/perception/OpticalFlow.scala)|
+|x|§25.5|ROI-Pooling|[RoiPooling](core/src/main/scala/aima/core/perception/RoiPooling.scala)|
 |25.9|26.6|Monte-Carlo-Localization|[MonteCarloLocalization](core/src/main/scala/aima/core/robotics/MonteCarloLocalization.scala)|
 |29.1|x|Powers-Of-2|[PowersOf2](core/src/main/scala/aima/core/util/PowersOf2.scala)|
 
