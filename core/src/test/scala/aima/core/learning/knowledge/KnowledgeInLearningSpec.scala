@@ -34,17 +34,17 @@ class KnowledgeInLearningSpec extends Specification {
   "Current-Best-Learning" should {
     "learn a hypothesis consistent with the 12 restaurant examples, from Alternate = Yes" in {
       val h = CurrentBestLearning(restaurant, List(Map("Alternate" -> (Is("Yes"): ValueTest))), new Random(1L))
-      guesses(restaurant, h) must beSome(
+      guesses(restaurant, h) must_== Some(
         List(true, false, true, true, false, true, false, true, false, false, false, true)
       )
     }
     "learn a hypothesis consistent with the animals and umbrellas, from Species = Cat" in {
       val h = CurrentBestLearning(animalsUmbrellas, List(Map("Species" -> (Is("Cat"): ValueTest))), new Random(2L))
-      guesses(animalsUmbrellas, h) must beSome(List(true, true, true, false, false, false, true))
+      guesses(animalsUmbrellas, h) must_== Some(List(true, true, true, false, false, false, true))
     }
     "learn a hypothesis consistent with the party, from Pizza = Yes" in {
       val h = CurrentBestLearning(party, List(Map("Pizza" -> (Is("Yes"): ValueTest))), new Random(3L))
-      guesses(party, h) must beSome(List(true, true, false))
+      guesses(party, h) must_== Some(List(true, true, false))
     }
     "specialize a false positive and generalize a false negative" in {
       val h: Hypothesis = List(Map("Pizza" -> (Is("Yes"): ValueTest)))
