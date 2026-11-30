@@ -85,6 +85,14 @@ object Romania {
     acc.updated(from, road :: listForEdge)
   }
 
+  /** The straight-line distances to Bucharest (figure 3.22 of the 3rd edition, 3.16 of the 4th). */
+  val straightLineDistanceToBucharest: Map[City, Double] = Map(
+    Arad -> 366.0, Bucharest -> 0.0, Craiova -> 160.0, Drobeta -> 242.0, Eforie -> 161.0, Fagaras -> 176.0,
+    Giurgiu -> 77.0, Hirsova -> 151.0, Iasi -> 226.0, Lugoj -> 244.0, Mehadia -> 241.0, Neamt -> 234.0,
+    Oradea -> 380.0, Pitesti -> 100.0, RimnicuVilcea -> 193.0, Sibiu -> 253.0, Timisoara -> 329.0,
+    Urziceni -> 80.0, Vaslui -> 199.0, Zerind -> 374.0
+  )
+
   sealed trait RomaniaState
   final case class In(city: City) extends RomaniaState
 

@@ -20,7 +20,9 @@ The figures are those of the 3rd edition, with the matching figure of the 4th ed
 |3.14|3.9|Uniform-Cost-Search|[UniformCostSearch](core/src/main/scala/aima/core/search/uninformed/UniformCostSearch.scala)|
 |3.17|3.12|Depth-Limited-Search|[DepthLimitedTreeSearch](core/src/main/scala/aima/core/search/uninformed/DepthLimitedTreeSearch.scala)|
 |3.18|3.12|Iterative-Deepening-Search|[IterativeDeepeningSearch](core/src/main/scala/aima/core/search/uninformed/IterativeDeepeningSearch.scala)|
+|x|3.14|BiBF-Search|[BidirectionalBestFirstSearch](core/src/main/scala/aima/core/search/informed/BidirectionalBestFirstSearch.scala)|
 |3.26|3.22|Recursive-Best-First-Search|[RecursiveBestFirstSearch](core/src/main/scala/aima/core/search/informed/RecursiveBestFirstSearch.scala)|
+|§3.5.3|§3.5.5|SMA\*|[SMAStarSearch](core/src/main/scala/aima/core/search/informed/SMAStarSearch.scala)|
 |4.2|4.2|Hill-Climbing|[HillClimbing](core/src/main/scala/aima/core/search/local/HillClimbing.scala)|
 |4.5|4.4|Simulated-Annealing|[SimulatedAnnealingSearch](core/src/main/scala/aima/core/search/local/SimulatedAnnealingSearch.scala)|
 |4.8|4.7|Genetic-Algorithm|[GeneticAlgorithm](core/src/main/scala/aima/core/search/local/GeneticAlgorithm.scala)|
