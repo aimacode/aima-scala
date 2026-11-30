@@ -77,7 +77,7 @@ class FOLResolutionSpec extends Specification {
         List(pos("P", fn("F", x, b), x), pos("Q", x)),
         "0"
       )
-      results.map(_.toSet) must contain(Set(pos("P", b, a), pos("Q", a), pos("R", b)))
+      results.map(_.toSet).contains(Set(pos("P", b, a), pos("Q", a), pos("R", b))) must beTrue
     }
     "prove P(B) from F(A) = B and P(F(A)) only with equality" in {
       val (a, b) = (Constant("A"), Constant("B"))

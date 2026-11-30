@@ -12,9 +12,9 @@ import org.specs2.mutable.Specification
 class GraphPlanSpec extends Specification {
   import PlanningProblems._
 
-  private val cake  = Constant("Cake")
-  private val have  = Literal(atom("Have", cake))
-  private val eaten = Literal(atom("Eaten", cake))
+  private val cake      = Constant("Cake")
+  private val haveCake  = Literal(atom("Have", cake))
+  private val eatenCake = Literal(atom("Eaten", cake))
 
   private def mutexPair(l1: Literal, l2: Literal): Set[Literal] = Set(l1, l2)
 
@@ -27,7 +27,7 @@ class GraphPlanSpec extends Specification {
       (graph.numLevels, graph.expand.numLevels, graph.expand.expand.numLevels) must_== ((1, 2, 3))
     }
     "hold the initial state, with a negative literal for each fluent that does not hold, at level 0" in {
-      PlanningGraph(haveCakeAndEatCakeToo).literals(0) must_== Set(have, !eaten)
+      PlanningGraph(haveCakeAndEatCakeToo).literals(0) must_== Set(haveCake, !eatenCake)
     }
     "be the planning graph of figure 10.8 for the cake problem" in {
       val graph = PlanningGraph(haveCakeAndEatCakeToo).expand.expand
@@ -38,10 +38,15 @@ class GraphPlanSpec extends Specification {
         graph.literalMutexes(2),
         graph.actionMutexes(0).filter(_.contains(eat))
       ) must_== ((
-        Set(have, !have, eaten, !eaten),
-        Set(mutexPair(have, !have), mutexPair(eaten, !eaten), mutexPair(have, eaten), mutexPair(!have, !eaten)),
-        Set(mutexPair(have, !have), mutexPair(eaten, !eaten), mutexPair(!have, !eaten)),
-        Set(Set[GraphStep](eat, Persistence(have)), Set[GraphStep](eat, Persistence(!eaten)))
+        Set(haveCake, !haveCake, eatenCake, !eatenCake),
+        Set(
+          mutexPair(haveCake, !haveCake),
+          mutexPair(eatenCake, !eatenCake),
+          mutexPair(haveCake, eatenCake),
+          mutexPair(!haveCake, !eatenCake)
+        ),
+        Set(mutexPair(haveCake, !haveCake), mutexPair(eatenCake, !eatenCake), mutexPair(!haveCake, !eatenCake)),
+        Set(Set[GraphStep](eat, Persistence(haveCake)), Set[GraphStep](eat, Persistence(!eatenCake)))
       ))
     }
     "level off when nothing changes" in {
