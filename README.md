@@ -149,9 +149,11 @@ The figures are those of the 3rd edition, with the matching figure of the 4th ed
 |18.24|§21.4.1|Back-Prop-Learning|[BackPropLearning](core/src/main/scala/aima/core/learning/neural/NeuralNetLearning.scala)|
 |x|§21.4|SGD, Adam|[Optimizers](core/src/main/scala/aima/core/learning/neural/NeuralNetLearning.scala)|
 |x|§21.3|Convolution, Pooling, Batch-Normalization|[Layers1D](core/src/main/scala/aima/core/learning/neural/Layers1D.scala)|
+|§21.2.1|§22.2.1|Direct-Utility-Estimation|[PassiveDUEAgent](core/src/main/scala/aima/core/learning/reinforcement/PassiveDUEAgent.scala)|
 |21.2|22.2|Passive-ADP-Agent|[PassiveADPAgent](core/src/main/scala/aima/core/learning/reinforcement/PassiveADPAgent.scala)|
 |21.4|22.4|Passive-TD-Agent|[PassiveTDAgent](core/src/main/scala/aima/core/learning/reinforcement/PassiveTDAgent.scala)|
 |21.8|22.8|Q-Learning-Agent|[QLearningAgent](core/src/main/scala/aima/core/learning/reinforcement/QLearningAgent.scala)|
+|§21.3.2|§22.3.3|SARSA-Agent|[SARSAAgent](core/src/main/scala/aima/core/learning/reinforcement/SARSAAgent.scala)|
 |23.5|23.5|CYK-Parse|[CYKParse](core/src/main/scala/aima/core/nlp/CYKParse.scala)|
 |23.6|23.8|Sentence-Tree|[Treebank](core/src/main/scala/aima/core/nlp/Treebank.scala)|
 |25.9|26.6|Monte-Carlo-Localization|[MonteCarloLocalization](core/src/main/scala/aima/core/robotics/MonteCarloLocalization.scala)|
