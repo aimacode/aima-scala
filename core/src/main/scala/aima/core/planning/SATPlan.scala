@@ -1,7 +1,7 @@
 package aima.core.planning
 
 import aima.core.logic.fol.Predicate
-import aima.core.logic.propositional.{Clause, DPLLSatisfiable, Model, Symbol, Literal => PropLiteral}
+import aima.core.logic.propositional.{CDCLSatisfiable, Clause, DPLLSatisfiable, Model, Symbol, Literal => PropLiteral}
 
 import scala.annotation.tailrec
 
@@ -27,7 +27,8 @@ import scala.annotation.tailrec
   * successor-state axioms of section 7.7.1) and the action exclusion axioms, which allow exactly one action per
   * step. SAT-SOLVER is DPLL by default, given the symbols in order of time (the actions of step i before the
   * fluents of time i + 1), so that it branches on actions and the fluents follow by unit propagation.
-  * EXTRACT-SOLUTION reads the actions true in the model.
+  * EXTRACT-SOLUTION reads the actions true in the model. The SAT solver is a parameter, as in aima-python's
+  * planning.py: DPLL or the CDCL solver of CDCLSatisfiable.
   *
   * @author Donato Meoli
   */
@@ -37,6 +38,8 @@ object SATPlan {
   type SATSolver = (Set[Clause], List[Symbol]) => Option[Model]
 
   val dpll: SATSolver = DPLLSatisfiable.dpll(_, _, Map.empty)
+
+  val cdcl: SATSolver = CDCLSatisfiable.satSolver
 
   def apply(problem: PlanningProblem, tMax: Int, satSolver: SATSolver = dpll): Option[List[Action]] = {
     @tailrec def plan(t: Int): Option[List[Action]] =

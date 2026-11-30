@@ -80,6 +80,13 @@ The figures are those of the 3rd edition, with the matching figure of the 4th ed
 |10.1|11.1|Air-Cargo-Transport-Problem|[PlanningProblems](core/src/main/scala/aima/core/planning/PlanningProblems.scala)|
 |10.2|11.2|Spare-Tire-Problem|[PlanningProblems](core/src/main/scala/aima/core/planning/PlanningProblems.scala)|
 |10.3|11.4|Blocks-World|[PlanningProblems](core/src/main/scala/aima/core/planning/PlanningProblems.scala)|
+|10.7|x|Have-Cake-And-Eat-Cake-Too-Problem|[PlanningProblems](core/src/main/scala/aima/core/planning/PlanningProblems.scala)|
+|10.9|x|Graphplan|[GraphPlan](core/src/main/scala/aima/core/planning/GraphPlan.scala)|
+|§10.2.1|§11.2.1|Forward-State-Space-Search|[ForwardPlan](core/src/main/scala/aima/core/planning/StateSpacePlanning.scala)|
+|§10.2.2|§11.2.2|Backward-Relevant-States-Search|[BackwardPlan](core/src/main/scala/aima/core/planning/StateSpacePlanning.scala)|
+|§10.2.3|§11.3|Ignore-Preconditions/Ignore-Delete-Lists Heuristics|[RelaxedPlanning](core/src/main/scala/aima/core/planning/StateSpacePlanning.scala)|
+|§10.4.3|§11.2.4|CSPlan|[CSPlan](core/src/main/scala/aima/core/planning/CSPlan.scala)|
+|§10.4.4|§11.2.4|Partial-Order-Planner|[PartialOrderPlanner](core/src/main/scala/aima/core/planning/PartialOrderPlanner.scala)|
 |11.1|11.13|Job-Shop-Scheduling-Problem|[JobShopSchedulingProblem](core/src/main/scala/aima/core/planning/JobShopSchedulingProblem.scala)|
 |11.4|11.7|Refinement-High-Level-Actions|[Refinement](core/src/main/scala/aima/core/planning/HierarchicalSearch.scala)|
 |11.5|11.8|Hierarchical-Search|[HierarchicalSearch](core/src/main/scala/aima/core/planning/HierarchicalSearch.scala)|
