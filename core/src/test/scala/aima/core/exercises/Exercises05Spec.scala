@@ -1,7 +1,16 @@
 package aima.core.exercises
 
 import aima.core.search.adversarial.AlphaBetaCutoffSearch.withEvaluation
-import aima.core.search.adversarial.{Expectiminimax, Game, MinimaxDecision, PlayGame, StochasticGame, UtilityValue}
+import aima.core.search.adversarial.{
+  AlphaBetaCutoffSearch,
+  AlphaBetaSearch,
+  Expectiminimax,
+  Game,
+  MinimaxDecision,
+  PlayGame,
+  StochasticGame,
+  UtilityValue
+}
 import aima.core.search.problems.{TicTacToe, TicTacToeState, TwoPlayerGame}
 import org.specs2.mutable.Specification
 
@@ -90,6 +99,100 @@ class Exercises05Spec extends Specification {
         Expectiminimax.expectiminimaxDecision(transposed, "")("")) && math.abs(after - (a * before + b)) < 1e-9
     }.forall(identity) must beTrue
   }
+
+  import Exercises05Partial._
+
+  // 5-Adversarial-Search/ex_3
+  "ch05_ex3: in pursuit-evasion minimax and alpha-beta choose moves of the root value, and on a tree P catches E" in {
+    val cyclic = new PursuitEvasion(List("a" -> "b", "b" -> "c", "c" -> "d", "d" -> "a", "b" -> "e", "e" -> "d"), "b", "d", 7)
+    val path   = new PursuitEvasion(List("a" -> "b", "b" -> "c", "c" -> "d", "c" -> "e"), "a", "d", 9)
+    List(cyclic, path).forall { g =>
+      val root = minimaxValue(g, g.initialState)
+      val byMinimax   = MinimaxDecision.minMaxDecision(g, "")(g.initialState)
+      val byAlphaBeta = AlphaBetaSearch.alphaBetaSearch(g, "")(g.initialState)
+      minimaxValue(g, g.result(g.initialState, byMinimax)) == root &&
+      minimaxValue(g, g.result(g.initialState, byAlphaBeta)) == root
+    } must beTrue
+    minimaxValue(path, path.initialState) must beGreaterThan(-10.0)
+  }
+
+  // 5-Adversarial-Search/ex_8
+  "ch05_ex8: the line game, solved with its loops, is won by A for even n and lost for odd n" in {
+    (3 to 8).forall(n => loopAwareValue(n) == (if (n % 2 == 0) 1 else -1)) must beTrue
+  }
+
+  // 5-Adversarial-Search/ex_10
+  "ch05_ex10: with no winning line the game tree of N squares has the sum over k of N!/(N - k)! nodes" in {
+    (1 to 6).forall { n =>
+      val game = TicTacToe(n, 1, n + 1)
+      def nodes(s: TicTacToeState): Long =
+        1L + (if (game.isTerminalState(s)) 0L else game.getActions(s).map(a => nodes(game.result(s, a))).sum)
+      val expected = (0 to n).map(k => ((n - k + 1) to n).map(_.toLong).product).sum
+      nodes(game.initialState) == expected
+    } must beTrue
+  }
+
+  // 5-Adversarial-Search/ex_11
+  "ch05_ex11: alpha-beta cutoff search backs up the depth-limited minimax value in either move order" in {
+    val cases = List(
+      (TicTacToe(4, 4, 3), TicTacToe(4, 4, 3).state('X', List((2, 2), (1, 1)), List((2, 3), (4, 4)))),
+      (TicTacToe(5, 5, 4), TicTacToe(5, 5, 4).state('O', List((3, 3), (3, 4), (2, 2)), List((1, 1), (4, 4))))
+    )
+    cases.forall {
+      case (game, s) =>
+        val player = s.toMove
+        val ev     = boardEvaluation(player)
+        def value(state: TicTacToeState, depth: Int): Double =
+          if (depth > 2 || game.isTerminalState(state)) ev(state)
+          else {
+            val vs = game.getActions(state).map(a => value(game.result(state, a), depth + 1))
+            if (state.toMove == player) vs.max else vs.min
+          }
+        val root = game.getActions(s).map(a => value(game.result(s, a), 1)).max
+        List[Game[Char, TicTacToeState, (Int, Int)]](game, new ReversedMoves(game)).forall { g =>
+          val chosen = AlphaBetaCutoffSearch.withEvaluation(
+            g,
+            (0, 0),
+            AlphaBetaCutoffSearch.depthCutoff(g, 2),
+            (st: TicTacToeState, _: Char) => UtilityValue(ev(st))
+          )(s)
+          value(game.result(s, chosen), 1) == root
+        }
+    } must beTrue
+  }
+
+  // 5-Adversarial-Search/ex_18
+  "ch05_ex18: expectiminimax on the small chance tree, and pruning with bounded leaves" in {
+    def half(a: ChanceNode, b: ChanceNode): ChanceNode = Chance(List(0.5 -> a, 0.5 -> b))
+    val tree = MaxNode(
+      List(
+        half(MinNode(List(Leaf(2), Leaf(2))), MinNode(List(Leaf(1), Leaf(2)))),
+        half(MinNode(List(Leaf(0), Leaf(2))), MinNode(List(Leaf(-1), Leaf(0))))
+      )
+    )
+    val values = tree.children.map(expectedValue)
+    Expectiminimax.expectiminimaxDecision(ChanceTreeGame, -1)(tree) must beEqualTo(values.indexOf(values.max))
+    val free    = new Counter
+    val bounded = new Counter
+    star1(tree, Double.NegativeInfinity, Double.PositiveInfinity, Double.NegativeInfinity, Double.PositiveInfinity, free) must
+      beEqualTo(expectedValue(tree))
+    star1(tree, Double.NegativeInfinity, Double.PositiveInfinity, -2, 2, bounded) must beEqualTo(expectedValue(tree))
+    free.leaves must beEqualTo(7)
+    bounded.leaves must beLessThan(7)
+  }
+
+  // 5-Adversarial-Search/ex_19
+  "ch05_ex19: *-alpha-beta returns the expectiminimax value, evaluating no more leaves" in {
+    val random = new Random(19L)
+    List.fill(20) {
+      val tree   = randomChanceTree(random)
+      val full   = new Counter
+      val pruned = new Counter
+      val exact  = star1(tree, Double.NegativeInfinity, Double.PositiveInfinity, Double.NegativeInfinity, Double.PositiveInfinity, full)
+      val approx = star1(tree, Double.NegativeInfinity, Double.PositiveInfinity, -1, 1, pruned)
+      math.abs(exact - expectedValue(tree)) < 1e-12 && math.abs(approx - exact) < 1e-12 && pruned.leaves <= full.leaves
+    }.forall(b => b) must beTrue
+  }
 }
 
 object Exercises05Spec {
@@ -163,5 +266,193 @@ object Exercises05Spec {
     def chances(state: String): List[String]           = List("L", "H")
     def outcome(state: String, chance: String): String = state + chance
     def probability(chance: String): Double            = if (chance == "L") p else 1 - p
+  }
+}
+
+/** The games and the algorithms of the exercises of chapter 5 that the library does not have. */
+object Exercises05Partial {
+
+  final case class Chase(p: String, e: String, pursuerToMove: Boolean, depth: Int)
+
+  /** Pursuit-evasion on an undirected map of unit roads: P moves first, and the game ends when P reaches E, with
+    * payoff to P minus the number of moves, or after maxDepth moves, with payoff -(maxDepth + 1).
+    */
+  final class PursuitEvasion(edges: List[(String, String)], p: String, e: String, maxDepth: Int)
+      extends Game[String, Chase, String] {
+    private val neighbors: Map[String, List[String]] =
+      (edges ++ edges.map(_.swap)).groupMap(_._1)(_._2)
+    def initialState: Chase             = Chase(p, e, pursuerToMove = true, 0)
+    def getPlayer(state: Chase): String = if (state.pursuerToMove) "P" else "E"
+    def getActions(state: Chase): List[String] =
+      if (isTerminalState(state)) Nil else neighbors(if (state.pursuerToMove) state.p else state.e)
+    def result(state: Chase, action: String): Chase =
+      if (state.pursuerToMove) state.copy(p = action, pursuerToMove = false, depth = state.depth + 1)
+      else state.copy(e = action, pursuerToMove = true, depth = state.depth + 1)
+    def isTerminalState(state: Chase): Boolean = state.p == state.e || state.depth >= maxDepth
+    def getUtility(state: Chase): UtilityValue =
+      UtilityValue(if (state.p == state.e) -state.depth.toDouble else -(maxDepth + 1).toDouble)
+    override def utility(state: Chase, player: String): UtilityValue =
+      if (player == "P") getUtility(state) else UtilityValue(-getUtility(state).value)
+  }
+
+  /** The line of n squares: A starts on 1 and B on n, each moves to a neighboring square, jumping over the other if
+    * it is there; A wins on reaching n and B on reaching 1. The value to A of every state is found backwards from
+    * the end states; the states never resolved are draws by endless play.
+    */
+  def loopAwareValue(n: Int): Int = {
+    final case class Line(a: Int, b: Int, aToMove: Boolean)
+    def terminal(s: Line): Boolean = s.a == n || s.b == 1
+    def moves(s: Line): List[Line] =
+      if (terminal(s)) Nil
+      else {
+        val (me, other) = if (s.aToMove) (s.a, s.b) else (s.b, s.a)
+        List(-1, 1).flatMap { d =>
+          val to = if (me + d == other) me + 2 * d else me + d
+          if (to >= 1 && to <= n) List(if (s.aToMove) Line(to, s.b, aToMove = false) else Line(s.a, to, aToMove = true))
+          else Nil
+        }
+      }
+    @scala.annotation.tailrec
+    def explore(stack: List[Line], seen: Set[Line]): Set[Line] = stack match {
+      case Nil                            => seen
+      case s :: rest if seen.contains(s) => explore(rest, seen)
+      case s :: rest                      => explore(moves(s) ++ rest, seen + s)
+    }
+    val start  = Line(1, n, aToMove = true)
+    val states = explore(List(start), Set.empty)
+    @scala.annotation.tailrec
+    def solve(value: Map[Line, Int]): Map[Line, Int] = {
+      val resolved = states.filterNot(value.contains).flatMap { s =>
+        val vs   = moves(s).map(value.get)
+        val good = if (s.aToMove) 1 else -1
+        if (vs.contains(Some(good))) Some(s -> good)
+        else if (vs.forall(_.contains(-good))) Some(s -> -good)
+        else None
+      }
+      if (resolved.isEmpty) value else solve(value ++ resolved)
+    }
+    solve(states.filter(terminal).map(s => s -> (if (s.a == n) 1 else -1)).toMap).getOrElse(start, 0)
+  }
+
+  /** An evaluation that weighs every mark by its square, positive for the player's marks. */
+  def boardEvaluation(player: Char)(s: TicTacToeState): Double =
+    if (s.utility != 0) 100.0 * (if (player == 'X') s.utility else -s.utility)
+    else s.board.toList.map { case ((x, y), mark) => ((x * 7 + y * 3) % 5) * (if (mark == player) 1 else -1) }.sum.toDouble
+
+  /** The same game with the moves tried in the opposite order. */
+  final class ReversedMoves(game: TicTacToe) extends Game[Char, TicTacToeState, (Int, Int)] {
+    def initialState: TicTacToeState                                       = game.initialState
+    def getPlayer(state: TicTacToeState): Char                             = game.getPlayer(state)
+    def getActions(state: TicTacToeState): List[(Int, Int)]                = game.getActions(state).reverse
+    def result(state: TicTacToeState, action: (Int, Int)): TicTacToeState  = game.result(state, action)
+    def isTerminalState(state: TicTacToeState): Boolean                    = game.isTerminalState(state)
+    def getUtility(state: TicTacToeState): UtilityValue                    = game.getUtility(state)
+    override def utility(state: TicTacToeState, player: Char): UtilityValue = game.utility(state, player)
+  }
+
+  /** An explicit game tree with chance nodes: the leaves hold the value to MAX. */
+  sealed trait ChanceNode
+  final case class Leaf(value: Double)                          extends ChanceNode
+  final case class Chance(outcomes: List[(Double, ChanceNode)]) extends ChanceNode
+  final case class MaxNode(children: List[ChanceNode])          extends ChanceNode
+  final case class MinNode(children: List[ChanceNode])          extends ChanceNode
+
+  object ChanceTreeGame extends StochasticGame[String, ChanceNode, Int, (Double, ChanceNode)] {
+    def initialState: ChanceNode = Leaf(0)
+    def getPlayer(state: ChanceNode): String = state match {
+      case _: MinNode => "MIN"
+      case _          => "MAX"
+    }
+    def getActions(state: ChanceNode): List[Int] = state match {
+      case MaxNode(children) => children.indices.toList
+      case MinNode(children) => children.indices.toList
+      case _                 => Nil
+    }
+    def result(state: ChanceNode, action: Int): ChanceNode = state match {
+      case MaxNode(children) => children(action)
+      case MinNode(children) => children(action)
+      case _                 => state
+    }
+    def isTerminalState(state: ChanceNode): Boolean = state match {
+      case _: Leaf => true
+      case _       => false
+    }
+    def getUtility(state: ChanceNode): UtilityValue = state match {
+      case Leaf(v) => UtilityValue(v)
+      case _       => UtilityValue(0)
+    }
+    override def utility(state: ChanceNode, player: String): UtilityValue =
+      if (player == "MAX") getUtility(state) else UtilityValue(-getUtility(state).value)
+    def chances(state: ChanceNode): List[(Double, ChanceNode)] = state match {
+      case Chance(outcomes) => outcomes
+      case _                => Nil
+    }
+    def outcome(state: ChanceNode, chance: (Double, ChanceNode)): ChanceNode = chance._2
+    def probability(chance: (Double, ChanceNode)): Double                  = chance._1
+  }
+
+  def expectedValue(node: ChanceNode): Double = node match {
+    case Leaf(v)           => v
+    case Chance(outcomes)  => outcomes.map { case (p, c) => p * expectedValue(c) }.sum
+    case MaxNode(children) => children.map(expectedValue).max
+    case MinNode(children) => children.map(expectedValue).min
+  }
+
+  final class Counter {
+    var leaves: Int = 0
+  }
+
+  /** *-alpha-beta (Ballard's Star1): expectiminimax with alpha-beta windows carried through the chance nodes by the
+    * bounds [low, high] of the leaves; the counter counts the leaves evaluated.
+    */
+  def star1(node: ChanceNode, alpha: Double, beta: Double, low: Double, high: Double, counter: Counter): Double =
+    node match {
+      case Leaf(v) =>
+        counter.leaves += 1
+        v
+      case MaxNode(children) =>
+        children.foldLeft((Double.NegativeInfinity, false)) {
+          case ((v, true), _) => (v, true)
+          case ((v, false), c) =>
+            val w = math.max(v, star1(c, math.max(alpha, v), beta, low, high, counter))
+            (w, w >= beta)
+        }._1
+      case MinNode(children) =>
+        children.foldLeft((Double.PositiveInfinity, false)) {
+          case ((v, true), _) => (v, true)
+          case ((v, false), c) =>
+            val w = math.min(v, star1(c, alpha, math.min(beta, v), low, high, counter))
+            (w, w <= alpha)
+        }._1
+      case Chance(outcomes) =>
+        def rest(r: Double, x: Double): Double = if (r == 0) 0 else r * x
+        @scala.annotation.tailrec
+        def loop(remaining: List[(Double, ChanceNode)], a: Double): Double = remaining match {
+          case Nil => a
+          case (p, c) :: tail =>
+            val r  = tail.map(_._1).sum
+            val lo = (alpha - a - rest(r, high)) / p
+            val hi = (beta - a - rest(r, low)) / p
+            val a2 = a + p * star1(c, math.max(lo, low), math.min(hi, high), low, high, counter)
+            if (a2 + rest(r, high) <= alpha) a2 + rest(r, high)
+            else if (a2 + rest(r, low) >= beta) a2 + rest(r, low)
+            else loop(tail, a2)
+        }
+        loop(outcomes, 0.0)
+    }
+
+  /** MAX over chance nodes over MIN over chance nodes over leaves in [-1, 1]. */
+  def randomChanceTree(random: Random): ChanceNode = {
+    def probabilities(): (Double, Double) = {
+      val (w1, w2) = (random.nextDouble() + 0.1, random.nextDouble() + 0.1)
+      (w1 / (w1 + w2), w2 / (w1 + w2))
+    }
+    def chance(make: () => ChanceNode): ChanceNode = {
+      val (p, q) = probabilities()
+      Chance(List(p -> make(), q -> make()))
+    }
+    def leaf(): ChanceNode = Leaf(math.round((random.nextDouble() * 2 - 1) * 100) / 100.0)
+    def min(): ChanceNode  = MinNode(List.fill(3)(chance(() => leaf())))
+    MaxNode(List.fill(3)(chance(() => min())))
   }
 }
