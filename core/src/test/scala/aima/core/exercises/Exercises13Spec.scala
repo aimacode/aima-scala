@@ -333,7 +333,7 @@ class Exercises13Spec extends Specification {
     ).forall {
       case (pOr, table) =>
         val List(va, vb) = List("A", "B").map(RandomVariable.boolean)
-        val p            = JointDistribution(List(va, vb), table.map { case ((a, b), v) => List(a, b) -> v })
+        val p            = JointDistribution[Boolean](List(va, vb), table.map { case ((a, b), v) => List(a, b) -> v })
         math.abs(p.p(Map(va -> true)) - 0.4) < 1e-12 && math.abs(p.p(Map(vb -> true)) - 0.3) < 1e-12 &&
         math.abs(1 - table((false, false)) - pOr) < 1e-12 &&
         math.abs(table.map { case (k, v) => v * payoffs(pOr)(k) }.sum) < 1e-9
@@ -364,7 +364,7 @@ class Exercises13Spec extends Specification {
     val hands = (48 to 52).map(_.toLong).product / 120
     hands must beEqualTo(2598960L)
     (hands / 4, hands % 4) must beEqualTo((649740L, 0L))
-    val fours = (for { r <- 0 until 13; kicker <- 0 until 52 if kicker / 4 != r } yield 1).size
+    val fours = (0 until 13).map(r => (0 until 52).count(kicker => kicker / 4 != r)).sum
     (fours, hands / fours, hands % fours) must beEqualTo((624, 4165L, 0L))
   }
 
@@ -469,7 +469,7 @@ class Exercises13Spec extends Specification {
     val List(vx, vy, vz) = List("X", "Y", "Z").map(RandomVariable.boolean)
     val rows             = for { x <- List(true, false); y <- List(true, false); z <- List(true, false) } yield List(x, y, z)
     def condIndependent(entries: List[Double]): Boolean = {
-      val p = JointDistribution(List(vx, vy, vz), rows.zip(entries).toMap)
+      val p = JointDistribution[Boolean](List(vx, vy, vz), rows.zip(entries).toMap)
       (for { y <- List(true, false); z <- List(true, false) } yield {
         val given = p.p(Map(vx -> true, vy -> y, vz -> z)) / p.p(Map(vy -> y, vz -> z))
         math.abs(given - p.p(Map(vx -> true, vz -> z)) / p.p(Map(vz -> z))) < 1e-9
@@ -477,7 +477,9 @@ class Exercises13Spec extends Specification {
     }
     val random = new Random(25L)
     List.fill(50) {
-      val (pz, px, py) = (random.nextDouble(), List.fill(2)(random.nextDouble()), List.fill(2)(random.nextDouble()))
+      val pz: Double       = random.nextDouble()
+      val px: List[Double] = List.fill(2)(random.nextDouble())
+      val py: List[Double] = List.fill(2)(random.nextDouble())
       val entries = rows.map {
         case List(x, y, z) =>
           val i = if (z) 0 else 1
