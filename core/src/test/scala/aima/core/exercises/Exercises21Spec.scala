@@ -98,6 +98,25 @@ class Exercises21Spec extends Specification {
         }
       walk(start, 0) <= 3
     } must beTrue
+    // as in the community answer, on its rewards (1 at the end, -0.1 per dirty square and -0.05 per step): the optimal
+    // plans, and the true utilities 0.2225, 0.75 and 0.525 that max_a Q(s, a) learns
+    def reward(s: V): Double = if (terminal(s)) 1.0 else -0.1 * ((if (s._2) 1 else 0) + (if (s._3) 1 else 0)) - 0.05
+    val next = (s: V, a: String) => env.transition(s, a).head._1
+    val utility = (1 to 100).foldLeft(states.map(s => s -> 0.0).toMap) { (u, _) =>
+      states.map(s => s -> (if (terminal(s)) 1.0 else reward(s) + 0.9 * List("Left", "Right", "Suck").map(a => u(next(s, a))).max)).toMap
+    }
+    def plan(s: V): List[String] =
+      if (terminal(s)) Nil
+      else {
+        val a = List("Left", "Right", "Suck").maxBy(a => utility(next(s, a)))
+        a :: plan(next(s, a))
+      }
+    plan(("A", true, true)) must beEqualTo(List("Suck", "Right", "Suck"))
+    (plan(("A", false, true)), plan(("B", true, false))) must beEqualTo((List("Right", "Suck"), List("Left", "Suck")))
+    (plan(("A", true, false)), plan(("B", false, true))) must beEqualTo((List("Suck"), List("Suck")))
+    List((("A", true, true), 0.2225), (("A", true, false), 0.75), (("A", false, true), 0.525)).forall {
+      case (start, u) => List(start, ("B", start._3, start._2)).forall(st => math.abs(utility(st) - u) < 1e-9)
+    } must beTrue
   }
 
   // 21-Reinforcement-Learning/ex_7
@@ -162,6 +181,43 @@ class Exercises21Spec extends Specification {
     fits.forall(_._1) must beTrue
     fits.head._2 must beLessThan(fits(1)._2)
     fits.forall { case (_, xy, withDistance) => withDistance < xy / 10 } must beTrue
+    // as in the community answer: the least-squares plane in the book's coordinates (1 to 10) and its sum of squared
+    // residuals, for (a) the +1 at (10,10), (b) with the -1 at (10,1), (c) with obstacles, (d) with the wall from (5,2) to
+    // (5,9), and (e) the +1 at (5,5); with gamma = 1 and deterministic moves the utility is 1 - 0.04 d, d the length of a
+    // shortest path to the +1 that avoids the obstacles and the -1
+    def plane(goal: (Int, Int), bad: Option[(Int, Int)], blocked: Set[(Int, Int)]): (List[Double], Double) = {
+      val cells = for { x <- (0 until 10).toList; y <- (0 until 10).toList if !blocked.contains((x, y)) } yield (x, y)
+      @scala.annotation.tailrec
+      def bfs(frontier: List[(Int, Int)], d: Map[(Int, Int), Int]): Map[(Int, Int), Int] = frontier match {
+        case Nil => d
+        case c :: rest =>
+          val next = List((1, 0), (-1, 0), (0, 1), (0, -1)).map { case (dx, dy) => (c._1 + dx, c._2 + dy) }
+            .filter(n => cells.contains(n) && !d.contains(n) && !bad.contains(n))
+          bfs(rest ++ next, d ++ next.map(_ -> (d(c) + 1)))
+      }
+      val distance = bfs(List(goal), Map(goal -> 0))
+      val u        = cells.map(c => if (c == goal) 1.0 else if (bad.contains(c)) -1.0 else 1 - 0.04 * distance(c))
+      val xs       = cells.map { case (x, y) => Vector(1.0, x + 1.0, y + 1.0) }
+      // the normal equations, solved by Cramer's rule
+      val a = Vector.tabulate(3, 3)((i, j) => xs.map(r => r(i) * r(j)).sum)
+      val b = Vector.tabulate(3)(i => xs.zip(u).map { case (r, v) => r(i) * v }.sum)
+      def det(m: Vector[Vector[Double]]): Double =
+        m(0)(0) * (m(1)(1) * m(2)(2) - m(1)(2) * m(2)(1)) - m(0)(1) * (m(1)(0) * m(2)(2) - m(1)(2) * m(2)(0)) +
+          m(0)(2) * (m(1)(0) * m(2)(1) - m(1)(1) * m(2)(0))
+      val theta = (0 until 3).toList.map(k => det(a.zipWithIndex.map { case (row, i) => row.updated(k, b(i)) }) / det(a))
+      (theta, xs.zip(u).map { case (r, v) => math.pow(r.zip(theta).map { case (p, q) => p * q }.sum - v, 2) }.sum)
+    }
+    val obstacles = Set((0, 1), (0, 4), (2, 6), (3, 5), (5, 4), (5, 9), (6, 1), (6, 2), (7, 3), (8, 3))
+    List(
+      (plane((9, 9), None, Set.empty), List(0.2, 0.04, 0.04), 0.0),
+      (plane((9, 9), Some((9, 0)), Set.empty), List(0.1836, 0.0311, 0.0489), 2.5307),
+      (plane((9, 9), Some((9, 0)), obstacles), List(0.1798, 0.0319, 0.0475), 2.5857),
+      (plane((9, 9), Some((9, 0)), (1 until 9).map(y => (4, y)).toSet), List(0.1796, 0.0311, 0.0494), 2.5259),
+      (plane((4, 4), None, Set.empty), List(0.8667, -0.0061, -0.0061), 0.6594)
+    ).forall {
+      case ((theta, sse), coefficients, residual) =>
+        theta.zip(coefficients).forall { case (t, c) => math.abs(t - c) < 1e-4 } && math.abs(sse - residual) < 1e-4
+    } must beTrue
   }
 
   // 21-Reinforcement-Learning/ex_11
