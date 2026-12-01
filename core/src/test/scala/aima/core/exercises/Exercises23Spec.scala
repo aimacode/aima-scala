@@ -219,8 +219,8 @@ class Exercises23Spec extends Specification {
     // S -> N_s with the prior; N_s -> w N_t emits w and moves to t; N_s -> w emits the last word
     val rules: Map[String, List[(List[String], Double)]] =
       Map("S" -> states.map(s => (List("N_" + s), prior(s)))) ++ states.map { s =>
-        ("N_" + s) -> (for { w <- List("x", "y"); t <- states } yield (List(w, "N_" + t), o(s)(w) * a(s)(t))) ++
-          List("x", "y").map(w => (List(w), o(s)(w)))
+        ("N_" + s) -> ((for { w <- List("x", "y"); t <- states } yield (List(w, "N_" + t), o(s)(w) * a(s)(t))) ++
+          List("x", "y").map(w => (List(w), o(s)(w))))
       }
     (1 to 4).forall { length =>
       List.fill(length)(List("x", "y")).foldLeft(List(List.empty[String]))((acc, ws) => for { s <- acc; w <- ws } yield s :+ w)
