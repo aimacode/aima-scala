@@ -110,4 +110,23 @@ class SATSolversSpec extends Specification {
       (1 to 15).toList.map(lubySequence) must_== List(1, 1, 2, 1, 1, 2, 4, 1, 1, 2, 1, 1, 2, 4, 8)
     }
   }
+
+  "the edge cases of satisfiability" should {
+    "find no model of A & ~A, with DPLL and CDCL" in {
+      DPLLSatisfiable(A & !A) must beFalse
+      CDCLSatisfiable(A & !A) must beFalse
+    }
+    "satisfy a single symbol by making it true" in {
+      DPLLSatisfiable.satisfyingModel(A).flatMap(_.get(A)) must beSome(true)
+      CDCLSatisfiable.satisfyingModel(!A).flatMap(_.get(A)) must beSome(false)
+    }
+    "satisfy the empty set of clauses with the empty model, and no set with the empty clause" in {
+      DPLLSatisfiable.solve(Set.empty[Clause]) must beSome(Map.empty[Symbol, Boolean])
+      DPLLSatisfiable.solve(Set(Set.empty[Literal])) must beNone
+    }
+    "evaluate a sentence in the empty model as unknown, and a tautology clause as a tautology" in {
+      Sentence.plTrue(A | B, Map.empty) must beNone
+      CNF.isTautology(Set(Literal(A), Literal(A, positive = false))) must beTrue
+    }
+  }
 }

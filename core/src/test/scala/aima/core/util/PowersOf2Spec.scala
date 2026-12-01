@@ -14,4 +14,9 @@ class PowersOf2Spec extends Specification {
   "POWERS-OF-2 must go on beyond the range of a Long" in {
     PowersOf2()(64) must beEqualTo(BigInt(2).pow(64))
   }
+
+
+  "POWERS-OF-2 must start from 2 to the power 0" in {
+    PowersOf2().head must beEqualTo(BigInt(1))
+  }
 }

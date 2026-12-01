@@ -61,4 +61,32 @@ class DecisionTreeLearningSpec extends Specification {
       }
     }
   }
+
+  "the edge cases of decision tree learning" should {
+    val attributes = List("A", "B")
+    "learn a leaf from a single example" in {
+      val one = DataSet(List(Map("A" -> "1", "B" -> "0", "y" -> "yes")), attributes, "y")
+      DecisionTreeLearning(one, new Random(1L)) must beEqualTo(DecisionLeaf("yes"))
+    }
+    "learn a leaf when all the examples agree" in {
+      val same = DataSet(
+        List(Map("A" -> "1", "B" -> "0", "y" -> "no"), Map("A" -> "0", "B" -> "1", "y" -> "no")),
+        attributes,
+        "y"
+      )
+      DecisionTreeLearning(same, new Random(1L)) must beEqualTo(DecisionLeaf("no"))
+    }
+    "stop at depth 0 with the plurality value" in {
+      val mixed = DataSet(
+        List(Map("A" -> "1", "B" -> "0", "y" -> "no"), Map("A" -> "0", "B" -> "1", "y" -> "yes"), Map("A" -> "0", "B" -> "0", "y" -> "yes")),
+        attributes,
+        "y"
+      )
+      DecisionTreeLearning(mixed, new Random(1L), maxDepth = 0) must beEqualTo(DecisionLeaf("yes"))
+    }
+    "have entropy 0 for a single class and 1 bit for two equal classes" in {
+      DecisionTreeLearning.entropy(List(5)) must beCloseTo(0.0, 1e-12)
+      DecisionTreeLearning.entropy(List(3, 3)) must beCloseTo(1.0, 1e-12)
+    }
+  }
 }

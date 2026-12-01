@@ -41,4 +41,17 @@ class UnifySpec extends Specification {
         ((None, None))
     }
   }
+
+  "the edge cases of UNIFY" should {
+    "unify an atom with itself by the empty substitution" in {
+      Unify(knows(John, x), knows(John, x)) must beSome(Map.empty[Variable, Term])
+    }
+    "fail on different predicates and on different arities" in {
+      Unify(atom("Knows", John, x), atom("Loves", John, x)) must beNone
+      Unify(atom("Knows", John, x), atom("Knows", John)) must beNone
+    }
+    "fail on two different constants" in {
+      Unify(knows(John, Jane), knows(John, Bill)) must beNone
+    }
+  }
 }

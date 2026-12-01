@@ -122,4 +122,15 @@ class GraphPlanSpec extends Specification {
         Some(List("MoveToTable(C, A)", "Move(B, Table, C)", "Move(A, Table, B)"))
     }
   }
+
+  "the edge cases of GRAPHPLAN" should {
+    "return an empty plan when the goal holds in the initial state" in {
+      val solved = threeBlockTower.copy(goal = List(pos("On", Constant("C"), Constant("A"))))
+      GraphPlan(solved).map(_.flatten) must beSome(List.empty[Action])
+    }
+    "fail when the graph levels off without the goal" in {
+      val impossible = threeBlockTower.copy(goal = List(pos("On", Constant("A"), Constant("A"))))
+      GraphPlan(impossible) must beNone
+    }
+  }
 }

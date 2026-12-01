@@ -74,4 +74,29 @@ class MapColoringCSPSpec extends Specification {
       TreeCSPSolver(MapColoring.australiaWithoutSA(List("red"))) must beNone
     }
   }
+
+  "the edge cases of the CSP solvers" should {
+    val single = CSP[String, String](List("X"), Map("X" -> List("red")), Map.empty, (_, _, _, _) => true)
+    val oneColor = MapColoring(List("A", "B"), List("A" -> "B"), List("red"))
+    "solve a single variable with its only value" in {
+      BacktrackingSearch(single) must beSome(Map("X" -> "red"))
+      TreeCSPSolver(single) must beSome(Map("X" -> "red"))
+      AC3(single).map(_.domains) must beSome(single.domains)
+    }
+    "solve the CSP without variables with the empty assignment" in {
+      val empty = CSP[String, String](Nil, Map.empty, Map.empty, (_, _, _, _) => true)
+      BacktrackingSearch(empty) must beSome(Map.empty[String, String])
+    }
+    "fail on two neighbors and one color, with or without inference" in {
+      BacktrackingSearch(oneColor) must beNone
+      BacktrackingSearch(oneColor, minimumRemainingValues[String, String], leastConstrainingValue[String, String],
+        forwardChecking[String, String]) must beNone
+      AC3(oneColor) must beNone
+      TreeCSPSolver(oneColor) must beNone
+    }
+    "fail on an empty domain" in {
+      BacktrackingSearch(australia.withDomain("T", Nil)) must beNone
+      AC3(australia.withDomain("WA", Nil)) must beNone
+    }
+  }
 }

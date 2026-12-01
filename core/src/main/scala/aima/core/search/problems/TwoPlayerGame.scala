@@ -47,7 +47,7 @@ object TwoPlayerGame {
     }
 
     @Override
-    def getActions(state: State): List[Action] = adjacencyMat(state.name)
+    def getActions(state: State): List[Action] = adjacencyMat.getOrElse(state.name, Nil)
 
     @Override
     def result(state: State, action: Action): State = TwoPlyStates(action.name)

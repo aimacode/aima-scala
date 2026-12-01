@@ -57,4 +57,15 @@ class CYKParseSpec extends Specification {
       CYKParse.parse(words("the the"), E0.grammar) must beNone
     }
   }
+
+  "the edge cases of CYK-PARSE" should {
+    "find no parse of the empty sentence and of a word not in the lexicon" in {
+      CYKParse.parse(Nil, E0.grammar) must beNone
+      CYKParse.parse(words("the xyzzy is dead"), E0.grammar) must beNone
+    }
+    "parse a single word only as a category of the lexicon" in {
+      CYKParse.subspans(1) must beEmpty
+      CYKParse.parse(words("wumpus"), E0.grammar, "S") must beNone
+    }
+  }
 }

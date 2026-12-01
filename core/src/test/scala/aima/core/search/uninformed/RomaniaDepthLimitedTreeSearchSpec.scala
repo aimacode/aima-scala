@@ -40,4 +40,19 @@ class RomaniaDepthLimitedTreeSearchSpec extends Specification {
     override implicit val nCT: ClassTag[StateNode[RomaniaState, RomaniaAction]] = snCTag
   }
 
+  "a limit of 0 must find the goal at the start, and cut off anywhere else" in new context {
+    search(new RomaniaRoadProblem(In(Arad), In(Arad)), 0, NoAction) must beSuccessfulTry.like {
+      case Solution(Nil) => ok
+    }
+    search(new RomaniaRoadProblem(In(Arad), In(Bucharest)), 0, NoAction) must beSuccessfulTry.like {
+      case CutOff(Nil) => ok
+    }
+  }
+
+  "a city without roads out of it must fail, not cut off" in new context {
+    val isolated = new RomaniaRoadProblem(In(Arad), In(Bucharest)) {
+      override def actions(state: RomaniaState): List[RomaniaAction] = Nil
+    }
+    search(isolated, 3, NoAction) must beFailedTry
+  }
 }

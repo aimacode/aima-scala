@@ -110,4 +110,29 @@ class MDPSpec extends Specification {
         (POMDPValueIteration.utility(u, Vector(1.0, 0.0)) must beCloseTo(6.040 +/- 0.01))
     }
   }
+
+  "the edge cases of the MDP solvers" should {
+    // a state with one action that leads at once to a terminal state
+    object oneStep extends MDP[String, String] {
+      val states: List[String]                                   = List("s", "end")
+      val initialState: String                                   = "s"
+      val gamma: Double                                          = 0.9
+      def actions(s: String): List[String]                       = if (s == "s") List("go") else Nil
+      def transition(s: String, a: String): List[(String, Double)] = List(("end", 1.0))
+      def reward(s: String, a: String, sPrime: String): Double   = 2.0
+    }
+    "give the terminal states utility 0 and the others their one reward" in {
+      val u = ValueIteration(oneStep, 1e-9)
+      u("end") must beEqualTo(0.0)
+      u("s") must beCloseTo(2.0, 1e-9)
+    }
+    "choose the only action, and no action in a terminal state" in {
+      PolicyIteration(oneStep, new Random(1L)) must beEqualTo(Map("s" -> "go"))
+      MDP.bestPolicy(oneStep, Map("s" -> 0.0, "end" -> 0.0)) must beEqualTo(Map("s" -> "go"))
+    }
+    "evaluate an empty policy as 0 everywhere" in {
+      PolicyIteration.policyEvaluation(Map.empty[String, String], Map("s" -> 0.0, "end" -> 0.0), oneStep, 5) must
+        beEqualTo(Map("s" -> 0.0, "end" -> 0.0))
+    }
+  }
 }

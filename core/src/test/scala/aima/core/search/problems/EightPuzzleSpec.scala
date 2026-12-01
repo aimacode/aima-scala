@@ -37,4 +37,12 @@ class EightPuzzleSpec extends Specification {
     manhattanDistance(goal)(Vector(1, 2, 3, 4, 5, 6, 0, 7, 8)) must beEqualTo(2.0)
     manhattanDistance(goal)(Vector(8, 1, 2, 3, 4, 5, 6, 7, 0)) must beEqualTo(14.0)
   }
+
+  "the goal must be solvable and have heuristics 0, and two swapped tiles must be unsolvable" in {
+    isSolvable(goal) must beTrue
+    misplacedTiles(goal)(goal) must beEqualTo(0.0)
+    manhattanDistance(goal)(goal) must beEqualTo(0.0)
+    isSolvable(Vector(2, 1, 3, 4, 5, 6, 7, 8, 0)) must beFalse
+    new EightPuzzleProblem(goal).isGoalState(goal) must beTrue
+  }
 }

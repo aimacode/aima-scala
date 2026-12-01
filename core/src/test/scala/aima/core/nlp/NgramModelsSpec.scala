@@ -115,4 +115,21 @@ class NgramModelsSpec extends Specification {
         ))
     }
   }
+
+  "the edge cases of the counting distributions and of the segmentation" should {
+    "give probability 0 to everything when nothing was observed" in {
+      CountingProbDist.empty[String]()("a") must beEqualTo(0.0)
+    }
+    "give probability 0 to an unseen value without smoothing, and 1 to the only value seen" in {
+      val d = CountingProbDist.from(List("a", "a"))
+      d("b") must beEqualTo(0.0)
+      d("a") must beEqualTo(1.0)
+    }
+    "segment the empty text into no words with probability 1" in {
+      ViterbiSegmentation("", _ => 0.5) must beEqualTo((Nil, 1.0))
+    }
+    "count no n-gram in a text shorter than n" in {
+      NgramWordModel(3, List("one", "two")).counts.nObs must beEqualTo(0)
+    }
+  }
 }
