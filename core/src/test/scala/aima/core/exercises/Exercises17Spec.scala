@@ -1,12 +1,23 @@
 package aima.core.exercises
 
 import aima.core.mdp.GridAction.{Right, Up}
-import aima.core.mdp.{FourByThreeWorld, GridAction, MDP, PolicyIteration, ValueIteration}
+import aima.core.mdp.{
+  DecisionProcess,
+  DynamicDecisionNetwork,
+  FourByThreeWorld,
+  GridAction,
+  MDP,
+  POMDP,
+  POMDPValueIteration,
+  PolicyIteration,
+  ValueIteration
+}
 import aima.core.multiagent.StrategicGames
 import aima.core.multiagent.StrategicGames.Payoff
 import org.specs2.mutable.Specification
 
 import scala.annotation.tailrec
+import scala.math.Ordering.Double.TotalOrdering
 import scala.util.Random
 
 /**
@@ -214,6 +225,117 @@ class Exercises17Spec extends Specification {
     equilibria must beEqualTo(List((2, 0)))
     StrategicGames.iteratedDominance(politicians, fed) must beEqualTo((List(2), List(0)))
   }
+
+  import Exercises17Partial._
+
+  // 17-Making-Complex-Decision/ex_6
+  "ch17_ex6: the formulations with R(s, a, s'), R(s, a) and R(s) have the same optimal policy" in {
+    val random = new Random(176L)
+    val (ss, acts, gamma) = (List("a", "b", "c"), List("x", "y"), 0.9)
+    List.fill(5) {
+      val t = (for { s <- ss; a <- acts } yield {
+        val w = ss.map(_ => random.nextDouble() + 0.05)
+        (s, a) -> ss.zip(w.map(_ / w.sum))
+      }).toMap
+      val r3 = (for { s <- ss; a <- acts; s1 <- ss } yield (s, a, s1) -> (random.nextDouble() * 2 - 1)).toMap
+      def r2(s: String, a: String): Double = t((s, a)).map { case (s1, p) => p * r3((s, a, s1)) }.sum
+      def solve(q: (String, String, Map[String, Double]) => Double): Map[String, String] = {
+        val v = (1 to 2000).foldLeft(ss.map(_ -> 0.0).toMap) { (v, _) => ss.map(s => s -> acts.map(q(s, _, v)).max).toMap }
+        ss.map(s => s -> acts.maxBy(q(s, _, v))).toMap
+      }
+      val pi3 = solve((s, a, v) => t((s, a)).map { case (s1, p) => p * (r3((s, a, s1)) + gamma * v(s1)) }.sum)
+      val pi2 = solve((s, a, v) => r2(s, a) + gamma * t((s, a)).map { case (s1, p) => p * v(s1) }.sum)
+      // R(s): a state s|a after the decision carries R(s, a), and each step is split in two of discount sqrt(gamma)
+      val split = new MDP[String, String] {
+        val states: List[String]          = statesOf(ss, acts)
+        val initialState: String          = "a"
+        val gamma: Double                 = math.sqrt(0.9)
+        def actions(s: String): List[String] = if (s.contains("|")) List("go") else List("x", "y")
+        def transition(s: String, a: String): List[(String, Double)] =
+          if (s.contains("|")) t((s.takeWhile(_ != '|'), s.dropWhile(_ != '|').drop(1))) else List((s"$s|$a", 1.0))
+        def reward(s: String, a: String, sPrime: String): Double =
+          if (s.contains("|")) r2(s.takeWhile(_ != '|'), s.dropWhile(_ != '|').drop(1)) else 0.0
+      }
+      val pi1 = MDP.bestPolicy(split, ValueIteration(split, 1e-9)).filter { case (s, _) => !s.contains("|") }
+      pi2 == pi3 && pi1 == pi3
+    }.forall(b => b) must beTrue
+  }
+
+  // 17-Making-Complex-Decision/ex_9
+  "ch17_ex9: two-player value iteration on the line game reaches the minimax result" in {
+    (3 to 6).forall { n =>
+      val u     = lineGameValues(n)
+      val start = (1, n, true)
+      val best  = lineMoves(n, start).maxBy(u)
+      u(start) == (if (n % 2 == 0) 1 else -1) && u(best) == u(start)
+    } must beTrue
+  }
+
+  // 17-Making-Complex-Decision/ex_15
+  "ch17_ex15: the belief update of the 4x3 POMDP with a sensor that counts the walls" in {
+    val world  = FourByThreeWorld()
+    val walls  = (s: (Int, Int)) => GridAction.all.count(d => !world.states.contains(stepFrom(s, d)))
+    val pomdp = POMDP[(Int, Int), GridAction, Int](
+      world.states,
+      GridAction.all,
+      List(0, 1, 2, 3, 4),
+      (s, a) => if (world.isTerminal(s)) List((s, 1.0)) else world.transition(s, a),
+      (e, s) => if (walls(s) == e) 1.0 else 0.0,
+      s => world.terminals.getOrElse(s, -0.04),
+      0.95
+    )
+    val process = DecisionProcess(pomdp)
+    val b0      = world.states.map(s => s -> (if (world.isTerminal(s)) 0.0 else 1.0 / 9)).toMap
+    // Bayes' rule by hand: predict with the transition model of Left, weigh by the sensor and normalize
+    def bayes(b: Map[(Int, Int), Double]): Map[(Int, Int), Double] = {
+      val predicted = world.states.map { s1 =>
+        s1 -> world.states.map { s =>
+          val outcomes = if (world.isTerminal(s)) List((s, 1.0)) else world.transition(s, GridAction.Left)
+          b.getOrElse(s, 0.0) * outcomes.collect { case (t, p) if t == s1 => p }.sum
+        }.sum
+      }
+      val weighted = predicted.map { case (s, p) => s -> (if (walls(s) == 1) p else 0.0) }
+      val total    = weighted.map(_._2).sum
+      weighted.map { case (s, p) => s -> p / total }.toMap
+    }
+    val b1 = DynamicDecisionNetwork.updateBelief(process, b0, GridAction.Left, 1)
+    val b2 = DynamicDecisionNetwork.updateBelief(process, b1, GridAction.Left, 1)
+    List((b1, bayes(b0)), (b2, bayes(bayes(b0)))).forall {
+      case (got, want) =>
+        math.abs(got.values.sum - 1) < 1e-12 &&
+        world.states.forall(s => math.abs(got.getOrElse(s, 0.0) - want(s)) < 1e-12) &&
+        world.states.forall(s => walls(s) == 1 || got.getOrElse(s, 0.0) == 0.0)
+    } must beTrue
+  }
+
+  // 17-Making-Complex-Decision/ex_17
+  "ch17_ex17: value iteration on a two-state POMDP gives a convex utility above that of always the same action" in {
+    // the actions stay (0) and go (1); the sensor sees state 0 right 90% of the time, state 1 half of the time
+    val t = Vector(Vector(Vector(0.9, 0.1), Vector(0.1, 0.9)), Vector(Vector(0.1, 0.9), Vector(0.9, 0.1)))
+    val e = Vector(Vector(0.9, 0.1), Vector(0.5, 0.5))
+    val pomdp = POMDP[Int, Int, Int](
+      List(0, 1),
+      List(0, 1),
+      List(0, 1),
+      (s, a) => List((0, t(a)(s)(0)), (1, t(a)(s)(1))),
+      (o, s) => e(s)(o),
+      s => s.toDouble,
+      0.8
+    )
+    val plans = POMDPValueIteration(pomdp, 0.1)
+    def envelope(x: Double): Double = plans.map(p => (1 - x) * p.alpha(0) + x * p.alpha(1)).max
+    (1 until 100).forall(i => envelope(i / 100.0) <= (envelope((i - 1) / 100.0) + envelope((i + 1) / 100.0)) / 2 + 1e-9) must
+      beTrue
+    List(0, 1).forall { a =>
+      val alpha = (1 to 2000).foldLeft(Vector(0.0, 0.0)) { (al, _) =>
+        Vector.tabulate(2)(s => s.toDouble + 0.8 * (t(a)(s)(0) * al(0) + t(a)(s)(1) * al(1)))
+      }
+      (0 to 10).forall { i =>
+        val x = i / 10.0
+        envelope(x) >= (1 - x) * alpha(0) + x * alpha(1) - 0.1
+      }
+    } must beTrue
+  }
 }
 
 object Exercises17Spec {
@@ -317,5 +439,47 @@ object Exercises17Spec {
     def transition(s: Int, a: String): List[(Int, Double)] =
       if (a == "a") List((3 - s, 0.8), (s, 0.2)) else List((3, 0.1), (s, 0.9))
     def reward(s: Int, a: String, sPrime: Int): Double = if (s == 1) -1.0 else -2.0
+  }
+}
+
+/** Helpers of the exercises of chapter 17. */
+object Exercises17Partial {
+
+  def statesOf(states: List[String], actions: List[String]): List[String] =
+    states ++ (for { s <- states; a <- actions } yield s"$s|$a")
+
+  def stepFrom(s: (Int, Int), d: GridAction): (Int, Int) = d match {
+    case GridAction.Up    => (s._1, s._2 + 1)
+    case GridAction.Down  => (s._1, s._2 - 1)
+    case GridAction.Left  => (s._1 - 1, s._2)
+    case GridAction.Right => (s._1 + 1, s._2)
+  }
+
+  /** The line game: A on a, B on b, and who moves; the moves to a neighboring square, jumping over the other. */
+  def lineMoves(n: Int, s: (Int, Int, Boolean)): List[(Int, Int, Boolean)] = {
+    val (a, b, aToMove) = s
+    if (a == n || b == 1) Nil
+    else {
+      val (me, other) = if (aToMove) (a, b) else (b, a)
+      List(-1, 1).flatMap { d =>
+        val to = if (me + d == other) me + 2 * d else me + d
+        if (to >= 1 && to <= n) List(if (aToMove) (to, b, false) else (a, to, true)) else Nil
+      }
+    }
+  }
+
+  /** Value iteration for two players: A maximizes and B minimizes, from the rewards of the end states. */
+  def lineGameValues(n: Int): Map[(Int, Int, Boolean), Int] = {
+    val states = for { a <- (1 to n).toList; b <- (1 to n).toList if a != b; turn <- List(true, false) } yield (a, b, turn)
+    def reward(s: (Int, Int, Boolean)): Int = if (s._1 == n) 1 else if (s._2 == 1) -1 else 0
+    @scala.annotation.tailrec
+    def loop(u: Map[(Int, Int, Boolean), Int], iteration: Int): Map[(Int, Int, Boolean), Int] = {
+      val next = states.map { s =>
+        val values = lineMoves(n, s).map(u)
+        s -> (if (values.isEmpty) reward(s) else if (s._3) values.max else values.min)
+      }.toMap
+      if (next == u || iteration >= 1000) next else loop(next, iteration + 1)
+    }
+    loop(states.map(s => s -> reward(s)).toMap, 0)
   }
 }

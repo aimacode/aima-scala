@@ -183,6 +183,100 @@ class Exercises18Spec extends Specification {
     val errors   = (1 to selected.size).map(size => ModelSelection.crossValidation(learner, size, training, 4))
     errors(selected.size - 1) must beCloseTo(errors.min, 1e-12)
   }
+
+  import Exercises18Partial._
+
+  // 18-Learning-From-Examples/ex_9
+  "ch18_ex9: the greedy decision tree can have more tests than the smallest consistent one" in {
+    val data = binaryDataSet(List("A1", "A2", "A3", "A4"), List(List(0, 1, 0, 0, 1), List(1, 1, 0, 0, 1), List(1, 1, 1, 0, 0), List(1, 1, 0, 1, 0)))
+    val tree = DecisionTreeLearning(data, new Random(189L))
+    data.examples.forall(e => tree.classify(e) == e("y")) must beTrue
+    minimalForks(data.examples, data.attributes) must beEqualTo(2)
+    forks(tree) must beGreaterThan(2)
+  }
+
+  // 18-Learning-From-Examples/ex_10
+  "ch18_ex10: the tree of the three-input parity has depth 3, 8 leaves and 7 tests, the fewest possible" in {
+    val rows = for { a <- List(0, 1); b <- List(0, 1); c <- List(0, 1) } yield List(a, b, c, a ^ b ^ c)
+    val data = binaryDataSet(List("A1", "A2", "A3"), rows)
+    val tree = DecisionTreeLearning(data, new Random(1810L))
+    data.examples.forall(e => tree.classify(e) == e("y")) must beTrue
+    depth(tree) must beEqualTo(3)
+    leaves(tree) must beEqualTo(8)
+    minimalForks(data.examples, data.attributes) must beEqualTo(7)
+  }
+
+  // 18-Learning-From-Examples/ex_21
+  "ch18_ex21: circles and ellipses off the center are linearly separable in the squared features" in {
+    val shapes: List[(Double, Double) => Double] = List(
+      (x1, x2) => math.pow(x1 - 1, 2) + math.pow(x2 + 0.5, 2) - 0.64,
+      (x1, x2) => 2 * math.pow(x1 - 0.5, 2) + 0.5 * math.pow(x2 - 1, 2) - 1
+    )
+    shapes.zipWithIndex.forall {
+      case (f, k) =>
+        val examples = for {
+          i <- (-10 to 10).toList
+          j <- (-10 to 10).toList
+          x1 = i / 10.0 * 2 + 0.5
+          x2 = j / 10.0 * 2 + 0.25
+          if math.abs(f(x1, x2)) >= 0.1
+        } yield {
+          val features = Vector(x1, x2, x1 * x1, x2 * x2) ++ (if (k == 1) Vector(x1 * x2) else Vector.empty)
+          (features, if (f(x1, x2) < 0) 1 else 0)
+        }
+        val w = LinearClassifier.perceptron(examples, 0.1, 2000)
+        examples.forall { case (x, y) => LinearClassifier.threshold(w, x) == y }
+    } must beTrue
+  }
+
+  // 18-Learning-From-Examples/ex_23
+  "ch18_ex23: the error of a majority vote of K independent hypotheses is the binomial tail" in {
+    val random = new Random(1823L)
+    (for { k <- List(5, 10, 20); eps <- List(0.1, 0.2, 0.4) } yield {
+      val trials = 3000
+      val wrong = List.fill(trials) {
+        // each hypothesis answers 1 (right) or 0 (wrong), with a tiny random weight that breaks the ties
+        val ensemble = List.fill(k) {
+          val vote = if (random.nextDouble() < eps) "0" else "1"
+          ((_: Map[String, String]) => vote, 1 + 1e-6 * random.nextDouble())
+        }
+        AdaBoost.weightedMajority(ensemble, List("1", "0"))(Map.empty) == "0"
+      }.count(b => b)
+      val p = majorityError(k, eps)
+      math.abs(wrong.toDouble / trials - p) <= 4 * math.sqrt(p * (1 - p) / trials) + 1e-3 && p < eps
+    }).forall(b => b) must beTrue
+  }
+
+  // 18-Learning-From-Examples/ex_29
+  "ch18_ex29: two linear layers compose into a single linear layer" in {
+    val random = new Random(1829L)
+    val linear = Activation("linear", in => in, (_, _) => 1.0)
+    val w1     = Vector.fill(4, 4)(random.nextDouble() - 0.5)
+    val w2     = Vector.fill(2, 5)(random.nextDouble() - 0.5)
+    // y = b2 + W2 (b1 + W1 x): the bias b2 + W2 b1 and the weights W2 W1
+    val composed = w2.map { row =>
+      val (b2, r) = (row.head, row.tail)
+      (b2 + r.indices.map(j => r(j) * w1(j).head).sum) +: (0 until 3).toVector.map(k => r.indices.map(j => r(j) * w1(j)(k + 1)).sum)
+    }
+    val deep   = NeuralNetwork(List(DenseLayer(w1, linear), DenseLayer(w2, linear)))
+    val single = NeuralNetwork(List(DenseLayer(composed, linear)))
+    List.fill(5)(Vector.fill(3)(random.nextDouble() * 4 - 2)).forall { x =>
+      deep.predict(x).zip(single.predict(x)).forall { case (a, b) => math.abs(a - b) < 1e-12 }
+    } must beTrue
+  }
+
+  // 18-Learning-From-Examples/ex_33
+  "ch18_ex33: three points of the plane are separable with any labels, the four of XOR are not" in {
+    val three = List(Vector(0.0, 0.0), Vector(1.0, 0.0), Vector(0.0, 1.0))
+    (for { a <- List(0, 1); b <- List(0, 1); c <- List(0, 1) } yield List(a, b, c)).forall { labels =>
+      val examples = three.zip(labels)
+      val w        = LinearClassifier.perceptron(examples, 0.1, 1000)
+      examples.forall { case (x, y) => LinearClassifier.threshold(w, x) == y }
+    } must beTrue
+    val four = for { a <- List(0.0, 1.0); b <- List(0.0, 1.0) } yield (Vector(a, b), if (a != b) 1 else 0)
+    val w    = LinearClassifier.perceptron(four, 0.1, 500)
+    four.forall { case (x, y) => LinearClassifier.threshold(w, x) == y } must beFalse
+  }
 }
 
 object Exercises18Spec {
@@ -215,5 +309,42 @@ object Exercises18Spec {
     val b      = Vector.fill(margins.size)(0.0) ++ Vector.fill(bounds.size)(1.0)
     val c      = Vector.fill(2 * n)(0.0) :+ 1.0
     LinearProgram.maximize(c, a, b).value > 1e-9
+  }
+}
+
+/** Helpers of the exercises of chapter 18. */
+object Exercises18Partial {
+
+  def forks(tree: DecisionTree): Int = tree match {
+    case DecisionFork(_, branches, _) => 1 + branches.values.map(forks).sum
+    case _                            => 0
+  }
+
+  def leaves(tree: DecisionTree): Int = tree match {
+    case DecisionFork(_, branches, _) => branches.values.map(leaves).sum
+    case _                            => 1
+  }
+
+  def depth(tree: DecisionTree): Int = tree match {
+    case DecisionFork(_, branches, _) => 1 + branches.values.map(depth).max
+    case _                            => 0
+  }
+
+  /** The fewest tests of a tree consistent with the examples, by trying every attribute at every node. */
+  def minimalForks(examples: List[Map[String, String]], attributes: List[String]): Int =
+    if (examples.map(_("y")).distinct.size <= 1) 0
+    else if (attributes.isEmpty) 1000
+    else
+      attributes.map { a =>
+        1 + examples.groupBy(_(a)).values.map(group => minimalForks(group, attributes.filterNot(_ == a))).sum
+      }.min
+
+  /** The probability that the weighted majority of k hypotheses, each wrong with probability eps, is wrong: more
+    * than half of them wrong, or half and a lost tie.
+    */
+  def majorityError(k: Int, eps: Double): Double = {
+    def binomial(n: Int, m: Int): Double = (1 to m).foldLeft(1.0)((acc, i) => acc * (n - m + i) / i)
+    def p(m: Int): Double                = binomial(k, m) * math.pow(eps, m.toDouble) * math.pow(1 - eps, (k - m).toDouble)
+    (0 to k).filter(2 * _ > k).map(p).sum + (if (k % 2 == 0) 0.5 * p(k / 2) else 0.0)
   }
 }

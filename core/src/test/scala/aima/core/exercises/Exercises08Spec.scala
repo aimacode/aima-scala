@@ -35,7 +35,7 @@ class Exercises08Spec extends Specification {
 
   // 8-First-Order-Logic/ex_33
   "ch08_ex33: the four-bit adder circuit adds every pair of 4-bit numbers" in {
-    (for { x <- (0 until 16).toList; y <- (0 until 16).toList } yield value(add4(x, y)) == x + y).forall(b => b) must beTrue
+    (for { x <- (0 until 16).toList; y <- (0 until 16).toList } yield bitsValue(add4(x, y)) == x + y).forall(b => b) must beTrue
   }
 
   // 8-First-Order-Logic/ex_34
@@ -43,10 +43,10 @@ class Exercises08Spec extends Specification {
     val oneBit = for { x <- List(0, 1); y <- List(0, 1); z <- List(0, 1) } yield {
       val (s, co) = (Variable("s"), Variable("co"))
       val theta = FOLBCAsk(adder, atom("FullAdder", bit(x), bit(y), bit(z), s, co)).headOption
-      theta.map(t => value(List(Subst.term(t, co), Subst.term(t, s)))).contains(x + y + z)
+      theta.map(t => bitsValue(List(Subst.term(t, co), Subst.term(t, s)))).contains(x + y + z)
     }
     oneBit.forall(b => b) must beTrue
-    List((0, 0), (5, 9), (15, 15), (7, 8), (12, 6), (3, 14)).forall { case (x, y) => value(add4(x, y)) == x + y } must
+    List((0, 0), (5, 9), (15, 15), (7, 8), (12, 6), (3, 14)).forall { case (x, y) => bitsValue(add4(x, y)) == x + y } must
       beTrue
   }
 }
@@ -110,5 +110,5 @@ object Exercises08Spec {
     FOLBCAsk(adder, atom("Add4", inputs ++ outputs: _*)).headOption.toList.flatMap(t => outputs.map(Subst.term(t, _)))
   }
 
-  def value(bits: List[Term]): Int = if (bits.isEmpty) -1 else bits.foldLeft(0)((n, b) => 2 * n + (if (b == one) 1 else 0))
+  def bitsValue(bits: List[Term]): Int = if (bits.isEmpty) -1 else bits.foldLeft(0)((n, b) => 2 * n + (if (b == one) 1 else 0))
 }
