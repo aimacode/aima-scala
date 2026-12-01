@@ -35,6 +35,13 @@ class Exercises12Spec extends Specification {
     legs.forall(_.isDefined) must beTrue
     // 0.02 gallons per mile from a tank of 20 gallons
     0.02 * legs.flatten.sum must beLessThanOrEqualTo(20.0)
+    // as in the community answer: the roads out of Arad, a path the query returns, and a 1000-mile range
+    roads.filter(_.from.name == "Arad").map(r => r.to.name -> r.cost).toMap must
+      beEqualTo(Map("Zerind" -> 75, "Sibiu" -> 140, "Timisoara" -> 118))
+    val route = List("Arad", "Sibiu", "Fagaras", "Bucharest").foldRight[Term](Constant("Nil"))((c, t) => cons(Constant(c), t))
+    FOLBCAsk(kb, atom("Path", Constant("Arad"), Constant("Bucharest"), route, bound)).headOption must beSome
+    (20 / 0.02).round must beEqualTo(1000L)
+    1000 must beGreaterThanOrEqualTo(140 + 80 + 97 + 101)
   }
 
   // 12-Knowledge-Representation/ex_22
@@ -58,6 +65,17 @@ class Exercises12Spec extends Specification {
       }
     game(Vector("KK", "AK"), List(carlos, alice, bob)) must beTrue
     game(Vector("AK", "AK"), List(alice, carlos, bob, alice)) must beTrue
+    // as in the community answer: 19 deals, and in every order of play someone knows his hand at the latest on the
+    // 5th turn
+    deals.size must beEqualTo(19)
+    List(0, 1, 2).permutations.flatMap { order =>
+      deals.map { deal =>
+        @scala.annotation.tailrec
+        def play(worlds: List[Vector[String]], turn: Int): Int =
+          if (knows(order(turn % 3), deal, worlds)) turn + 1 else play(announceDontKnow(order(turn % 3), worlds), turn + 1)
+        play(deals, 0)
+      }
+    }.max must beEqualTo(5)
   }
 
   // 12-Knowledge-Representation/ex_29
@@ -67,6 +85,72 @@ class Exercises12Spec extends Specification {
     modifiers must beEqualTo(List(("CPU", Some(">"), Some(2.5)), ("price", Some("<"), Some(500.0))))
     val offers = List(Map("CPU" -> 3.0, "price" -> 450.0), Map("CPU" -> 2.0, "price" -> 300.0), Map("CPU" -> 3.2, "price" -> 700.0))
     offers.filter(matches(_, modifiers)) must beEqualTo(List(offers.head))
+    // as in the community answer: only the first computer, and a modifier may be a bare attribute
+    parseDescription("computer with CPU") must beEqualTo(("computer", List(("CPU", None, None))))
+  }
+
+  // 12-Knowledge-Representation/ex_15
+  "ch12_ex15: Allen's relations between the six intervals follow from their dates" in {
+    // as in the community answer: Allen's relations between the six intervals, from their dates
+    val intervals = Map(
+      "LK" -> (((1917, 5, 29), (1963, 11, 22))),
+      "IK" -> (((1917, 5, 29), (1919, 5, 29))),
+      "PK" -> (((1961, 1, 20), (1963, 11, 22))),
+      "LJ" -> (((1908, 8, 27), (1973, 1, 22))),
+      "PJ" -> (((1963, 11, 22), (1969, 1, 20))),
+      "LO" -> (((1961, 8, 4), (2026, 12, 1)))
+    )
+    val order = Ordering[(Int, Int, Int)]
+    import order.mkOrderingOps
+    def relation(i: String, j: String): Option[String] = {
+      val ((bi, ei), (bj, ej)) = (intervals(i), intervals(j))
+      if (ei < bj) Some("Before")
+      else if (ei == bj) Some("Meet")
+      else if (bi == bj && ei == ej) Some("Equals")
+      else if (bi == bj && ei < ej) Some("Starts")
+      else if (ei == ej && bi > bj) Some("Finishes")
+      else if (bj < bi && ei < ej) Some("During")
+      else if (bi < bj && bj < ei && ei < ej) Some("Overlap")
+      else None
+    }
+    val expected = List(
+      ("Starts", "IK", "LK"), ("Finishes", "PK", "LK"), ("During", "LK", "LJ"), ("Meet", "LK", "PJ"),
+      ("Overlap", "LK", "LO"), ("Before", "IK", "PK"), ("During", "IK", "LJ"), ("Before", "IK", "PJ"),
+      ("Before", "IK", "LO"), ("During", "PK", "LJ"), ("Meet", "PK", "PJ"), ("Overlap", "PK", "LO"),
+      ("During", "PJ", "LJ"), ("Overlap", "LJ", "LO"), ("During", "PJ", "LO")
+    )
+    expected.map { case (_, i, j) => Set(i, j) }.toSet.size must beEqualTo(15)
+    expected.forall { case (rel, i, j) => relation(i, j).contains(rel) } must beTrue
+  }
+
+  // 12-Knowledge-Representation/ex_28
+  "ch12_ex28: compatibility, conflicts and replacements of the parts of an order follow from their interfaces" in {
+    // as in the community answer: compatibility through interfaces, conflicts and replacements
+    val List(x, y, z, k, i, j, o) = List("x", "y", "z", "k", "i", "j", "o").map(Variable(_))
+    def atom(name: String, args: Term*): Predicate = Predicate(name, args.toList)
+    def fact(name: String, args: String*): DefiniteClause = DefiniteClause.fact(atom(name, args.map(Constant(_)): _*))
+    val kb = List(
+      DefiniteClause(List(atom("Accepts", x, k, i), atom("Provides", y, k, i)), atom("Compatible", y, x)),
+      DefiniteClause(
+        List(atom("InOrder", o, x), atom("InOrder", o, y), atom("Accepts", x, k, j), atom("Provides", y, k, i),
+          atom("Different", i, j)),
+        atom("Conflict", o, y, x)
+      ),
+      DefiniteClause(
+        List(atom("Conflict", o, y, x), atom("Provides", y, k, i), atom("Accepts", x, k, j), atom("Provides", z, k, j)),
+        atom("Replacement", o, y, z)
+      ),
+      fact("Accepts", "CamA", "Battery", "BT40"), fact("Accepts", "CamA", "Card", "SD"),
+      fact("Accepts", "CamB", "Battery", "BT60"), fact("Accepts", "CamB", "Card", "CFexpress"),
+      fact("Provides", "Bat1", "Battery", "BT40"), fact("Provides", "Bat2", "Battery", "BT60"),
+      fact("Provides", "Card1", "Card", "SD"), fact("Provides", "Card2", "Card", "CFexpress"),
+      fact("Different", "BT40", "BT60"), fact("Different", "BT60", "BT40"), fact("Different", "SD", "CFexpress"),
+      fact("Different", "CFexpress", "SD"), fact("InOrder", "O1", "CamA"), fact("InOrder", "O1", "Bat2")
+    )
+    def answers(query: Predicate, v: Variable): Set[String] = FOLBCAsk(kb, query).map(Subst.term(_, v).toString).toSet
+    answers(atom("Compatible", y, Constant("CamA")), y) must beEqualTo(Set("Bat1", "Card1"))
+    answers(atom("Conflict", Constant("O1"), y, x), y) must beEqualTo(Set("Bat2"))
+    answers(atom("Replacement", Constant("O1"), Constant("Bat2"), z), z) must beEqualTo(Set("Bat1"))
   }
 }
 
