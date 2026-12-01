@@ -36,6 +36,68 @@ class Exercises08Spec extends Specification {
   // 8-First-Order-Logic/ex_33
   "ch08_ex33: the four-bit adder circuit adds every pair of 4-bit numbers" in {
     (for { x <- (0 until 16).toList; y <- (0 until 16).toList } yield bitsValue(add4(x, y)) == x + y).forall(b => b) must beTrue
+    // as in the community answer: 11 + 6 = 17
+    add4(11, 6) must beEqualTo(List(one, zero, zero, zero, one))
+  }
+
+  // 8-First-Order-Logic/ex_6
+  "ch08_ex6: the models of D objects, c constants, p_k relations and f_k functions of arity k are counted by the formula" in {
+    def power(b: Int, e: Int): BigInt = BigInt(b).pow(e)
+    def formula(objects: Int, c: Int, p: Map[Int, Int], f: Map[Int, Int]): BigInt =
+      power(objects, c) * p.keys.toList.map(k => power(2, p(k) * power(objects, k).toInt) * power(objects + 1, f(k) * power(objects, k).toInt)).product
+    // the models enumerated one by one: an object for each constant, a truth table for each relation, and a value or
+    // none for each tuple of each function
+    def enumerate(objects: Int, c: Int, p: Map[Int, Int], f: Map[Int, Int]): Int = {
+      val choices = List.fill(c)(objects) ++
+        p.toList.flatMap { case (k, n) => List.fill(n)(power(2, power(objects, k).toInt).toInt) } ++
+        f.toList.flatMap { case (k, n) => List.fill(n)(power(objects + 1, power(objects, k).toInt).toInt) }
+      choices.foldLeft(Iterator(List.empty[Int])) { (models, n) => models.flatMap(m => (0 until n).iterator.map(_ :: m)) }.size
+    }
+    List(
+      (2, 1, Map(1 -> 1), Map(1 -> 1)),
+      (2, 2, Map(1 -> 1, 2 -> 1), Map(1 -> 0, 2 -> 0)),
+      (3, 1, Map(1 -> 1), Map(1 -> 1)),
+      (2, 0, Map(1 -> 0, 2 -> 1), Map(1 -> 1, 2 -> 0))
+    ).forall { case (objects, c, p, f) => BigInt(enumerate(objects, c, p, f)) == formula(objects, c, p, f) } must
+      beTrue // as in the community answer
+  }
+
+  // 8-First-Order-Logic/ex_18
+  "ch08_ex18: the Peano axioms have a model with extra numbers, where a0 + 1 = a0 but 1 + a0 = a1" in {
+    // the counter-model of the community answer, restricted to a finite slice: naturals ("n", k) and extra numbers
+    // ("a", k), all NatNum
+    val n                                          = 12
+    def succ(x: (Char, Int)): (Char, Int)           = (x._1, x._2 + 1)
+    def plus(x: (Char, Int), y: (Char, Int)): (Char, Int) = if (x._1 == 'a') x else (1 to x._2).foldLeft(y)((z, _) => succ(z))
+    val domain = for { kind <- List('n', 'a'); k <- 0 until n } yield (kind, k)
+    val zero   = ('n', 0)
+    domain.forall(x => succ(x) != zero) must beTrue
+    domain.forall(x => domain.forall(y => x == y || succ(x) != succ(y))) must beTrue
+    domain.forall(m => plus(zero, m) == m) must beTrue
+    domain.forall(m => domain.forall(k => plus(succ(m), k) == succ(plus(m, k)))) must beTrue
+    val (one, a0) = (('n', 1), ('a', 0))
+    (plus(a0, one), plus(one, a0)) must beEqualTo((a0, ('a', 1))) // as in the community answer
+  }
+
+  // 8-First-Order-Logic/ex_13
+  "ch08_ex13: understanding from a shared language goes both ways, and mutual understanding spreads friendship" in {
+    // as in the community answer: the one-directional sentence (b) gives understanding both ways, and with mutual
+    // understanding leading to friendship and transitivity, friendship propagates
+    val List(x, y, z, l) = List("x", "y", "z", "l").map(Variable(_))
+    def c(name: String): Term = Constant(name)
+    val kb = List(
+      DefiniteClause(List(atom("SpeaksLanguage", x, l), atom("SpeaksLanguage", y, l)), atom("Understands", x, y)),
+      DefiniteClause(List(atom("Understands", x, y), atom("Understands", y, x)), atom("Friend", x, y)),
+      DefiniteClause(List(atom("Friend", x, y), atom("Friend", y, z)), atom("Friend", x, z)),
+      DefiniteClause.fact(atom("SpeaksLanguage", c("Ann"), c("Italian"))),
+      DefiniteClause.fact(atom("SpeaksLanguage", c("Bob"), c("Italian"))),
+      DefiniteClause.fact(atom("SpeaksLanguage", c("Bob"), c("Greek"))),
+      DefiniteClause.fact(atom("SpeaksLanguage", c("Cid"), c("Greek")))
+    )
+    FOLFCAsk(kb, atom("Understands", c("Bob"), c("Ann"))).isDefined must beTrue
+    FOLFCAsk(kb, atom("Understands", c("Ann"), c("Bob"))).isDefined must beTrue
+    FOLFCAsk(kb, atom("Friend", c("Ann"), c("Cid"))).isDefined must beTrue
+    FOLFCAsk(kb, atom("Understands", c("Ann"), c("Cid"))).isDefined must beFalse
   }
 
   // 8-First-Order-Logic/ex_34
