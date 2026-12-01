@@ -165,7 +165,7 @@ class Exercises19Spec extends Specification {
     // as in the community answer: the sum over k < r of C(r, k) n^(r-k) B_k, with B_k the Bell numbers
     val bell = List(1, 1, 2, 5)
     def choose(r: Int, k: Int): Int = (1 to k).foldLeft(1)((acc, i) => acc * (r - k + i) / i)
-    def count(n: Int, r: Int): Int  = (0 until r).map(k => choose(r, k) * math.pow(n, (r - k).toDouble).toInt * bell(k)).sum
+    def count(n: Int, r: Int): Int  = (0 until r).map(k => choose(r, k) * math.pow(n.toDouble, (r - k).toDouble).toInt * bell(k)).sum
     (count(5, 2), count(5, 3)) must beEqualTo((35, 230))
   }
 }

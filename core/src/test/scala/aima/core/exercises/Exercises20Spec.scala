@@ -120,32 +120,32 @@ class Exercises20Spec extends Specification {
   // 20-Learning-Probabilistic-Models/ex_11
   "ch20_ex11: EM on the candy data never decreases the log likelihood, and a symmetric start is a fixed point" in {
     // as in the community answer, on its 1000 candies (cherry, red, holes), with the EM steps of the naive Bayes model
-    val counts = List((1, 1, 1) -> 273, (1, 1, 0) -> 93, (1, 0, 1) -> 104, (1, 0, 0) -> 90, (0, 1, 1) -> 79, (0, 1, 0) -> 100,
+    val candyCounts = List((1, 1, 1) -> 273, (1, 1, 0) -> 93, (1, 0, 1) -> 104, (1, 0, 0) -> 90, (0, 1, 1) -> 79, (0, 1, 0) -> 100,
       (0, 0, 1) -> 94, (0, 0, 0) -> 167)
-    val data = counts.flatMap { case ((a, b, c), n) => List.fill(n)(Vector(a, b, c)) }
-    def likelihoods(w: Vector[Double], theta: Vector[Vector[Double]], x: Vector[Int]): Vector[Double] =
+    val emData = candyCounts.flatMap { case ((a, b, c), n) => List.fill(n)(Vector(a, b, c)) }
+    def emLikelihoods(w: Vector[Double], theta: Vector[Vector[Double]], x: Vector[Int]): Vector[Double] =
       w.indices.toVector.map(i => w(i) * x.indices.map(f => if (x(f) == 1) theta(i)(f) else 1 - theta(i)(f)).product)
-    def responsibilities(w: Vector[Double], theta: Vector[Vector[Double]]): List[Vector[Double]] =
-      data.map { x => val u = likelihoods(w, theta, x); u.map(_ / u.sum) }
+    def emResponsibilities(w: Vector[Double], theta: Vector[Vector[Double]]): List[Vector[Double]] =
+      emData.map { x => val u = emLikelihoods(w, theta, x); u.map(_ / u.sum) }
     def emStep(state: (Vector[Double], Vector[Vector[Double]])): (Vector[Double], Vector[Vector[Double]]) = {
-      val r = responsibilities(state._1, state._2)
+      val r = emResponsibilities(state._1, state._2)
       val n = state._1.indices.toVector.map(i => r.map(_(i)).sum)
-      (n.map(_ / data.size), state._1.indices.toVector.map(i => (0 until 3).toVector.map(f => data.indices.map(j => r(j)(i) * data(j)(f)).sum / n(i))))
+      (n.map(_ / emData.size), state._1.indices.toVector.map(i => (0 until 3).toVector.map(f => emData.indices.map(j => r(j)(i) * emData(j)(f)).sum / n(i))))
     }
-    def logLikelihood(state: (Vector[Double], Vector[Vector[Double]])): Double = data.map(x => math.log(likelihoods(state._1, state._2, x).sum)).sum
-    def run(start: (Vector[Double], Vector[Vector[Double]]), steps: Int) = Iterator.iterate(start)(emStep).drop(steps).next()
+    def emLogLikelihood(state: (Vector[Double], Vector[Vector[Double]])): Double = emData.map(x => math.log(emLikelihoods(state._1, state._2, x).sum)).sum
+    def emRun(start: (Vector[Double], Vector[Vector[Double]]), steps: Int) = Iterator.iterate(start)(emStep).drop(steps).next()
     // c. the bags stay identical, the prior stays where it started, log likelihood -2063.16
-    val symmetric = run((Vector(0.6, 0.4), Vector.fill(2, 3)(0.3)), 20)
-    symmetric._1.zip(List(0.6, 0.4)).forall { case (a, b) => math.abs(a - b) < 1e-9 } must beTrue
-    symmetric._2.flatten.zip(List(0.56, 0.545, 0.55, 0.56, 0.545, 0.55)).forall { case (a, b) => math.abs(a - b) < 1e-9 } must beTrue
-    math.abs(logLikelihood(symmetric) - -2063.16) must beLessThan(0.01)
+    val emSymmetric = emRun((Vector(0.6, 0.4), Vector.fill(2, 3)(0.3)), 20)
+    emSymmetric._1.zip(List(0.6, 0.4)).forall { case (a, b) => math.abs(a - b) < 1e-9 } must beTrue
+    emSymmetric._2.flatten.zip(List(0.56, 0.545, 0.55, 0.56, 0.545, 0.55)).forall { case (a, b) => math.abs(a - b) < 1e-9 } must beTrue
+    math.abs(emLogLikelihood(emSymmetric) - -2063.16) must beLessThan(0.01)
     // b. the first iteration from the starting point of the chapter
-    val start = (Vector(0.6, 0.4), Vector(Vector.fill(3)(0.6), Vector.fill(3)(0.4)))
-    val first = emStep(start)
-    first._1(0) must beCloseTo(0.6124, 1e-4)
-    first._2.flatten.zip(List(0.6684, 0.6483, 0.6558, 0.3887, 0.3817, 0.3827)).forall { case (a, b) => math.abs(a - b) < 1e-4 } must beTrue
-    responsibilities(start._1, start._2).map(r => math.round(r(0) * 10000)).distinct.sorted must beEqualTo(List(3077L, 5000L, 6923L, 8351L))
-    math.abs(logLikelihood(run(start, 1000)) - -1979.36) must beLessThan(0.01)
+    val emStart = (Vector(0.6, 0.4), Vector(Vector.fill(3)(0.6), Vector.fill(3)(0.4)))
+    val emFirst = emStep(emStart)
+    emFirst._1(0) must beCloseTo(0.6124, 1e-4)
+    emFirst._2.flatten.zip(List(0.6684, 0.6483, 0.6558, 0.3887, 0.3817, 0.3827)).forall { case (a, b) => math.abs(a - b) < 1e-4 } must beTrue
+    emResponsibilities(emStart._1, emStart._2).map(r => math.round(r(0) * 10000)).distinct.sorted must beEqualTo(List(3077L, 5000L, 6923L, 8351L))
+    math.abs(emLogLikelihood(emRun(emStart, 1000)) - -1979.36) must beLessThan(0.01)
 
     val random  = new Random(2011L)
     def bag(p: Double): Vector[Vector[Int]] = Vector.fill(300)(Vector.fill(3)(if (random.nextDouble() < p) 1 else 0))
