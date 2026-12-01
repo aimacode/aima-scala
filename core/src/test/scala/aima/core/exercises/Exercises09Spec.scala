@@ -157,6 +157,29 @@ class Exercises09Spec extends Specification {
     rewrite(atom("Q", plus(A, B))) must beEqualTo(List(FOLLiteral(atom("Q", plus(A, B)))))
   }
 
+  // 9-Inference-In-First-Order-Logic/ex_10
+  "ch09_ex10: one definite clause and 9 ground facts encode any 3-SAT problem" in {
+    // as in the community answer: one definite clause and 9 ground facts encode any 3-SAT problem
+    val (t, fl) = (Constant("T"), Constant("F"))
+    val facts = DefiniteClause.fact(atom("Not", t, fl)) :: DefiniteClause.fact(atom("Not", fl, t)) ::
+      (for { a <- List(t, fl); b <- List(t, fl); c <- List(t, fl) if List(a, b, c) != List(fl, fl, fl) } yield
+        DefiniteClause.fact(atom("Or", a, b, c)))
+    facts.size must beEqualTo(9)
+    // the single definite clause of the community answer for a 3-SAT problem over X1, X2, X3
+    def satClause(clauses: List[List[Int]]): DefiniteClause = {
+      def literal(l: Int): Term = Variable(if (l > 0) s"x$l" else s"n${-l}")
+      DefiniteClause(
+        (1 to 3).toList.map(i => atom("Not", Variable(s"x$i"), Variable(s"n$i"))) ++
+          clauses.map(c => atom("Or", c.map(literal): _*)),
+        atom("Satisfiable")
+      )
+    }
+    val satisfiable = List(List(1, 2, -3), List(-1, 2, 3), List(-2, -3, 1), List(-1, -2, -3))
+    FOLBCAsk(facts :+ satClause(satisfiable), atom("Satisfiable")).headOption must beSome
+    val allSigns = for { a <- List(1, -1); b <- List(1, -1); c <- List(1, -1) } yield List(a, 2 * b, 3 * c)
+    FOLBCAsk(facts :+ satClause(allSigns), atom("Satisfiable")).headOption must beNone
+  }
+
   // 9-Inference-In-First-Order-Logic/ex_26
   "ch09_ex26: two clauses resolve in two ways, to resolvents that are not variants of each other" in {
     val c1 = List(FOLLiteral(atom("P", x)), FOLLiteral(atom("Q", x)))
