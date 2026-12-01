@@ -27,6 +27,9 @@ class Exercises09Spec extends Specification {
     unifies(atom("Knows", father(y), y), atom("Knows", x, x)) must beNone
     Unify(atom("P", A, B, B), atom("P", x, y, z)).map(t => List(x, y, z).map(Subst.term(t, _))) must
       beSome(List[Term](A, B, B))
+    // as in the community answer
+    Unify(atom("Older", father(y), y), atom("Older", father(x), Constant("John")))
+      .map(t => List(x, y).map(Subst.term(t, _))) must beSome(List[Term](Constant("John"), Constant("John")))
   }
 
   // 9-Inference-In-First-Order-Logic/ex_5
@@ -37,6 +40,9 @@ class Exercises09Spec extends Specification {
     unifies(atom("Knows", father(y), y), atom("Knows", x, x)) must beNone
     Unify(atom("Older", father(y), y), atom("Older", father(x), Constant("Jerry")))
       .map(t => List(x, y).map(Subst.term(t, _))) must beSome(List[Term](Constant("Jerry"), Constant("Jerry")))
+    // as in the community answer: the most general unifiers
+    Unify(atom("P", A, A, B), atom("P", x, y, z)).map(t => List(x, y, z).map(Subst.term(t, _))) must
+      beSome(List[Term](A, A, B))
   }
 
   // 9-Inference-In-First-Order-Logic/ex_9
@@ -66,6 +72,8 @@ class Exercises09Spec extends Specification {
   "ch09_ex18: the member predicate answers A = 2, 1, 3 for P(A, [2,1,3]) and A = 2 for P(2, [1,A,3])" in {
     val a = Variable("A")
     FOLBCAsk(member, atom("P", a, list(2, 1, 3))).map(Subst.term(_, a)).toList must beEqualTo(numbers(2, 1, 3))
+    // as in the community answer: the solutions in order, and none for the empty list
+    FOLBCAsk(member, atom("P", a, list())).toList must beEmpty
     FOLBCAsk(member, atom("P", number(2), Append.list(number(1), a, number(3)))).map(Subst.term(_, a)).toList must
       beEqualTo(numbers(2))
   }
@@ -74,6 +82,8 @@ class Exercises09Spec extends Specification {
   "ch09_ex19: the member predicate answers A = 1, 2, 3 for P(A, [1,2,3]) and A = 2 for P(2, [1,A,3])" in {
     val a = Variable("A")
     FOLBCAsk(member, atom("P", a, list(1, 2, 3))).map(Subst.term(_, a)).toList must beEqualTo(numbers(1, 2, 3))
+    // as in the community answer: the solutions in order, and none for the empty list
+    FOLBCAsk(member, atom("P", a, list())).toList must beEmpty
     FOLBCAsk(member, atom("P", number(2), Append.list(number(1), a, number(3)))).map(Subst.term(_, a)).toList must
       beEqualTo(numbers(2))
   }
@@ -158,6 +168,14 @@ class Exercises09Spec extends Specification {
     ).map(FOLResolution.canonical)
     expected.forall(resolvents.contains) must beTrue
     expected.distinct.size must beEqualTo(2)
+    // as in the community answer
+    val c3 = List(FOLLiteral(atom("P", A), positive = false), FOLLiteral(atom("P", B), positive = false))
+    FOLResolution.resolvents(c1, c3, "1").map(FOLResolution.canonical).toSet must beEqualTo(
+      List(
+        List(FOLLiteral(atom("Q", A)), FOLLiteral(atom("P", B), positive = false)),
+        List(FOLLiteral(atom("Q", B)), FOLLiteral(atom("P", A), positive = false))
+      ).map(FOLResolution.canonical).toSet
+    )
   }
 
   // 9-Inference-In-First-Order-Logic/ex_29
