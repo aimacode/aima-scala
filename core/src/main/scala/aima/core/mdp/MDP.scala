@@ -23,6 +23,10 @@ trait MDP[S, A] {
 
 object MDP {
 
+  /** The discount factor &gamma; of an MDP must be in [0, 1] (section 17.1); the solvers reject any other value. */
+  def requireDiscount[S, A](mdp: MDP[S, A]): Unit =
+    require(mdp.gamma >= 0.0 && mdp.gamma <= 1.0, s"the discount factor must be in [0, 1], not ${mdp.gamma}")
+
   /** Q-VALUE(mdp, s, a, U) = &sum;<sub>s&prime;</sub> P(s&prime; | s, a) [R(s, a, s&prime;) + &gamma;
     * U[s&prime;]].
     */
