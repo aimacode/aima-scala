@@ -56,7 +56,8 @@ object Factor {
   * Figure 14.11 (3rd edition; 13.13 in the 4th edition).
   *
   * ORDER is the reverse of the topological order of the nodes of the network. MAKE-FACTOR(V, e) has the variables
-  * of V and of its parents that are not in e, and its entries are P(V | parents(V)) with e fixed.
+  * of V and of its parents that are not in e, and its entries are P(V | parents(V)) with e fixed. When X is itself
+  * in e, its factors do not contain it, and the values of X other than the observed one get probability 0.
   */
 object EliminationAsk {
 
@@ -66,7 +67,9 @@ object EliminationAsk {
       if (node.variable != x && !e.contains(node.variable)) sumOut(node.variable, extended) else extended
     }
     val product = pointwiseProduct(factors)
-    Distribution.normalize(x.domain.map(v => (v, product.value(Map(x -> v)))).toMap)
+    Distribution.normalize(x.domain.map { v =>
+      (v, if (e.get(x).exists(_ != v)) 0.0 else product.value(Map(x -> v)))
+    }.toMap)
   }
 
   def makeFactor[V](node: BayesNode[V], e: Event[V]): Factor[V] = {

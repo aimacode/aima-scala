@@ -20,10 +20,11 @@ import scala.util.Random
   *
   * Figure 14.16 (3rd edition; 13.20 in the 4th edition).
   *
-  * As in the 4th edition, Z<sub>i</sub> is chosen uniformly at random (the 3rd edition cycles through Z). The query
-  * variable must not be in e. P(Z<sub>i</sub> | mb(Z<sub>i</sub>)) is proportional to P(z<sub>i</sub> |
-  * parents(Z<sub>i</sub>)) times the product of P(y<sub>j</sub> | parents(Y<sub>j</sub>)) over the children
-  * Y<sub>j</sub> of Z<sub>i</sub> (equation 14.12 of the 3rd edition).
+  * As in the 4th edition, Z<sub>i</sub> is chosen uniformly at random (the 3rd edition cycles through Z). When the
+  * query variable is in e, it is not in Z and keeps its observed value, so that the estimate is the point mass on it.
+  * P(Z<sub>i</sub> | mb(Z<sub>i</sub>)) is proportional to P(z<sub>i</sub> | parents(Z<sub>i</sub>)) times the
+  * product of P(y<sub>j</sub> | parents(Y<sub>j</sub>)) over the children Y<sub>j</sub> of Z<sub>i</sub> (equation
+  * 14.12 of the 3rd edition).
   *
   * @author Donato Meoli
   */
@@ -38,8 +39,13 @@ object GibbsAsk {
     @tailrec def loop(k: Int, state: Event[V], counts: Map[V, Double]): Map[V, Double] =
       if (k > n) counts
       else {
-        val zi   = z(random.nextInt(z.size))
-        val next = state.updated(zi, markovBlanketSample(zi, state, bn, random))
+        // with every variable observed, Z is empty and the state never changes
+        val next =
+          if (z.isEmpty) state
+          else {
+            val zi = z(random.nextInt(z.size))
+            state.updated(zi, markovBlanketSample(zi, state, bn, random))
+          }
         loop(k + 1, next, counts.updated(next(x), counts(next(x)) + 1.0))
       }
 

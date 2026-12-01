@@ -24,14 +24,18 @@ package aima.core.probability
   *
   * Figure 14.9 (3rd edition; 13.11 in the 4th edition).
   *
-  * The variables are enumerated in the topological order of the nodes of the network.
+  * The variables are enumerated in the topological order of the nodes of the network. When X is itself in e, the
+  * extension of e with a value of X other than the observed one is contradictory and gets weight 0, so that the
+  * answer puts all the probability on the observed value.
   *
   * @author Donato Meoli
   */
 object EnumerationAsk {
 
   def apply[V](x: RandomVariable[V], e: Event[V], bn: BayesNet[V]): Distribution[V] =
-    Distribution.normalize(x.domain.map(xi => (xi, enumerateAll(bn.nodes, e.updated(x, xi)))).toMap)
+    Distribution.normalize(x.domain.map { xi =>
+      (xi, if (e.get(x).exists(_ != xi)) 0.0 else enumerateAll(bn.nodes, e.updated(x, xi)))
+    }.toMap)
 
   def enumerateAll[V](nodes: List[BayesNode[V]], e: Event[V]): Double = nodes match {
     case Nil => 1.0
