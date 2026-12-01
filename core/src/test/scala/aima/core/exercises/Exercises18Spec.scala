@@ -67,6 +67,12 @@ class Exercises18Spec extends Specification {
       (_: Example) => value
     }
     ModelSelection.crossValidation(majority, 1, data, 200) must beCloseTo(1.0, 1e-12)
+    // as in the community answer: on each training set of 199 examples the majority is right 100 times
+    examples.indices.map { i =>
+      val training = examples.patch(i, Nil, 1)
+      val value    = DecisionTreeLearning.pluralityValue(training, DataSet(training, List("x"), "y"), new Random(14L))
+      training.count(_("y") != value).toDouble / training.size
+    }.forall(err => math.abs(err - 99.0 / 199) < 1e-12) must beTrue
   }
 
   // 18-Learning-From-Examples/ex_16
@@ -86,6 +92,27 @@ class Exercises18Spec extends Specification {
     )
     val list = DecisionListLearning(data, 3, "0")
     list.exists(l => data.examples.forall(e => l.classify(e) == e("y"))) must beTrue
+    // as in the community answer: the list built with the tie-breaking rules of the exercise, the smallest consistent
+    // test first, among those the one covering the most examples, then the lower attribute indices and values
+    val rows = data.examples.map(e => (List("A1", "A2", "A3", "A4") :+ "y").map(a => e(a).toInt))
+    @scala.annotation.tailrec
+    def decisionList(rest: List[List[Int]], rules: List[(List[(Int, Int)], Int)]): List[(List[(Int, Int)], Int)] =
+      if (rest.isEmpty) rules.reverse
+      else {
+        val (test, matched) = (1 to 4).iterator.map { size =>
+          (for {
+            attrs  <- (0 until 4).toList.combinations(size).toList
+            values <- List.fill(size)(List(0, 1)).foldRight(List(List.empty[Int]))((vs, acc) => for { v <- vs; r <- acc } yield v :: r)
+            test    = attrs.zip(values)
+            matched = rest.filter(e => test.forall { case (a, v) => e(a) == v })
+            if matched.nonEmpty && matched.map(_.last).distinct.size == 1
+          } yield (matched.size, attrs, values, test, matched)).sortBy(c => (-c._1, c._2.mkString(","), c._3.mkString(","))).headOption
+        }.collectFirst { case Some(c) => (c._4, c._5) }.get
+        decisionList(rest.filterNot(matched.contains), (test, matched.head.last) :: rules)
+      }
+    decisionList(rows, Nil) must beEqualTo(List(
+      (List((0, 1)), 1), (List((2, 1), (3, 0)), 0), (List((1, 0)), 1), (List((3, 0)), 1), (List((0, 0)), 0)
+    ))
   }
 
   // 18-Learning-From-Examples/ex_22
@@ -250,6 +277,17 @@ class Exercises18Spec extends Specification {
     data.examples.forall(e => tree.classify(e) == e("y")) must beTrue
     minimalForks(data.examples, data.attributes) must beEqualTo(2)
     forks(tree) must beGreaterThan(2)
+    // as in the community answer: y = A1 xor A2, with A3 agreeing with y on 6 of the 8 examples
+    import Exercises18Parity.gainOf
+    val rows = List(List(0, 1, 1, 1), List(0, 1, 1, 1), List(1, 0, 1, 1), List(1, 0, 0, 1), List(0, 0, 0, 0), List(0, 0, 0, 0),
+      List(1, 1, 0, 0), List(1, 1, 1, 0))
+    (0 until 3).toList.map(a => math.round(gainOf(rows.map(_.toVector), a) * 10000)) must beEqualTo(List(0L, 0L, 1887L))
+    val xorData = binaryDataSet(List("A1", "A2", "A3"), rows)
+    val xorTree = DecisionTreeLearning(xorData, new Random(9L))
+    xorTree must beLike { case DecisionFork("A3", branches, _) => branches.values.toList.collect { case DecisionFork(a, _, _) => a } must beEqualTo(List("A1", "A1")) }
+    xorData.examples.forall(e => xorTree.classify(e) == e("y")) must beTrue
+    (leaves(xorTree), depth(xorTree)) must beEqualTo((6, 3))
+    minimalForks(xorData.examples, xorData.attributes) must beEqualTo(3) // A1, then A2: 4 leaves
   }
 
   // 18-Learning-From-Examples/ex_10
@@ -261,6 +299,17 @@ class Exercises18Spec extends Specification {
     depth(tree) must beEqualTo(3)
     leaves(tree) must beEqualTo(8)
     minimalForks(data.examples, data.attributes) must beEqualTo(7)
+    // as in the community answer: 7 tests in the tree, 5 once the equal subtrees are merged into a graph
+    def allForks(t: DecisionTree): List[DecisionTree] = t match {
+      case f @ DecisionFork(_, branches, _) => f :: branches.values.toList.flatMap(allForks)
+      case _                                => Nil
+    }
+    // the subtrees compared by their tests and leaves, without the defaults of the forks
+    def shape(t: DecisionTree): Any = t match {
+      case DecisionFork(a, b, _) => (a, b.map { case (v, sub) => v -> shape(sub) })
+      case other                 => other
+    }
+    (allForks(tree).size, allForks(tree).map(shape).distinct.size) must beEqualTo((7, 5))
   }
 
   // 18-Learning-From-Examples/ex_21
@@ -354,6 +403,9 @@ class Exercises18Spec extends Specification {
     val bottomUp = chi2Tree(examples, List(0, 1), topDown = false)
     treeDepth(bottomUp) must beEqualTo(2)
     examples.forall(e => classify(bottomUp, e) == e.last) must beTrue
+    // as in the community answer: Delta = 0 at the root, Delta = 20 at each node below it
+    (chi2Deviation(examples, 0), chi2Deviation(examples, 1)) must beEqualTo((0.0, 0.0))
+    List(0, 1).map(a => chi2Deviation(examples.filter(_(0) == a), 1)) must beEqualTo(List(20.0, 20.0))
   }
 
   // 18-Learning-From-Examples/ex_12
@@ -368,6 +420,33 @@ class Exercises18Spec extends Specification {
       val damaged = random.shuffle(data.attributes).take(3).foldLeft(e)(_ - _)
       math.abs(classifyWithMissing(tree, damaged, examples, data.target).values.sum - 1) < 1e-9
     } must beTrue
+    // as in the community answer: X1 with Patrons missing is Yes with weight 4/12 (the Some branch)
+    val weights = classifyWithMissing(tree, examples.head - "Patrons", examples, data.target)
+    weights("Yes") must beCloseTo(1.0 / 3, 1e-12)
+    weights("No") must beCloseTo(2.0 / 3, 1e-12)
+    // as in the community answer: the gain of Patrons with the value of X1 missing
+    import Exercises18Parity.entropy
+    def remainder(parts: Iterable[Map[String, Double]]): Double =
+      parts.map(p => p.values.sum / examples.size * weightedEntropy(p)).sum
+    val classes = examples.map(_(data.target)).distinct
+    val before  = entropy(classes.map(c => examples.count(_(data.target) == c)))
+    val patrons = examples.map(_("Patrons")).distinct
+    val plain   = patrons.map(v => classes.map(c => c -> examples.count(e => e("Patrons") == v && e(data.target) == c).toDouble).toMap)
+    math.abs(before - remainder(plain) - 0.5409) must beLessThan(1e-4)
+    val known   = examples.tail
+    val weighted = patrons.map { v =>
+      classes.map { c =>
+        c -> (examples.head(data.target) match {
+          case `c` => known.count(_("Patrons") == v).toDouble / known.size
+          case _   => 0.0
+        }) + known.count(e => e("Patrons") == v && e(data.target) == c)
+      }.toMap
+    }
+    def weightedEntropy(p: Map[String, Double]): Double = {
+      val total = p.values.sum
+      p.values.filter(_ > 0).map { x => val q = x / total; -q * math.log(q) / math.log(2.0) }.sum
+    }
+    math.abs(before - remainder(weighted) - 0.3989) must beLessThan(1e-4)
   }
 
   // 18-Learning-From-Examples/ex_13
@@ -381,6 +460,16 @@ class Exercises18Spec extends Specification {
     val attributes = (0 to data.attributes.size).toList
     id3(examples, attributes, gainOf) must beLike { case Fork(0, _) => ok }
     id3(examples, attributes, gainRatio) must beLike { case Fork(a, _) => a must not(beEqualTo(0)) }
+    // as in the community answer: the ID has gain 1 but ratio 1/log2(12); Patrons wins on the ratio, and the ID comes
+    // back below it, in the Full branch
+    val patrons = 1 + data.attributes.indexOf("Patrons")
+    gainRatio(examples, 0) must beCloseTo(1 / (math.log(12) / math.log(2)), 1e-12)
+    gainRatio(examples, patrons) must beCloseTo(0.3707, 1e-4)
+    id3(examples, attributes, gainRatio) must beLike {
+      case Fork(a, branches) =>
+        a must beEqualTo(patrons)
+        branches(values("Patrons").indexOf("Full")) must beLike { case Fork(b, _) => b must beEqualTo(0) }
+    }
   }
 
   // 18-Learning-From-Examples/ex_5
@@ -595,6 +684,18 @@ object Exercises18Parity {
   /** Decision tree learning with chi-squared pruning: refusing a split whose deviation is not significant (top
     * down), or growing the whole tree and then cutting the insignificant splits whose children are all leaves.
     */
+  /** The total deviation Delta of a split from the class proportions of its parent. */
+  def chi2Deviation(exs: List[Vector[Int]], a: Int): Double = {
+    val classes = exs.map(_.last).distinct
+    val total   = classes.map(c => c -> exs.count(_.last == c)).toMap
+    exs.groupBy(_(a)).values.map { part =>
+      classes.map { c =>
+        val expected = total(c) * part.size.toDouble / exs.size
+        if (expected > 0) math.pow(part.count(_.last == c) - expected, 2) / expected else 0.0
+      }.sum
+    }.sum
+  }
+
   def chi2Tree(examples: List[Vector[Int]], attributes: List[Int], topDown: Boolean, critical: Double = 3.841): Tree = {
     val classes = examples.map(_.last).distinct
     def deviation(exs: List[Vector[Int]], a: Int): Double = {
