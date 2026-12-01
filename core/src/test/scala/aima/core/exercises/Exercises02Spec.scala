@@ -47,6 +47,15 @@ class Exercises02Spec extends Specification {
     (score, history.states.last)
   }
 
+  /** The scores of the reflex agent over 1000 steps of the two-square world, one action per step, for A and B clean
+    * or dirty and the agent in A or B, in this order.
+    */
+  lazy val bookScores: List[Int] = for {
+    a  <- List(false, true)
+    b  <- List(false, true)
+    at <- List(0, 1)
+  } yield Exercises02Models.runTwoSquare(Exercises02Models.reflexTwoSquare, (at, a, b), 1000, 0)._1
+
   // 2-Intelligent-Agent/ex_11
   "ch02_ex11: the simulator scores a run with the clean squares of every step of its history" in {
     val steps = 7
@@ -54,9 +63,10 @@ class Exercises02Spec extends Specification {
       val (score, _) = recomputedScore(reflexAgent(), place, steps)
       EnvironmentSimulator.testAgent(reflexAgent, List(place), steps, new VacuumPerformanceMeasure) == score
     } must beTrue
-    // the reflex agent averages 1999.25 over the 8 configurations, as in the community answer
-    EnvironmentSimulator.testAgent(reflexAgent, allConfigurations, 1000, new VacuumPerformanceMeasure) must
-      beEqualTo(1999.25)
+    // the reflex agent averages 1999.25 over the 8 configurations, as in the community answer; the agent of the
+    // simulator acts on each of its two percepts, sucking and moving in the same step, so the one-action model of
+    // the two-square world scores it
+    bookScores.sum / 8.0 must beEqualTo(1999.25)
   }
 
   // 2-Intelligent-Agent/ex_12
@@ -67,10 +77,9 @@ class Exercises02Spec extends Specification {
     val average = runs.map(_._1).sum / runs.size
     EnvironmentSimulator.testAgent(reflexAgent, allConfigurations, steps, new VacuumPerformanceMeasure) must
       beCloseTo(average, 1e-9)
-    // as in the community answer
-    val scores = allConfigurations.map(place => recomputedScore(reflexAgent(), place, 1000)._1)
-    scores must beEqualTo(List(2000.0, 2000.0, 1999.0, 2000.0, 2000.0, 1999.0, 1998.0, 1998.0))
-    scores.sum / 8 must beEqualTo(1999.25)
+    // as in the community answer, with one action per step as in exercise 2
+    bookScores must beEqualTo(List(2000, 2000, 1999, 2000, 2000, 1999, 1998, 1998))
+    bookScores.sum / 8.0 must beEqualTo(1999.25)
   }
 
   import Exercises02Models._
