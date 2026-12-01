@@ -77,6 +77,26 @@ class Exercises23Spec extends Specification {
     val parses   = List(a, b, c).map(g => ChartParse.parses(g, sentence))
     parses.map(_.nonEmpty) must beEqualTo(List(false, true, true))
     parses.flatten.forall(_.tree.words == sentence) must beTrue
+    // as in the community answer: one parse tree in B and in C, and the six example sentences of each grammar (three
+    // English, three not) with the extended lexicon
+    parses.map(_.map(_.tree).distinct.size) must beEqualTo(List(0, 1, 1))
+    val extended = Grammar.lexiconOf(
+      "Pronoun" -> "someone | she", "Verb" -> "walked | slept | ran", "Adv" -> "slowly | soundly | very | quickly | quietly",
+      "Prep" -> "to | in | after", "Article" -> "the | a", "Noun" -> "supermarket | dog | dogs | park | station | cat | dinner | garden"
+    )
+    val examples = Map(
+      a -> List("the dog slept in the park", "she ran very quickly to the station", "the cat slept very soundly after dinner",
+        "dog slept in park after the dinner", "she slept soundly very in the park", "a dogs slept in the garden"),
+      b -> List("the dog ran quickly after the cat", "she slept soundly in the garden", "a cat walked in the park after dinner",
+        "the the dog slept in the park", "dog ran quickly to the station", "she slept quickly soundly slowly in the park"),
+      c -> List("a cat slept quietly in the garden", "someone walked to the station after dinner", "she ran to the park very quickly",
+        "a the dog slept in the park", "she ran to the station quickly quickly", "a dogs ran quickly to the station")
+    )
+    examples.forall {
+      case (g, sentences) =>
+        sentences.forall(st => Grammar.tokenize(st).size >= 6 && ChartParse.parses(g.copy(lexicon = extended), Grammar.tokenize(st)).nonEmpty)
+    } must beTrue
+    ChartParse.parses(b.copy(lexicon = extended), Grammar.tokenize("she slept")) must beEmpty
   }
 
   // 23-Natural-Language-For-Communication/ex_11
@@ -101,6 +121,20 @@ class Exercises23Spec extends Specification {
     parses.forall(_.tree.words == sentence) must beTrue
     parses.map(_.tree).distinct.size.toLong must beEqualTo(derivations(grammar, sentence.toVector, "S", 0, sentence.size))
     parses.size must beGreaterThan(1)
+    // as in the community answer: two trees, and 22 entries of CYK on the Chomsky normal form of the grammar
+    parses.map(_.tree).distinct.size must beEqualTo(2)
+    val table   = CYKParse(sentence, ChomskyNormalForm.recognizer(ChomskyNormalForm(grammar)))
+    val entries = table.toList.collect { case ((x, start, length), (_, p)) if p > 0 => ((start - 1, length), x) }.groupMap(_._1)(_._2)
+      .map { case (k, v) => k -> v.toSet }
+    def at(start: Int, length: Int): Set[String] = entries.getOrElse((start, length), Set.empty)
+    entries.values.map(_.size).sum must beEqualTo(22)
+    (at(0, 1), at(2, 1)) must beEqualTo((Set("NP"), Set("Prep")))
+    List(at(1, 1), at(3, 1), at(5, 1)).distinct must beEqualTo(List(Set("NP", "VP")))
+    List(at(0, 2), at(0, 4), at(0, 6)).distinct must beEqualTo(List(Set("S")))
+    List(at(2, 2), at(2, 4)).distinct must beEqualTo(List(Set("PP")))
+    List(at(1, 3), at(3, 3), at(1, 5)).distinct must beEqualTo(List(Set("NP", "VP")))
+    at(4, 2).size must beEqualTo(2)
+    List((0, 3), (0, 5), (1, 2), (1, 4), (2, 3), (3, 2)).forall { case (st, l) => at(st, l).isEmpty } must beTrue
   }
 
   // 23-Natural-Language-For-Communication/ex_13
@@ -123,6 +157,12 @@ class Exercises23Spec extends Specification {
     parse.map(_._2) must beSome(beCloseTo(math.max(modalVerb, verbNoun), 1e-15))
     parse.map(_._1.words) must beSome(List("I", "can", "fish"))
     modalVerb must beGreaterThan(verbNoun)
+    // as in the community answer: the two priors, their sum, and the posteriors
+    modalVerb must beCloseTo(0.00096, 1e-15)
+    verbNoun must beCloseTo(0.0002304, 1e-15)
+    modalVerb + verbNoun must beCloseTo(0.0011904, 1e-15)
+    (math.round(modalVerb / (modalVerb + verbNoun) * 1000), math.round(verbNoun / (modalVerb + verbNoun) * 1000)) must
+      beEqualTo((806L, 194L))
   }
 
   import Exercises23Partial._
@@ -140,6 +180,9 @@ class Exercises23Spec extends Specification {
     parses.forall(_.words == List("is", "well", "well")) must beTrue
     parses.size must beEqualTo(2)
     parses.map(treeProbability(_, p)).sum must beCloseTo(0.2 * 0.2 * 0.1 * 0.5 * 0.5 * 0.5 + 0.2 * 0.2 * 0.8 * 0.5 * 0.5, 1e-12)
+    // as in the community answer
+    vp("shoots the duck well well well").map(treeProbability(_, p)).sum must beCloseTo(1.5e-4, 1e-15)
+    parses.map(treeProbability(_, p)).sum must beCloseTo(0.0085, 1e-15)
   }
 
   // 23-Natural-Language-For-Communication/ex_4
@@ -154,6 +197,11 @@ class Exercises23Spec extends Specification {
     parses.forall(_.words == List("the", "green", "green")) must beTrue
     parses.size must beEqualTo(2)
     parses.map(treeProbability(_, p)).sum must beCloseTo(0.6 * 0.8 * (0.5 * 0.5 * 0.5) * 0.4 + 0.4 * 0.8 * 1 * 0.4 * 0.4, 1e-12)
+    // as in the community answer
+    np("a small green village").map(treeProbability(_, p)).sum must beCloseTo(0.00225, 1e-15)
+    np("a green green green").map(treeProbability(_, p)).sum must beCloseTo(0.0015, 1e-15)
+    parses.map(treeProbability(_, p)).sorted.zip(List(0.024, 0.0512)).forall { case (x, y) => math.abs(x - y) < 1e-15 } must beTrue
+    parses.map(treeProbability(_, p)).sum must beCloseTo(0.0752, 1e-15)
   }
 
   // 23-Natural-Language-For-Communication/ex_6
@@ -168,6 +216,31 @@ class Exercises23Spec extends Specification {
       val isPal  = s.size % 2 == 0 && s == s.reverse
       ChartParse.parses(anbn, s).nonEmpty == isAnbn && ChartParse.parses(pal, s).nonEmpty == isPal
     } must beTrue
+    // as in the community answer: the noncontracting grammar for ww, with shadows A, B, end markers AE, BE and hatted
+    // letters ah, bh, generates exactly the 30 strings ww up to length 8
+    val rules: List[(List[String], List[String])] = List(
+      List("S") -> List("a", "A", "S"), List("S") -> List("b", "B", "S"), List("S") -> List("a", "AE"), List("S") -> List("b", "BE"),
+      List("AE") -> List("ah"), List("BE") -> List("bh"), List("ah") -> List("a"), List("bh") -> List("b")
+    ) ++ (for { x <- List("A", "B"); y <- List("a", "b"); r <- List(List(x, y) -> List(y, x), List(x, y + "h") -> List(x.toLowerCase + "h", y)) } yield r)
+    rules.forall { case (lhs, rhs) => rhs.size >= lhs.size } must beTrue
+    @scala.annotation.tailrec
+    def derive(frontier: List[List[String]], seen: Set[List[String]], generated: Set[String]): Set[String] = frontier match {
+      case Nil => generated
+      case form :: rest if form.forall(x => x == "a" || x == "b") => derive(rest, seen, generated + form.mkString)
+      case form :: rest =>
+        val next = (for {
+          (lhs, rhs) <- rules
+          i          <- 0 to form.size - lhs.size
+          if form.slice(i, i + lhs.size) == lhs
+          produced   = form.take(i) ++ rhs ++ form.drop(i + lhs.size)
+          if produced.size <= 8 && !seen.contains(produced)
+        } yield produced).distinct
+        derive(next ++ rest, seen ++ next, generated)
+    }
+    val ww = derive(List(List("S")), Set(List("S")), Set.empty)
+    val halves = (1 to 4).toList.flatMap(n => List.fill(n)(List("a", "b")).foldLeft(List(""))((acc, l) => for { st <- acc; ch <- l } yield st + ch))
+    ww must beEqualTo(halves.map(w => w + w).toSet)
+    ww.size must beEqualTo(30)
   }
 
   // 23-Natural-Language-For-Communication/ex_12
@@ -181,6 +254,18 @@ class Exercises23Spec extends Specification {
     ChartParse.parses(g, Grammar.tokenize("I smell the wumpus")).size must beEqualTo(1)
     ChartParse.parses(g, Grammar.tokenize("I smells the wumpus")).size must beEqualTo(0)
     ChartParse.parses(g, Grammar.tokenize("the wumpus smells I")).size must beEqualTo(1)
+    // as in the community answer, with the pronouns of its grammar
+    val pronouns = Grammar(
+      "agreement",
+      Grammar.rulesOf("S" -> "NPplain VPplain | NP3 VP3", "NPplain" -> "PronounPlain", "NP3" -> "PronounThird | Article Noun",
+        "VPplain" -> "VerbPlain NP | VerbPlain", "VP3" -> "VerbThird NP | VerbThird", "NP" -> "PronounObject | Article Noun"),
+      Grammar.lexiconOf("PronounPlain" -> "I | you | we | they", "PronounThird" -> "he | she | it",
+        "PronounObject" -> "me | you | him | her | it | us | them", "Article" -> "the | a", "Noun" -> "wumpus | pit",
+        "VerbPlain" -> "smell | shoot", "VerbThird" -> "smells | shoots")
+    )
+    List("I smell the wumpus", "it smells the pit", "they shoot it", "he smells me", "I smells the wumpus", "it smell the pit",
+      "they shoots it", "he smell me").map(st => ChartParse.parses(pronouns, Grammar.tokenize(st)).nonEmpty) must
+      beEqualTo(List(true, true, true, true, false, false, false, false))
   }
 
   // 23-Natural-Language-For-Communication/ex_15
@@ -193,6 +278,17 @@ class Exercises23Spec extends Specification {
     List("agents", "an agent", "agent", "an agents", "the agent", "the agents")
       .map(s => ChartParse.parses(g, Grammar.tokenize(s), "NP").nonEmpty) must
       beEqualTo(List(true, true, false, false, true, true))
+    // as in the community answer, with an only before a noun that starts with a vowel
+    val e1 = Grammar(
+      "E1 agreement",
+      Grammar.rulesOf("NP" -> "NounPlural | ArticleAny NounPlural | ArticleSg NounSg | AnSg NounSgVowel | ArticleAny NounSgVowel",
+        "S" -> "NP Verb"),
+      Grammar.lexiconOf("NounSg" -> "wumpus | pit", "NounSgVowel" -> "agent", "NounPlural" -> "agents | wumpuses | pits",
+        "ArticleAny" -> "the", "ArticleSg" -> "a | the", "AnSg" -> "an", "Verb" -> "stinks")
+    )
+    List("agents", "an agent", "agent", "an agents", "a pit", "the agents", "the agent", "a agent", "an pit", "a agents")
+      .map(st => ChartParse.parses(e1, Grammar.tokenize(st), "NP").nonEmpty) must
+      beEqualTo(List(true, true, false, false, true, true, true, false, false, false))
   }
 
   // 23-Natural-Language-For-Communication/ex_14
@@ -210,6 +306,8 @@ class Exercises23Spec extends Specification {
       accepts(as ++ bs ++ cs) && !accepts(("a" :: as) ++ bs.tail ++ cs) && !accepts(as ++ cs ++ bs) &&
       !accepts(as.tail ++ bs ++ ("c" :: cs))
     } must beTrue
+    // as in the community answer
+    (accepts(List("a", "a", "b", "b", "c", "c")), accepts(List("a", "a", "b", "b", "b", "c"))) must beEqualTo((true, false))
   }
 
   // 23-Natural-Language-For-Communication/ex_2
@@ -274,6 +372,10 @@ class Exercises23Spec extends Specification {
     }
     results.forall { case (original, converted, cyk) => original == converted && original == cyk } must beTrue
     results.count(_._1) must beGreaterThan(100)
+    // as in the community answer: 15 binary rules, 17 words for NP and 12 for VP, and no Pronoun, Name or Verb left
+    cnf.rules.values.map(_.size).sum must beEqualTo(15)
+    (cnf.lexicon("NP").size, cnf.lexicon("VP").size) must beEqualTo((17, 12))
+    Set("Pronoun", "Name", "Verb").intersect(cnf.lexicon.keySet) must beEmpty
     // and longer sentences of E0, generated with a bound on the depth
     val random = new Random(10L)
     def generate(symbol: String, depth: Int): Option[List[String]] =
