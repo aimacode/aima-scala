@@ -35,7 +35,8 @@ final case class MCTSNode[STATE, ACTION](
   * (UCB1, with exploration constant c), each player maximizing its own average utility; EXPAND adds all the
   * successors of the leaf and returns the first one; SIMULATE plays random moves until the game ends. As in
   * [[MinimaxDecision]], the utility is that of the player to move in the state given to the search, and the other
-  * player has the opposite utility.
+  * player has the opposite utility. Without iterations no move has a playout, and the first move of ACTIONS(state)
+  * is returned, as on any other tie; noAction when the state is terminal or has no moves.
   */
 object MonteCarloTreeSearch {
 
@@ -99,8 +100,9 @@ object MonteCarloTreeSearch {
       if (i >= iterations) tree else loop(iterate(tree)._1, i + 1)
 
     loop(MCTSNode[STATE, ACTION](state, 0, 0.0, Nil), 0).children match {
-      case Nil      => noAction
-      case children => children.maxBy(_._2.playouts)._1
+      case Nil if g.isTerminalState(state) => noAction
+      case Nil                             => g.getActions(state).headOption.getOrElse(noAction)
+      case children                        => children.maxBy(_._2.playouts)._1
     }
   }
 }
