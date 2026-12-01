@@ -16,6 +16,7 @@ import aima.core.search.csp.{
 import aima.core.search.problems.{Crossword, Cryptarithmetic, MapColoring, Sudoku, Zebra}
 import org.specs2.mutable.Specification
 
+import scala.math.Ordering.Double.TotalOrdering
 import scala.util.Random
 
 /**

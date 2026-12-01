@@ -97,6 +97,77 @@ class Exercises09Spec extends Specification {
   "ch09_ex28: the head of a sheep is the head of an animal, by resolution" in {
     refutable(CNFConverter(headOf("Sheep"))) must beTrue
   }
+
+  // 9-Inference-In-First-Order-Logic/ex_7
+  "ch09_ex7: forward chaining on the horse domain derives that Bluebeard is a mammal and Charlie a horse" in {
+    val (bluebeard, charlie) = (Constant("Bluebeard"), Constant("Charlie"))
+    def parentOf(t: Term): Term = Function("ParentOf", List(t))
+    val kb = List(
+      DefiniteClause(List(atom("Horse", x)), atom("Mammal", x)),
+      DefiniteClause(List(atom("Cow", x)), atom("Mammal", x)),
+      DefiniteClause(List(atom("Pig", x)), atom("Mammal", x)),
+      DefiniteClause(List(atom("Offspring", x, y), atom("Horse", y)), atom("Horse", x)),
+      DefiniteClause.fact(atom("Horse", bluebeard)),
+      DefiniteClause.fact(atom("Parent", bluebeard, charlie)),
+      DefiniteClause(List(atom("Offspring", x, y)), atom("Parent", y, x)),
+      DefiniteClause(List(atom("Parent", x, y)), atom("Offspring", y, x)),
+      // every mammal has a parent, by a Skolem function
+      DefiniteClause(List(atom("Mammal", x)), atom("Parent", parentOf(x), x))
+    )
+    FOLFCAsk(kb, atom("Mammal", bluebeard)) must beSome
+    FOLFCAsk(kb, atom("Horse", charlie)) must beSome
+    FOLFCAsk(kb, atom("Mammal", charlie)) must beSome
+    FOLFCAsk(kb, atom("Cow", charlie)) must beNone
+  }
+
+  // 9-Inference-In-First-Order-Logic/ex_8
+  "ch09_ex8: the occurs check and the Skolem functions block the unsound inference of P(q, q)" in {
+    val q = Variable("q")
+    Unify(atom("P", x, f(x)), atom("P", q, q)) must beNone
+    val premise = ForAll(x, Exists(y, AtomicSentence(atom("P", x, y))))
+    CNFConverter(premise).flatten.flatMap(_.atom.args).exists {
+      case Function(_, List(_: Variable)) => true
+      case _                              => false
+    } must beTrue
+    val negated = !Exists(q, AtomicSentence(atom("P", q, q)))
+    refutable(CNFConverter(List(premise, negated))) must beFalse
+    // with a Skolem constant in place of the function, P(q, q) would follow
+    refutable(CNFConverter(List(ForAll(x, AtomicSentence(atom("P", x, Constant("Sk0")))), negated))) must beTrue
+  }
+
+  // 9-Inference-In-First-Order-Logic/ex_21
+  "ch09_ex21: demodulation rewrites x + 0 to x wherever it occurs" in {
+    def plus(s: Term, t: Term): Term  = Function("Plus", List(s, t))
+    def times(s: Term, t: Term): Term = Function("Times", List(s, t))
+    val zero = Constant("0")
+    val rule = atom("Equal", plus(x, zero), x)
+    def rewrite(p: Predicate): FOLResolution.FOLClause = FOLResolution.demodulate(rule, List(FOLLiteral(p)))
+    rewrite(atom("Q", plus(A, zero))) must beEqualTo(List(FOLLiteral(atom("Q", A))))
+    rewrite(atom("Q", times(plus(B, zero), A))) must beEqualTo(List(FOLLiteral(atom("Q", times(B, A)))))
+    rewrite(atom("Q", plus(A, B))) must beEqualTo(List(FOLLiteral(atom("Q", plus(A, B)))))
+  }
+
+  // 9-Inference-In-First-Order-Logic/ex_26
+  "ch09_ex26: two clauses resolve in two ways, to resolvents that are not variants of each other" in {
+    val c1 = List(FOLLiteral(atom("P", x)), FOLLiteral(atom("Q", x)))
+    val c2 = List(FOLLiteral(atom("P", A), positive = false), FOLLiteral(atom("Q", B), positive = false))
+    val resolvents = FOLResolution.resolvents(c1, c2, "1").map(FOLResolution.canonical)
+    val expected = List(
+      List(FOLLiteral(atom("Q", A)), FOLLiteral(atom("Q", B), positive = false)),
+      List(FOLLiteral(atom("P", B)), FOLLiteral(atom("P", A), positive = false))
+    ).map(FOLResolution.canonical)
+    expected.forall(resolvents.contains) must beTrue
+    expected.distinct.size must beEqualTo(2)
+  }
+
+  // 9-Inference-In-First-Order-Logic/ex_29
+  "ch09_ex29: resolution proves (A) from (B), but not (B) from (A), because of the Skolem functions" in {
+    def geq(s: Term, t: Term): FOLSentence = AtomicSentence(atom("Geq", s, t))
+    val sentenceA = ForAll(x, Exists(y, geq(x, y)))
+    val sentenceB = Exists(y, ForAll(x, geq(x, y)))
+    refutable(CNFConverter(List(sentenceB, !sentenceA))) must beTrue
+    refutable(CNFConverter(List(sentenceA, !sentenceB))) must beFalse
+  }
 }
 
 object Exercises09Spec {

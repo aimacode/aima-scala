@@ -1,7 +1,10 @@
 package aima.core.exercises
 
 import aima.core.logic.propositional._
+import aima.core.search.csp.{BacktrackingSearch, CSP}
 import org.specs2.mutable.Specification
+
+import scala.util.Random
 
 /**
  * Tests of the exercises of chapter 7 (Logical Agents) of aima-exercises.
@@ -240,6 +243,115 @@ class Exercises07Spec extends Specification {
     TTEntails(axioms & !s0 & a0, !s1) must beTrue
     PLResolution(axioms & !s0 & b0, !s1) must beFalse
   }
+
+  import Exercises07Partial._
+
+  // 7-Logical-Agents/ex_6
+  "ch07_ex6: entailment agrees with the validity of the implication and the unsatisfiability of the negation" in {
+    val random = new Random(76L)
+    List.fill(60)((randomSentence(random, 2), randomSentence(random, 2))).forall {
+      case (x, y) =>
+        val entailed = TTEntails(x, y)
+        valid(x ==> y) == entailed &&
+        !DPLLSatisfiable(x & !y) == entailed &&
+        TTEntails(truth, x) == valid(x) &&
+        TTEntails(falsity, x) &&
+        valid(x <=> y) == (entailed && TTEntails(y, x))
+    } must beTrue
+  }
+
+  // 7-Logical-Agents/ex_7
+  "ch07_ex7: entailment by one conjunct carries to the conjunction, and the other two claims have counterexamples" in {
+    val random = new Random(77L)
+    List.fill(80)((randomSentence(random, 2), randomSentence(random, 2), randomSentence(random, 2))).forall {
+      case (x, y, g) => !(TTEntails(x, g) || TTEntails(y, g)) || TTEntails(x & y, g)
+    } must beTrue
+    TTEntails(a & b, a & b) && !TTEntails(a, a & b) && !TTEntails(b, a & b) must beTrue
+    TTEntails(a | b, a | b) && !TTEntails(a | b, a) && !TTEntails(a | b, b) must beTrue
+  }
+
+  // 7-Logical-Agents/ex_8
+  "ch07_ex8: the first two claims hold on random sentences, and the third has a counterexample" in {
+    val random = new Random(78L)
+    List.fill(80)((randomSentence(random, 2), randomSentence(random, 2), randomSentence(random, 2))).forall {
+      case (x, y, g) =>
+        (!(TTEntails(x, g) || TTEntails(y, g)) || TTEntails(x & y, g)) &&
+        (!TTEntails(x, y & g) || (TTEntails(x, y) && TTEntails(x, g)))
+    } must beTrue
+    TTEntails(a | b, a | b) && !TTEntails(a | b, a) && !TTEntails(a | b, b) must beTrue
+  }
+
+  // 7-Logical-Agents/ex_16
+  "ch07_ex16: a clause is equivalent to its implicative form" in {
+    val List(p1, p2, p3, q, q1, q2) = List("P1", "P2", "P3", "Q", "Q1", "Q2").map(Symbol(_))
+    valid((!p1 | !p2 | !p3 | q) <=> ((p1 & p2 & p3) ==> q)) must beTrue
+    valid((!p1 | !p2 | q1 | q2) <=> ((p1 & p2) ==> (q1 | q2))) must beTrue
+    valid((q1 | q2) <=> (truth ==> (q1 | q2))) must beTrue
+    valid((!p1 | !p2) <=> ((p1 & p2) ==> falsity)) must beTrue
+  }
+
+  // 7-Logical-Agents/ex_17
+  "ch07_ex17: of the candidate sentences only R ==> (E <=> C) says what the reference says" in {
+    val List(r, e, c) = List("R", "E", "C").map(Symbol(_))
+    val reference  = r ==> (e <=> c)
+    val candidates = List((r & e) <=> c, r ==> (e <=> c), r ==> ((c ==> e) | !e))
+    candidates.map(s => valid(s <=> reference)) must beEqualTo(List(false, true, false))
+    valid(candidates(2)) must beTrue
+  }
+
+  // 7-Logical-Agents/ex_18
+  "ch07_ex18: the implication chain of 5 variables has 6 solutions, all found by backtracking" in {
+    implicationChain(5) must beTrue
+  }
+
+  // 7-Logical-Agents/ex_19
+  "ch07_ex19: the implication chain of 4 variables has 5 solutions, all found by backtracking" in {
+    implicationChain(4) must beTrue
+  }
+
+  // 7-Logical-Agents/ex_24
+  "ch07_ex24: the DNF of a sentence is equivalent to it, and its satisfiability is that of DPLL" in {
+    val random = new Random(724L)
+    List.fill(40)(randomSentence(random, 3)).forall { s =>
+      val terms = dnf(s, positive = true)
+      valid(fromTerms(terms) <=> s) && dnfModel(terms).isDefined == DPLLSatisfiable(s)
+    } must beTrue
+    val cyclic = (a ==> b) & (b ==> c) & (c ==> !a)
+    val model  = dnfModel(dnf(cyclic, positive = true))
+    model.flatMap(_.get(a)) must beSome(false)
+    DPLLSatisfiable(cyclic) must beTrue
+  }
+
+  // 7-Logical-Agents/ex_27
+  "ch07_ex27: random 4-CNF sentences are satisfiable at least as often as 3-CNF ones with the same n and m" in {
+    val random  = new Random(727L)
+    val symbols = (0 until 6).toList.map(i => Symbol(s"X$i"))
+    def randomCnf(k: Int): Set[Clause] =
+      List.fill(30)(random.shuffle(symbols).take(k).map(s => Literal(s, random.nextBoolean())).toSet).toSet
+    def fraction(k: Int): Double = List.fill(30)(DPLLSatisfiable.solve(randomCnf(k)).isDefined).count(b => b) / 30.0
+    val (f3, f4) = (fraction(3), fraction(4))
+    f4 must beGreaterThanOrEqualTo(f3)
+    f4 must beGreaterThan(0.5)
+  }
+
+  // 7-Logical-Agents/ex_28
+  "ch07_ex28: the k-of-n encoding has C(n, k) models, and DPLL proves the squares of a small board safe" in {
+    List((1, 3), (2, 4), (2, 5), (3, 5)).forall {
+      case (k, n) =>
+        val xs = (0 until n).toList.map(i => Symbol(s"X$i"))
+        val binomial = (1 to k).foldLeft(1L)((acc, i) => acc * (n - k + i) / i)
+        val clauses = exactly(k, xs)
+        clauses.nonEmpty && models(xs).count(m => clauses.forall(_.exists(l => m(l.symbol) == l.positive))) == binomial
+    } must beTrue
+    // a 2 x 3 board where [1,1] and [1,2] were probed safe and each shows 1
+    val List(x11, x12, x13, x21, x22, x23) = List("X11", "X12", "X13", "X21", "X22", "X23").map(Symbol(_))
+    val kb: Set[Clause] = Set(Set(Literal(x11, positive = false)), Set(Literal(x12, positive = false))) ++
+      exactly(1, List(x21, x22)) ++ exactly(1, List(x13, x21, x22, x23))
+    DPLLSatisfiable.solve(kb + Set(Literal(x13))) must beNone
+    DPLLSatisfiable.solve(kb + Set(Literal(x23))) must beNone
+    DPLLSatisfiable.solve(kb + Set(Literal(x21))) must beSome
+    DPLLSatisfiable.solve(kb + Set(Literal(x21, positive = false))) must beSome
+  }
 }
 
 object Exercises07Spec {
@@ -328,4 +440,73 @@ object Exercises07Spec {
   /** Whether the model, completed with false for the symbols it leaves out, satisfies the sentence. */
   def completeAndCheck(s: Sentence)(model: Model): Boolean =
     s.isTrueIn(s.symbols.map(sym => sym -> model.getOrElse(sym, false)).toMap ++ model).contains(true)
+}
+
+/** The sentences and the algorithms of the exercises of chapter 7 that the library does not have. */
+object Exercises07Partial {
+  import Exercises07Spec.{a, b, c, models}
+
+  /** A random sentence over A, B and C with connectives nested to the given depth. */
+  def randomSentence(random: Random, depth: Int): Sentence =
+    if (depth == 0 || random.nextDouble() < 0.25) {
+      val s = List(a, b, c)(random.nextInt(3))
+      if (random.nextBoolean()) s else Not(s)
+    } else {
+      val (x, y) = (randomSentence(random, depth - 1), randomSentence(random, depth - 1))
+      random.nextInt(5) match {
+        case 0 => And(x, y)
+        case 1 => Or(x, y)
+        case 2 => Implies(x, y)
+        case 3 => Iff(x, y)
+        case _ => Not(x)
+      }
+    }
+
+  /** The implication chain X1 ==> X2 ==> ... ==> Xn as a CSP: its models are those of the sentence, n + 1 of them. */
+  def implicationChain(n: Int): Boolean = {
+    val xs       = (1 to n).toList.map(i => s"X$i")
+    val sentence = Sentence.conjunction(xs.zip(xs.drop(1)).map { case (x, y) => !Symbol(x) | Symbol(y) })
+    val sols     = models(xs.map(Symbol(_))).filter(m => sentence.isTrueIn(m).contains(true)).map(m => xs.map(x => m(Symbol(x))))
+    val csp = CSP[String, Boolean](
+      xs,
+      xs.map(x => x -> List(false, true)).toMap,
+      xs.indices.map(i => xs(i) -> List(i - 1, i + 1).filter(j => j >= 0 && j < n).map(xs)).toMap,
+      (p, u, q, v) => if (p.drop(1).toInt < q.drop(1).toInt) !u || v else !v || u
+    )
+    val found = Exercises06Partial.allSolutions(csp).map(s => xs.map(s))
+    val one   = BacktrackingSearch(csp)
+    sols.size == n + 1 && found.map(_.mkString).sorted == sols.map(_.mkString).sorted &&
+    one.exists(o => sols.contains(xs.map(o)))
+  }
+
+  /** The disjunctive normal form, as a set of terms, each a set of literals. */
+  def dnf(s: Sentence, positive: Boolean): Set[Set[Literal]] = {
+    def product(xs: Set[Set[Literal]], ys: Set[Set[Literal]]): Set[Set[Literal]] = for { x <- xs; y <- ys } yield x ++ y
+    s match {
+      case p: Symbol     => Set(Set(Literal(p, positive)))
+      case Not(x)        => dnf(x, !positive)
+      case And(x, y)     => if (positive) product(dnf(x, true), dnf(y, true)) else dnf(x, false) ++ dnf(y, false)
+      case Or(x, y)      => if (positive) dnf(x, true) ++ dnf(y, true) else product(dnf(x, false), dnf(y, false))
+      case Implies(x, y) => dnf(Or(Not(x), y), positive)
+      case Iff(x, y) =>
+        if (positive) dnf(Or(And(x, y), And(Not(x), Not(y))), positive = true)
+        else dnf(Or(And(x, Not(y)), And(Not(x), y)), positive = true)
+    }
+  }
+
+  def fromTerms(terms: Set[Set[Literal]]): Sentence =
+    Sentence.disjunction(terms.toList.map { term =>
+      Sentence.conjunction(term.toList.map(l => if (l.positive) l.symbol else Not(l.symbol)))
+    })
+
+  /** A model of the DNF: the literals of a term without a symbol and its negation. */
+  def dnfModel(terms: Set[Set[Literal]]): Option[Model] =
+    terms.find(t => !t.exists(l => t.contains(l.negated))).map(_.map(l => l.symbol -> l.positive).toMap)
+
+  /** The clauses true exactly when k of the symbols are: at least k of any n - k + 1, at most k of any k + 1. */
+  def exactly(k: Int, xs: List[Symbol]): Set[Clause] = {
+    val atLeast = xs.combinations(xs.size - k + 1).map(_.map(Literal(_)).toSet)
+    val atMost  = xs.combinations(k + 1).map(_.map(x => Literal(x, positive = false)).toSet)
+    (atLeast ++ atMost).filter(_.nonEmpty).toSet
+  }
 }
