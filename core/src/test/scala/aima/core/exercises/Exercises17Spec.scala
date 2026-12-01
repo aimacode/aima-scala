@@ -37,6 +37,13 @@ class Exercises17Spec extends Specification {
     val sampled = frequencies(List.fill(20000)(simulate(world, plan, random)))
     exact.values.sum must beCloseTo(1.0, 1e-9)
     world.states.forall(s => math.abs(exact.getOrElse(s, 0.0) - sampled.getOrElse(s, 0.0)) < 0.015) must beTrue
+    // straight up and right (0.8^5) or around the bottom by four slips and a final move
+    exact((3, 2)) must beCloseTo(math.pow(0.8, 5) + math.pow(0.1, 4) * 0.8, 1e-12)
+    // as in the community answer, in the (column, row) coordinates of the book, from (1,1)
+    world.states.map(s => s -> math.round(exact.getOrElse(s, 0.0) * 1e5)).toMap must beEqualTo(
+      Map((1, 1) -> 2462L, (1, 2) -> 18054L, (1, 3) -> 2524L, (2, 1) -> 2824L, (2, 3) -> 6224L, (3, 1) -> 2627L,
+        (3, 2) -> 4443L, (3, 3) -> 17994L, (4, 1) -> 8672L, (4, 2) -> 1400L, (4, 3) -> 32776L)
+    )
   }
 
   // 17-Making-Complex-Decision/ex_2
@@ -167,6 +174,13 @@ class Exercises17Spec extends Specification {
       val rewards = List.fill(1500)(totalReward(world, policy, s, random))
       math.abs(rewards.sum / rewards.size - u(s)) < 0.05
     } must beTrue
+    // as in the community answer: the utilities of the book (gamma = 1)
+    val book    = FourByThreeWorld(gamma = 0.999999)
+    val utility = ValueIteration(book, 1e-7)
+    book.states.filterNot(book.isTerminal).map(s => s -> math.round(utility(s) * 1000)).toMap must beEqualTo(
+      Map((1, 1) -> 705L, (1, 2) -> 762L, (1, 3) -> 812L, (2, 1) -> 655L, (2, 3) -> 868L, (3, 1) -> 611L, (3, 2) -> 660L,
+        (3, 3) -> 918L, (4, 1) -> 388L)
+    )
   }
 
   // 17-Making-Complex-Decision/ex_18
@@ -195,6 +209,9 @@ class Exercises17Spec extends Specification {
     val solution = StrategicGames.solveZeroSumGame(payoff)
     solution.value must beCloseTo(0.0, 1e-6)
     guarantees(payoff, solution.rowStrategy, solution.value) must beTrue
+    // as in the community answer: 1/9 for rock, paper and scissors, 1/3 for fire and water
+    solution.rowStrategy.zip(List(1.0 / 9, 1.0 / 9, 1.0 / 9, 1.0 / 3, 1.0 / 3)).forall { case (x, y) => math.abs(x - y) < 1e-6 } must
+      beTrue
   }
 
   // 17-Making-Complex-Decision/ex_20
@@ -224,6 +241,77 @@ class Exercises17Spec extends Specification {
     } must beTrue
     equilibria must beEqualTo(List((2, 0)))
     StrategicGames.iteratedDominance(politicians, fed) must beEqualTo((List(2), List(0)))
+    // as in the community answer: (3, 3) is not Pareto optimal, the outcomes better for both are these
+    (for { i <- 0 until 3; j <- 0 until 3 if fed(i)(j) > 3 && politicians(i)(j) > 3 } yield (fed(i)(j), politicians(i)(j))).toSet must
+      beEqualTo(Set((9.0, 4.0), (5.0, 5.0), (6.0, 6.0), (4.0, 9.0)))
+  }
+
+  // 17-Making-Complex-Decision/ex_4
+  "ch17_ex4: the maximum of the rewards is not separable, but additive rewards on (state, maximum) give it" in {
+    val r                            = Map('a' -> 5, 'b' -> 1, 'c' -> 3)
+    def uMax(sequence: List[Char]): Int = sequence.map(r).max
+    val (first, second)              = ('a' :: List.fill(10)('b'), 'a' :: List.fill(10)('c'))
+    (uMax(first), uMax(second)) must beEqualTo((5, 5)) // as in the community answer: indifferent
+    (uMax(first.tail), uMax(second.tail)) must beEqualTo((1, 3)) // as in the community answer: tails differ
+    // on augmented states (s, max so far), additive rewards m' - m telescope to the maximum
+    List(first, second, "bcab".toList, "cbb".toList).forall { sequence =>
+      val (_, total) = sequence.tail.foldLeft((r(sequence.head), r(sequence.head))) {
+        case ((m, sum), s) => (math.max(m, r(s)), sum + math.max(m, r(s)) - m)
+      }
+      total == uMax(sequence)
+    } must beTrue // as in the community answer
+  }
+
+  // 17-Making-Complex-Decision/ex_8
+  "ch17_ex8: the max-norm distance of two vectors bounds that of their maxima, so the Bellman update contracts" in {
+    val world  = FourByThreeWorld(gamma = 0.9)
+    val random = new Random(8L)
+    def bellman(u: Map[(Int, Int), Double]): Map[(Int, Int), Double] =
+      world.states.map { s =>
+        s -> (if (world.isTerminal(s)) 0.0 else world.actions(s).map(a => MDP.qValue(world, s, a, u)).max)
+      }.toMap
+    List.fill(100) {
+      val (f, g) = (List.fill(4)(random.nextDouble() * 10 - 5), List.fill(4)(random.nextDouble() * 10 - 5))
+      val u      = world.states.map(_ -> (random.nextDouble() * 6 - 3)).toMap
+      val v      = world.states.map(_ -> (random.nextDouble() * 6 - 3)).toMap
+      val (bu, bv) = (bellman(u), bellman(v))
+      val distance = world.states.map(s => math.abs(u(s) - v(s))).max
+      math.abs(f.max - g.max) <= f.zip(g).map { case (x, y) => math.abs(x - y) }.max + 1e-12 && // part (a)
+      world.states.map(s => math.abs(bu(s) - bv(s))).max <= world.gamma * distance + 1e-12 // as in the community answer
+    }.forall(identity) must beTrue
+  }
+
+  // 17-Making-Complex-Decision/ex_21
+  "ch17_ex21: in the repeated prisoner's dilemma refusing and testifying are worth the same at X = 0.2" in {
+    def refuse(x: Double): Double  = -1 / (1 - x)
+    def testify(x: Double): Double = -5 * x / (1 - x)
+    (refuse(0.2), testify(0.2)) must beEqualTo((-1.25, -1.25)) // as in the community answer
+    (math.round(refuse(0.05) * 1000), math.round(testify(0.05) * 1000)) must beEqualTo((-1053L, -263L)) // as in the community answer
+    // the same values by summing the discounted streams of payoffs
+    List(0.05, 0.2, 0.5).forall { x =>
+      math.abs((0 until 2000).map(t => -math.pow(x, t.toDouble)).sum - refuse(x)) < 1e-9 &&
+      math.abs((1 until 2000).map(t => -5 * math.pow(x, t.toDouble)).sum - testify(x)) < 1e-9
+    } must beTrue
+    // refuse - testify = (5x - 1) / (1 - x) vanishes at 0.2
+    (refuse(0.2) - testify(0.2)) must beCloseTo(0.0, 1e-12) // as in the community answer
+    (refuse(0.19) - testify(0.19)) * (refuse(0.21) - testify(0.21)) must beLessThan(0.0)
+  }
+
+  // 17-Making-Complex-Decision/ex_25
+  "ch17_ex25: the expected scores of the home and visitor teams, and when both prefer the pact" in {
+    def expected(p: Double, q: Double): (Double, Double) =
+      (2 * p + 0.22 * (2 * q + 1 * (0.9 - q) + 1 * 0.1), 2 * (0.78 - p) + 0.22 * (2 * (0.9 - q) + 1 * q + 1 * 0.1))
+    val random = new Random(25L)
+    List.fill(200) {
+      val (p, q)          = (random.nextDouble() * 0.78, random.nextDouble() * 0.9)
+      val (home, visitor) = expected(p, q)
+      val pact            = 1 + q > home && 1.9 - q > visitor
+      math.abs(home - (2 * p + 0.22 * (1 + q))) < 1e-9 && // as in the community answer
+      math.abs(visitor - (1.56 - 2 * p + 0.22 * (1.9 - q))) < 1e-9 && // as in the community answer
+      math.abs(home + visitor - 2.198) < 1e-9 && // as in the community answer
+      pact == (0.039 + 0.39 * q < p && p < 0.39 + 0.39 * q) // as in the community answer
+    }.forall(identity) must beTrue
+    (math.round((0.039 + 0.39 * 0.45) * 100), math.round(0.39 * 1.45 * 100)) must beEqualTo((21L, 57L)) // as in the community answer
   }
 
   import Exercises17Partial._
