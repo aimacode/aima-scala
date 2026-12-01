@@ -71,6 +71,19 @@ class Exercises10Spec extends Specification {
       ls.forall(l1 => ls.forall(l2 => graph.isMutex(level, l1, l2) == graph.isMutex(level, l2, l1)))
     } must beTrue
     graph.literals(3).contains(pos("At", Constant("C1"), Constant("JFK"))) must beTrue
+    // as in the community answer, on the planning graph of the answer (positive literals, Not literals for the negative
+    // effects): literals per level, actions per level besides the persistence actions, the 16 mutexes of S1, and the
+    // goal first in S3
+    import Exercises10Partial.AnswerGraph
+    val levels = Iterator.iterate(AnswerGraph.start(problem))(AnswerGraph.expand(problem, _)).take(4).toList
+    levels.take(3).map(_.literals.size) must beEqualTo(List(10, 18, 24))
+    levels.take(2).map(AnswerGraph.actions(problem, _).size) must beEqualTo(List(4, 10))
+    levels(1).mutexes.size must beEqualTo(16)
+    val goals = List(atom("At", Constant("C1"), Constant("JFK")), atom("At", Constant("C2"), Constant("SFO")))
+    goals.exists(levels(2).literals.contains) must beFalse
+    goals.forall(levels(3).literals.contains) must beTrue
+    levels(1).mutexes must contain(Set(atom("At", Constant("C1"), Constant("SFO")), atom("NotAt", Constant("C1"), Constant("SFO"))))
+    levels(1).mutexes must contain(Set(atom("At", Constant("C1"), Constant("SFO")), atom("In", Constant("C1"), Constant("P1"))))
   }
 
   import Exercises10Partial._
@@ -164,6 +177,25 @@ class Exercises10Spec extends Specification {
       state.filter(a.isApplicable).map(a.result)
     }
     applicable.exists(_.contains(atom("At", boxes(1), rooms(1)))) must beTrue
+    // as in the community answer, on the formulation of the answer: locations in rooms, a door D12 in both rooms
+    val List(l1, d12, l2, r1, r2, box2) = List("L1", "D12", "L2", "R1", "R2", "Box2").map(c)
+    val r = Variable("r")
+    val answerShakey = PlanningProblem(
+      Set(atom("At", shakey, l1), atom("At", box2, l1), atom("In", l1, r1), atom("In", d12, r1), atom("In", d12, r2),
+        atom("In", l2, r2), atom("Box", box2), atom("OnFloor"), atom("Loc", l1), atom("Loc", d12), atom("Loc", l2),
+        atom("Room", r1), atom("Room", r2)),
+      List(pos("At", box2, l2)),
+      List(
+        ActionSchema("Go", List(x, y, r),
+          List(pos("At", shakey, x), pos("In", x, r), pos("In", y, r), pos("OnFloor"), pos("Loc", x), pos("Loc", y), pos("Room", r)),
+          List(pos("At", shakey, y), neg("At", shakey, x))),
+        ActionSchema("Push", List(b, x, y, r),
+          List(pos("At", shakey, x), pos("At", b, x), pos("Box", b), pos("In", x, r), pos("In", y, r), pos("OnFloor"),
+            pos("Loc", x), pos("Loc", y), pos("Room", r)),
+          List(pos("At", b, y), pos("At", shakey, y), neg("At", b, x), neg("At", shakey, x)))
+      )
+    )
+    ForwardPlanner(answerShakey).map(_.map(_.toString)) must beSome(List("Push(Box2, L1, D12, R1)", "Push(Box2, D12, L2, R2)"))
   }
 
   // 10-Classical-Planning/ex_11
@@ -174,6 +206,13 @@ class Exercises10Spec extends Specification {
       def levelOf(l: Literal): Int = graph.literals.indexWhere(_.contains(l))
       bfsDepths(problem).forall { case (atom, depth) => levelOf(Literal(atom)) >= 0 && levelOf(Literal(atom)) <= depth }
     } must beTrue
+    // as in the community answer, on the planning graph of the answer, which levels off after one level
+    val cakeProblem = PlanningProblems.haveCakeAndEatCakeToo
+    val cakeLevels  = Iterator.iterate(AnswerGraph.start(cakeProblem))(AnswerGraph.expand(cakeProblem, _)).take(5).toList
+    cakeLevels(4).literals must beEqualTo(cakeLevels(3).literals)
+    val cake = Constant("Cake")
+    cakeLevels(4).literals must beEqualTo(Set(atom("Have", cake), atom("Eaten", cake), atom("NotHave", cake)))
+    bfsDepths(cakeProblem).get(atom("Eaten", cake)) must beSome(1)
   }
 
   // 10-Classical-Planning/ex_16
@@ -207,6 +246,57 @@ class Exercises10Spec extends Specification {
 /** Helpers of the exercises of chapter 10. */
 object Exercises10Partial {
   def c(name: String): Constant = Constant(name)
+
+  /** The planning graph of the community answers, as aima-python builds it: a level holds the positive literals and,
+    * for the negative ones, Not literals; its actions are the persistence actions and the ground actions whose
+    * preconditions are in it and not pairwise mutex; the mutexes of the next level are the pairs whose supporting
+    * actions are all pairwise mutex, and the pairs of a literal and its negation among the literals of this level.
+    */
+  final case class AnswerLevel(literals: Set[Predicate], mutexes: Set[Set[Predicate]])
+
+  object AnswerGraph {
+    private def asPredicate(l: Literal): Predicate = if (l.positive) l.atom else Predicate("Not" + l.atom.name, l.atom.args)
+    private def negate(p: Predicate): Predicate =
+      if (p.name.startsWith("Not")) Predicate(p.name.drop(3), p.args) else Predicate("Not" + p.name, p.args)
+
+    def start(problem: PlanningProblem): AnswerLevel = AnswerLevel(problem.initial, Set.empty)
+
+    /** The actions of the level as (name, preconditions, effects), the persistence actions first, with their mutexes,
+      * before the actions whose preconditions are mutex are removed.
+      */
+    private def candidates(problem: PlanningProblem, level: AnswerLevel): List[(String, List[Predicate], List[Predicate])] =
+      level.literals.toList.map(p => ("P" + p, List(p), List(p))) ++
+        problem.groundActions.filter(a => a.precond.map(asPredicate).forall(level.literals.contains))
+          .map(a => (a.toString, a.precond.map(asPredicate), a.effect.map(asPredicate)))
+
+    private def valid(problem: PlanningProblem, level: AnswerLevel): List[(String, List[Predicate], List[Predicate])] =
+      candidates(problem, level).filterNot { a =>
+        a._2.combinations(2).exists { case List(p, q) => level.mutexes.contains(Set(p, q)); case _ => false }
+      }
+
+    /** The ground actions of the level, besides the persistence actions. */
+    def actions(problem: PlanningProblem, level: AnswerLevel): List[String] =
+      valid(problem, level).map(_._1).filterNot(name => level.literals.exists(p => name == "P" + p))
+
+    def expand(problem: PlanningProblem, level: AnswerLevel): AnswerLevel = {
+      val all = candidates(problem, level)
+      def mutex(p: Predicate, q: Predicate): Boolean = level.mutexes.contains(Set(p, q))
+      val actionMutexes: Set[Set[String]] = all.combinations(2).toList.collect {
+        case List(a1, a2)
+            if a1._2.exists(p => a2._2.exists(q => mutex(p, q))) ||
+              a1._2.exists(p => a2._3.contains(negate(p))) || a2._2.exists(p => a1._3.contains(negate(p))) ||
+              a1._3.exists(e => a2._3.contains(negate(e))) =>
+          Set(a1._1, a2._1)
+      }.toSet
+      val supporters = valid(problem, level).flatMap(a => a._3.map(_ -> a._1)).groupMap(_._1)(_._2)
+      val support = supporters.keySet.toList.combinations(2).toList.collect {
+        case List(s1, s2) if supporters(s1).forall(a1 => supporters(s2).forall(a2 => a1 != a2 && actionMutexes.contains(Set(a1, a2)))) =>
+          Set(s1, s2)
+      }.toSet
+      val negations = level.literals.filter(p => level.literals.contains(negate(p))).map(p => Set(p, negate(p)))
+      AnswerLevel(supporters.keySet, support ++ negations)
+    }
+  }
 
   /** The depth at which breadth-first search over the states first reaches each fluent atom. */
   def bfsDepths(problem: PlanningProblem): Map[Predicate, Int] = {
