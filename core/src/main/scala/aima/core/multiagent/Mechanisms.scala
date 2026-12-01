@@ -9,16 +9,13 @@ object Mechanisms {
 
   /** The sealed-bid second-price (Vickrey) auction of section 18.4.2: the highest bidder wins (the first one on ties)
     * and pays the second highest bid, or its own bid if it is the only bidder. Bidding the true value is a dominant
-    * strategy.
+    * strategy. With no bids there is no sale, and the result is None.
     */
-  def vickreyAuction[B](bids: List[(B, Double)]): (B, Double) = {
-    val winner = bids.reduceLeft((best, bid) => if (bid._2 > best._2) bid else best)
-    val price = bids.diff(List(winner)) match {
-      case Nil  => winner._2
-      case rest => rest.map(_._2).reduce((p, q) => math.max(p, q))
+  def vickreyAuction[B](bids: List[(B, Double)]): Option[(B, Double)] =
+    bids.reduceLeftOption((best, bid) => if (bid._2 > best._2) bid else best).map { winner =>
+      val price = bids.diff(List(winner)).map(_._2).reduceOption((p, q) => math.max(p, q)).getOrElse(winner._2)
+      (winner._1, price)
     }
-    (winner._1, price)
-  }
 
   /** The contract net protocol of section 18.4.1: for each task, the manager announces it, each agent bids through
     * bid(agent, task) (None if it cannot or will not do the task), and the task is awarded to the agent with the best
