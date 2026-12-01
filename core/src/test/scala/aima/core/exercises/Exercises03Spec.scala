@@ -8,7 +8,7 @@ import aima.core.search.informed.{
   Solution => RBFSSolution
 }
 import aima.core.search.problems.EightPuzzle.{EightPuzzleProblem, Move, NoMove, isSolvable, manhattanDistance}
-import aima.core.search.problems.{EightPuzzle, GridProblem, TravelingSalesmanProblem}
+import aima.core.search.problems.{EightPuzzle, GridProblem, NQueensProblem, TravelingSalesmanProblem}
 import aima.core.search.problems.PourProblem.{NoPour, PourAction, WaterJugsProblem}
 import aima.core.search.problems.Romania._
 import aima.core.search.uninformed.{
@@ -78,6 +78,9 @@ class Exercises03Spec extends Specification {
     aStar.map(pathCost(problem, _)) must beSome(roadDistances(Lugoj)(Bucharest))
     val fValues = problem.expanded.toList.distinct.map(state => roadDistances(Lugoj)(city(state)) + straightLine(state))
     fValues.zip(fValues.drop(1)).forall { case (f1, f2) => f1 <= f2 } must beTrue
+    // as in the community answer: the order of expansion, and the cost
+    problem.expanded.toList.distinct must beEqualTo(List(In(Lugoj), In(Mehadia), In(Drobeta), In(Craiova), In(Timisoara), In(Pitesti)))
+    aStar.map(pathCost(problem, _)) must beSome(504)
   }
 
   // 3-Solving-Problems-By-Searching/ex_29
@@ -93,6 +96,18 @@ class Exercises03Spec extends Specification {
     aStarWithClosedSet(smallGraph, h, "S", "G") must beSome(8)
     // the A* of the library reopens a state reached by a cheaper path, so it stays optimal
     stringAStar.search(problem, h, "").map(pathCost(problem, _)) must beEqualTo(ucs)
+    // as in the community answer: with h(A) = 11 the search that never reopens goes through B and pays 14 for 12
+    val chainGraph = Map(
+      "S" -> List("A" -> 1, "B" -> 1),
+      "A" -> List("C" -> 1),
+      "B" -> List("C" -> 3),
+      "C" -> List("G" -> 10),
+      "G" -> Nil
+    )
+    val chainH: String => Double = Map("S" -> 0.0, "A" -> 11.0, "B" -> 0.0, "C" -> 0.0, "G" -> 0.0)
+    val chain                    = new GraphProblem("S", "G", chainGraph)
+    stringUCS.search(chain, "").map(pathCost(chain, _)) must beSome(12)
+    aStarWithClosedSet(chainGraph, chainH, "S", "G") must beSome(14)
   }
 
   // 3-Solving-Problems-By-Searching/ex_32
@@ -123,6 +138,9 @@ class Exercises03Spec extends Specification {
     greedyForward must beSome(roadDistances(Iasi)(Fagaras))
     greedyBackward.exists(_ >= roadDistances(Fagaras)(Iasi)) must beTrue
     romaniaUCS.search(backward, NoAction).map(pathCost(backward, _)) must beSome(roadDistances(Fagaras)(Iasi))
+    // as in the community answer: graph search still finds the optimal 530
+    greedyForward must beSome(530)
+    roadDistances(Iasi)(Fagaras) must beEqualTo(530)
   }
 
   // 3-Solving-Problems-By-Searching/ex_36
@@ -140,6 +158,11 @@ class Exercises03Spec extends Specification {
     }
     costs.forall { case (optimum, cost) => cost.exists(c => c >= optimum && c <= optimum + overestimate) } must beTrue
     costs.exists { case (optimum, cost) => cost.exists(_ > optimum) } must beTrue
+    // as in the community answer
+    val misled = Vector(4, 3, 0, 5, 2, 8, 7, 6, 1)
+    manhattanDistance(EightPuzzle.goal)(misled) must beEqualTo(12.0)
+    distancesFromGoal(misled) must beEqualTo(16)
+    puzzleAStar.search(new EightPuzzleProblem(misled), h, NoMove).map(_.size) must beSome(18)
   }
 
   // 3-Solving-Problems-By-Searching/ex_37
@@ -160,6 +183,11 @@ class Exercises03Spec extends Specification {
     val problem = new WaterJugsProblem(Vector(0, 0, 0), Set(1), Vector(12, 8, 3))
     val plan    = jugsBFS.search(problem, NoPour)
     plan.map(_.foldLeft(problem.initialState)(problem.result).contains(1)) must beSome(true)
+    // 468 states and a 3-action solution, as in the community answer
+    Exercises03Partial.reachableStates(problem).size must beLessThanOrEqualTo(13 * 9 * 4)
+    13 * 9 * 4 must beEqualTo(468)
+    plan.toList.flatMap(_.scanLeft(problem.initialState)(problem.result)) must
+      beEqualTo(List(Vector(0, 0, 0), Vector(12, 0, 0), Vector(4, 8, 0), Vector(1, 8, 3)))
   }
 
   // 3-Solving-Problems-By-Searching/ex_11
@@ -171,6 +199,14 @@ class Exercises03Spec extends Specification {
     states.forall(problem.safe) must beTrue
     states.lastOption must beSome((0, 0, 0))
     crossingUCS.search(problem, (0, 0)).map(_.size) must beSome(11)
+    // as in the community answer: 20 safe states, 16 reachable, and this optimal path
+    val safe = for { m <- 0 to 3; c <- 0 to 3; b <- 0 to 1 if problem.safe((m, c, b)) } yield (m, c, b)
+    safe.size must beEqualTo(20)
+    Exercises03Partial.reachableStates(problem).size must beEqualTo(16)
+    states must beEqualTo(
+      List((3, 3, 1), (3, 1, 0), (3, 2, 1), (3, 0, 0), (3, 1, 1), (1, 1, 0), (2, 2, 1), (0, 2, 0), (0, 3, 1), (0, 1, 0),
+        (1, 1, 1), (0, 0, 0))
+    )
   }
 
   // 3-Solving-Problems-By-Searching/ex_17
@@ -223,6 +259,10 @@ class Exercises03Spec extends Specification {
     states.zip(states.drop(1)).forall { case (s, t) => problem.actions(s).exists(a => problem.result(s, a) == t) } must
       beTrue
     bfs(new Rewriting("ABABAECCEC")) must beNone
+    // as in the community answer: 58 strings are reachable with the equalities used from left to right, and
+    // ABBC -> AEC -> AC -> E
+    reachableStates(new Rewriting("ABABAECCEC", leftToRight = true)).size must beEqualTo(58)
+    states must beEqualTo(List("ABBC", "AEC", "AC", "E"))
   }
 
   // 3-Solving-Problems-By-Searching/ex_3
@@ -252,6 +292,9 @@ class Exercises03Spec extends Specification {
     val (states, solutions) = enumerate(List(""), 0, Nil)
     states must beEqualTo(1023)
     solutions.sorted must beEqualTo(List("BRBRBRBRB", "RBRBRBRBR"))
+    // the two checkerboards, with 5 and 4 red sub-squares (45 and 36 recolourings of the all-blue grid), as in the
+    // community answer
+    solutions.map(s => 9 * s.count(_ == 'R')).sorted must beEqualTo(List(36, 45))
   }
 
   // 3-Solving-Problems-By-Searching/ex_5
@@ -269,6 +312,59 @@ class Exercises03Spec extends Specification {
     } must beTrue
     List((Arad, Oradea), (Arad, Zerind), (Pitesti, Bucharest), (Sibiu, RimnicuVilcea), (Urziceni, Hirsova)).exists {
       case (i, j) => ucs(new Meeting(i, j), (i, j)).exists(n => 2 * d(i, j) > n.cost)
+    } must beTrue
+    // a chain A-B-C-D and a triangle D-E-F, friends in D and A: they meet after 3 turns, and only if some friend
+    // visits a city twice, as in the community answer
+    bfs(new ChainTriangle(revisits = true)).map(_.size) must beSome(3)
+    bfs(new ChainTriangle(revisits = false)) must beNone
+  }
+
+  // 3-Solving-Problems-By-Searching/ex_7
+  "ch03_ex7: the incremental 8-queens formulation has 2057 states, and the cube root of n! bounds the others" in {
+    def countStates(problem: NQueensProblem): Int = {
+      def count(state: Vector[Int]): Int = 1 + problem.actions(state).map(a => count(problem.result(state, a))).sum
+      count(problem.initialState)
+    }
+    def factorial(n: Int): BigInt = (1 to n).foldLeft(BigInt(1))(_ * _)
+    def lowerBound(n: Int): BigInt = (0 until (n + 2) / 3).foldLeft(BigInt(1))((p, i) => p * (n - 3 * i))
+    def cubeRoot(n: Int): Double   = math.cbrt(factorial(n).toDouble)
+    countStates(new NQueensProblem(8)) must beEqualTo(2057) // as in the community answer
+    countStates(new NQueensProblem(10)) must beEqualTo(35539) // as in the community answer
+    math.round(cubeRoot(8)) must beEqualTo(34L) // as in the community answer
+    math.round(cubeRoot(10)) must beEqualTo(154L) // as in the community answer
+    (1 until 40).forall(n => lowerBound(n).pow(3) >= factorial(n)) must beTrue
+    "%.1e".format(cubeRoot(28)) must beEqualTo("6.7e+09") // as in the community answer
+    "%.1e".format(cubeRoot(30)) must beEqualTo("6.4e+10") // as in the community answer
+    "%.1e".format(cubeRoot(32)) must beEqualTo("6.4e+11") // as in the community answer
+  }
+
+  // 3-Solving-Problems-By-Searching/ex_19
+  "ch03_ex19: the 32 pieces of the wooden railway leave 34 pegs and 34 holes, and bound the state space by 1e+54" in {
+    // the number of pieces, of pegs and of holes of each kind
+    val pieces = Map("straight" -> ((12, 1, 1)), "curved" -> ((16, 1, 1)), "fork1" -> ((2, 2, 1)), "fork2" -> ((2, 1, 2)))
+    val pegs   = pieces.values.map { case (n, p, _) => n * p }.sum
+    val holes  = pieces.values.map { case (n, _, h) => n * h }.sum
+    (pegs, holes) must beEqualTo((34, 34)) // as in the community answer
+    (pegs - 2, holes - 1) must beEqualTo((32, 33)) // as in the community answer
+    (pegs - 1, holes - 2) must beEqualTo((33, 32)) // as in the community answer
+    val openConnectors = 2 + pieces("fork1")._1 + pieces("fork2")._1
+    openConnectors must beEqualTo(6) // as in the community answer
+    val bound = (1 until 32).foldLeft(BigInt(1))((p, k) => p * openConnectors * 4 * (32 - k))
+    bound must beEqualTo(BigInt(24).pow(31) * (1 to 31).foldLeft(BigInt(1))(_ * _))
+    "%.0e".format(bound.toDouble) must beEqualTo("5e+76") // as in the community answer
+    val identical = (1 to 12).foldLeft(BigInt(1))(_ * _) * (1 to 16).foldLeft(BigInt(1))(_ * _) * 4
+    "%.0e".format(identical.toDouble) must beEqualTo("4e+22") // as in the community answer
+    "%.0e".format(bound.toDouble / identical.toDouble) must beEqualTo("1e+54") // as in the community answer
+  }
+
+  // 3-Solving-Problems-By-Searching/ex_30
+  "ch03_ex30: with h = h* - 1 off the goals A* expands all the 2^d - 1 nodes above the leaves of a binary tree" in {
+    // as in the community answer: a binary tree of depth d with steps of cost 2 and every leaf a goal; with
+    // h = h* - 1 off the goals, A* expands all the 2^d - 1 nodes above them
+    (1 until 8).forall { d =>
+      val problem = new RecordingProblem(new BinaryLeaves(d))
+      val goal    = aStar(problem, (s: List[Int]) => math.max(2 * (d - s.size) - 1, 0).toDouble, -1)
+      goal.map(_.cost).contains(2 * d) && problem.expanded.size == (1 << d) - 1
     } must beTrue
   }
 
@@ -315,12 +411,16 @@ class Exercises03Spec extends Specification {
   // 3-Solving-Problems-By-Searching/ex_24
   "ch03_ex24: in the 3x3 vacuum world uniform-cost search and A* clean the top row in 7 steps" in {
     val problem = new VacuumGrid((1, 1, Set((0, 0), (1, 0), (2, 0))))
-    val h       = (s: ((Int, Int, Set[(Int, Int)]))) => s._3.size.toDouble
+    // the number of dirty squares plus the distance to the farthest one
+    val h = (s: ((Int, Int, Set[(Int, Int)]))) =>
+      (s._3.size + s._3.map { case (x, y) => math.abs(x - s._1) + math.abs(y - s._2) }.foldLeft(0)((a, b) => math.max(a, b))).toDouble
     val astar   = aStar(problem, h, "")
     ucs(problem, "").map(_.cost) must beSome(7)
     astar.map(_.cost) must beSome(7)
     val plan = astar.toList.flatMap(n => nodePath(n).drop(1).map(_.action))
     plan.foldLeft(problem.initialState)(problem.result)._3 must beEmpty
+    // as in the community answer: the plan
+    plan must beEqualTo(List("Up", "Suck", "Left", "Suck", "Right", "Right", "Suck"))
   }
 
   // 3-Solving-Problems-By-Searching/ex_33
@@ -349,6 +449,11 @@ class Exercises03Spec extends Specification {
       }
     val cost = costs(List(problem.goal), Map(problem.goal -> 0))
     states.exists(s => cost.get(s).exists(c => manhattan(problem, s).max > c)) must beTrue
+    // as in the community answer, for n = 3: with vehicle 2 on its goal, vehicle 1 hops over it while vehicle 3
+    // moves up, so the true cost 1 is below max h_i = 2
+    val hop = List((0, 2), (1, 2), (0, 1))
+    problem.actions(hop).contains(problem.goal) must beTrue
+    manhattan(problem, hop) must beEqualTo(List(2, 0, 1))
   }
 
   // 3-Solving-Problems-By-Searching/ex_34
@@ -360,6 +465,12 @@ class Exercises03Spec extends Specification {
           math.max(knightDistance(s._1, goal._1), knightDistance(s._2, goal._2)).toDouble
         aStar(problem, h, start).map(_.cost) == bfs(problem).map(_.size)
     } must beTrue
+    // as in the community answer: both take 4 actions
+    List((((0, 0), (1, 0)), ((4, 4), (3, 4))), (((0, 0), (4, 4)), ((4, 4), (0, 0)))).map {
+      case (start, goal) => bfs(new Knights(start, goal)).map(_.size)
+    } must beEqualTo(List(Some(4), Some(4)))
+    // as in the community answer: the sum of the single-knight costs overestimates
+    knightDistance((0, 0), (4, 4)) + knightDistance((1, 0), (3, 4)) must beEqualTo(6)
   }
 
   // 3-Solving-Problems-By-Searching/ex_38
@@ -385,6 +496,10 @@ class Exercises03Spec extends Specification {
       val cost = distancesFromGoal(s)
       EightPuzzle.misplacedTiles(EightPuzzle.goal)(s) <= gaschnig(s) && gaschnig(s) <= cost
     } must beTrue
+    // as in the community answer
+    val s = Vector(1, 5, 6, 4, 2, 3, 7, 0, 8)
+    (EightPuzzle.misplacedTiles(EightPuzzle.goal)(s), manhattanDistance(EightPuzzle.goal)(s), gaschnig(s), distancesFromGoal(s)) must
+      beEqualTo((5.0, 5.0, 7, 13))
   }
 
   // 3-Solving-Problems-By-Searching/ex_40
@@ -408,6 +523,23 @@ class Exercises03Spec extends Specification {
     conflict must beLessThanOrEqualTo(manhattan)
     manhattan must beLessThanOrEqualTo(misplaced)
     gaschnigCount must beLessThanOrEqualTo(misplaced)
+    // with the goal of Nilsson's sequence score (blank in the centre), 181440 states are reachable and the farthest
+    // are 30 moves away, as in the community answer
+    val centre = Vector(1, 2, 3, 8, 0, 4, 7, 6, 5)
+    val toCentre = new EightPuzzleProblem(centre, centre)
+    val depth    = mutable.HashMap(centre -> 0)
+    val queue    = mutable.Queue(centre)
+    while (queue.nonEmpty) {
+      val state = queue.dequeue()
+      toCentre.actions(state).foreach { a =>
+        val child = toCentre.result(state, a)
+        if (!depth.contains(child)) {
+          depth(child) = depth(state) + 1
+          queue.enqueue(child)
+        }
+      }
+    }
+    (depth.size, depth.values.max) must beEqualTo((181440, 30))
   }
 }
 
@@ -702,9 +834,26 @@ object Exercises03Partial {
     found
   }
 
-  /** The rewriting puzzle: AC = E, AB = BC, BB = E and Ex = x, used so that a sequence never grows. */
-  final class Rewriting(val initialState: String) extends Problem[String, (Int, String, String)] {
-    private val rules = List(("AC", "E"), ("AB", "BC"), ("BB", "E"), ("BC", "AB"))
+  /** The states reachable from the initial state of a problem. */
+  def reachableStates[S, A](problem: Problem[S, A]): Set[S] = {
+    val seen  = mutable.HashSet(problem.initialState)
+    val stack = mutable.Stack(problem.initialState)
+    while (stack.nonEmpty) {
+      val state = stack.pop()
+      problem.actions(state).foreach { a =>
+        val next = problem.result(state, a)
+        if (seen.add(next)) stack.push(next)
+      }
+    }
+    seen.toSet
+  }
+
+  /** The rewriting puzzle: AC = E, AB = BC, BB = E and Ex = x, used so that a sequence never grows; the equality
+    * AB = BC is used in both directions, unless only from left to right.
+    */
+  final class Rewriting(val initialState: String, leftToRight: Boolean = false)
+      extends Problem[String, (Int, String, String)] {
+    private val rules = List(("AC", "E"), ("AB", "BC"), ("BB", "E")) ++ (if (leftToRight) Nil else List(("BC", "AB")))
     def isGoalState(state: String): Boolean = state == "E"
     def actions(state: String): List[(Int, String, String)] = {
       val rewrites = rules.flatMap {
@@ -716,6 +865,34 @@ object Exercises03Partial {
     def result(state: String, action: (Int, String, String)): String =
       state.substring(0, action._1) + action._3 + state.substring(action._1 + action._2.length)
     def stepCost(state: String, action: (Int, String, String), childPrime: String): Int = 1
+  }
+
+  /** A chain A-B-C-D and a triangle D-E-F, with the friends in D and A, who move at the same time; the state keeps the
+    * cities each friend has visited, and without revisits a friend never goes back to one of them.
+    */
+  final class ChainTriangle(revisits: Boolean)
+      extends Problem[(Char, Char, Set[Char], Set[Char]), (Char, Char)] {
+    private val roads = Map('A' -> "B", 'B' -> "AC", 'C' -> "BD", 'D' -> "CEF", 'E' -> "DF", 'F' -> "DE")
+    def initialState: (Char, Char, Set[Char], Set[Char])                = ('D', 'A', Set('D'), Set('A'))
+    def isGoalState(state: (Char, Char, Set[Char], Set[Char])): Boolean = state._1 == state._2
+    def actions(state: (Char, Char, Set[Char], Set[Char])): List[(Char, Char)] =
+      for {
+        a <- roads(state._1).toList
+        b <- roads(state._2).toList
+        if revisits || (!state._3.contains(a) && !state._4.contains(b))
+      } yield (a, b)
+    def result(state: (Char, Char, Set[Char], Set[Char]), action: (Char, Char)): (Char, Char, Set[Char], Set[Char]) =
+      (action._1, action._2, state._3 + action._1, state._4 + action._2)
+    def stepCost(state: (Char, Char, Set[Char], Set[Char]), action: (Char, Char), childPrime: (Char, Char, Set[Char], Set[Char])): Int = 1
+  }
+
+  /** A binary tree of depth d whose leaves are all goals, with steps of cost 2. */
+  final class BinaryLeaves(d: Int) extends Problem[List[Int], Int] {
+    def initialState: List[Int]                                     = Nil
+    def isGoalState(state: List[Int]): Boolean                      = state.size == d
+    def actions(state: List[Int]): List[Int]                        = if (state.size < d) List(0, 1) else Nil
+    def result(state: List[Int], action: Int): List[Int]            = action :: state
+    def stepCost(state: List[Int], action: Int, childPrime: List[Int]): Int = 2
   }
 
   private val compass: List[(String, (Int, Int))] = List("N" -> ((0, -1)), "E" -> ((1, 0)), "S" -> ((0, 1)), "W" -> ((-1, 0)))
