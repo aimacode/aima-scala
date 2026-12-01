@@ -173,6 +173,35 @@ class Exercises18Spec extends Specification {
       }.sum
       math.round((entropyOf(rows) - remainder) * 1000)
     } must beEqualTo(List(408L, 15L, 61L, 15L, 15L, 15L))
+    // as in the community answer: the perceptron of the answer, with the bias first, zero initial weights and output 1
+    // when w.x > 0; the epoch after the last one listed is error-free (4 epochs with rate 1, 10 with rate 0.1)
+    def perceptron(rate: Double): (Vector[Double], Int) = {
+      val examples = rows.map(r => (1.0 +: r.init.map(_.toDouble).toVector, r.last))
+      def output(w: Vector[Double], x: Vector[Double]): Int = if (w.zip(x).map { case (a, b) => a * b }.sum > 0) 1 else 0
+      @scala.annotation.tailrec
+      def loop(w: Vector[Double], epochs: Int): (Vector[Double], Int) = {
+        val next = examples.foldLeft(w) { case (v, (x, t)) => v.zip(x).map { case (a, b) => a + rate * (t - output(v, x)) * b } }
+        if (examples.forall { case (x, t) => output(next, x) == t } || epochs >= 1000) (next, epochs + 1) else loop(next, epochs + 1)
+      }
+      loop(Vector.fill(7)(0.0), 0)
+    }
+    val (w1, epochs1) = perceptron(1.0)
+    (w1, epochs1) must beEqualTo((Vector(0.0, 2.0, 0.0, 1.0, -1.0, -2.0, 1.0), 3))
+    val (w01, epochs01) = perceptron(0.1)
+    w01.zip(List(-0.1, 0.4, 0.0, 0.2, -0.1, -0.3, 0.1)).forall { case (a, b) => math.abs(a - b) < 1e-9 } must beTrue
+    epochs01 must beEqualTo(9)
+    // the tree of the answer: under I1 = 0, I3 and I5 tie, and the learner breaks the ties at random
+    tree must beLike {
+      case DecisionFork("I1", branches, _) =>
+        branches("0") must beLike { case DecisionFork(a, _, _) => List("I3", "I5") must contain(a) }
+        branches("1") must beLike {
+          case DecisionFork("I3", sub, _) =>
+            sub("1") must beEqualTo(DecisionLeaf("1"))
+            sub("0") must beLike {
+              case DecisionFork("I6", leaves, _) => (leaves("0"), leaves("1")) must beEqualTo((DecisionLeaf("0"), DecisionLeaf("1")))
+            }
+        }
+    }
   }
 
   // 18-Learning-From-Examples/ex_30

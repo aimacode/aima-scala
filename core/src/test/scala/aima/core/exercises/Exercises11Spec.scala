@@ -46,6 +46,15 @@ class Exercises11Spec extends Specification {
     }).forall(identity) must beTrue
     AngelicSearch.reachMinus(angelic, withoutCar, List(go, fly)) must beEqualTo(Set(Set(atom("At", HNL))))
     AngelicSearch.reachPlus(angelic, withoutCar, List(go)).size must beEqualTo(4)
+    // as in the community answer, from At(Home) and Have(Cash): 4 optimistic and 2 pessimistic states after the HLA,
+    // and the pessimistic set contains a goal state
+    val start       = Set(atom("At", Home), atom("Have", Constant("Cash")))
+    val possibly    = AngelicDescription(List(at(Home)), possiblyAdd = Set(atom("At", SFO)), possiblyDelete = Set(atom("At", Home)))
+    val surely      = AngelicDescription(List(at(Home)), delete = Set(atom("At", Home)), possiblyAdd = Set(atom("At", SFO)))
+    val (opt, pes)  = (possibly.reach(start), surely.reach(start))
+    (opt.size, pes.size) must beEqualTo((4, 2))
+    pes.subsetOf(opt) must beTrue
+    pes.exists(_.contains(atom("At", SFO))) must beTrue
   }
 
   // 11-Planning-And-Acting-In-The-Real-World/ex_7
