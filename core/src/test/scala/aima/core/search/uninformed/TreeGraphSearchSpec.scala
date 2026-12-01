@@ -56,6 +56,9 @@ class TreeGraphSearchSpec extends Specification {
       (graphSearch.search(new Arithmetic(1, 10), "") must_== Some(List("+1", "*2", "+1", "*2"))) and
         (graphSearch.search(new Arithmetic(3, 7), "") must_== Some(List("*2", "+1")))
     }
+    "return the empty plan when the initial state is a goal" in {
+      graphSearch.search(new Arithmetic(5, 5), "") must_== Some(Nil)
+    }
     "report failure once every reachable state is explored" in {
       graphSearch.search(new Arithmetic(1, -1), "") must_== None
     }

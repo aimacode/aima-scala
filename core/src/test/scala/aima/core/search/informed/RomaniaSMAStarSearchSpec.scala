@@ -45,6 +45,13 @@ class RomaniaSMAStarSearchSpec extends Specification {
     sma(Arad, 4) must beSome(List(GoTo(Sibiu), GoTo(Fagaras), GoTo(Bucharest)))
   }
 
+  "with no road out of Arad, no route exists" in new context {
+    val isolated = new RomaniaRoadProblem(In(Arad), In(Bucharest)) {
+      override def actions(state: RomaniaState): List[RomaniaAction] = Nil
+    }
+    search(isolated, NoAction, hSLD, 100) must beNone
+  }
+
   "with 3 nodes, no route fits in memory" in new context {
     sma(Arad, 3) must beNone
   }

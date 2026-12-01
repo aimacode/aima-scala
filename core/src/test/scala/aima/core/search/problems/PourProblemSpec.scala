@@ -33,6 +33,14 @@ class PourProblemSpec extends Specification {
       (jugs.isGoalState(Vector(3, 4)) must beTrue)
   }
 
+  "breadth-first search must return the empty plan when a jug already holds the amount" in {
+    jugsSearch.search(new WaterJugsProblem(Vector(2, 0), Set(2), Vector(3, 5)), NoPour) must beSome(List.empty[PourAction])
+  }
+
+  "breadth-first search must fail on an odd amount with jugs of 2 and 4, whose levels are all even" in {
+    jugsSearch.search(new WaterJugsProblem(Vector(0, 0), Set(3), Vector(2, 4)), NoPour) must beNone
+  }
+
   "breadth-first search must measure 4 with the jugs of 3 and 5 in the fewest steps, 6" in {
     val solution = jugsSearch.search(jugs, NoPour)
     val end      = solution.map(_.foldLeft(jugs.initialState)(jugs.result))
