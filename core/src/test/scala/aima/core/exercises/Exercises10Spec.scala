@@ -166,6 +166,29 @@ class Exercises10Spec extends Specification {
       bfsDepths(problem).forall { case (atom, depth) => levelOf(Literal(atom)) >= 0 && levelOf(Literal(atom)) <= depth }
     } must beTrue
   }
+
+  // 10-Classical-Planning/ex_16
+  "ch10_ex16: under the successor-state axioms an illegal Shoot leaves the state unchanged" in {
+    import aima.core.logic.propositional.{Symbol => P, TTEntails}
+    val List(haveArrow0, haveArrow1, shoot0, alive0, alive1) =
+      List("HaveArrow0", "HaveArrow1", "Shoot0", "WumpusAlive0", "WumpusAlive1").map(P(_))
+    val axioms  = (haveArrow1 <=> (haveArrow0 & !shoot0)) & (alive1 <=> (alive0 & !(shoot0 & haveArrow0)))
+    val illegal = axioms & !haveArrow0 & shoot0 & alive0
+    TTEntails(illegal, !haveArrow1 & alive1) must beTrue
+  }
+
+  // 10-Classical-Planning/ex_18
+  "ch10_ex18: one SAT call with the goal at some step finds a plan within the horizon, and none when it is too short" in {
+    val transitions = Map(
+      "A" -> Map("Left" -> "A", "Right" -> "B"),
+      "B" -> Map("Left" -> "A", "Right" -> "C"),
+      "C" -> Map("Left" -> "B", "Right" -> "C")
+    )
+    val plan = Exercises10Parity.satPlanDisjunctive(transitions, "A", "C", 4)
+    val visited = plan.toList.flatMap(_.scanLeft("A")((s, a) => transitions(s)(a)))
+    visited must contain("C")
+    Exercises10Parity.satPlanDisjunctive(transitions, "A", "C", 1) must beNone
+  }
 }
 
 /** Helpers of the exercises of chapter 10. */
@@ -188,5 +211,36 @@ object Exercises10Partial {
         loop(next, seen ++ next, depth + 1, reached)
       }
     loop(List(problem.initial), Set(problem.initial), 0, Map.empty)
+  }
+}
+
+/** SATPLAN with a disjunctive goal, for exercise 10.18. */
+object Exercises10Parity {
+  import aima.core.logic.propositional.{Clause, DPLLSatisfiable, Literal => Lit, Symbol => P}
+
+  /** One SAT call: the state symbols S_s_t and the action symbols A_a_t, with the goal holding at some step. */
+  def satPlanDisjunctive(transitions: Map[String, Map[String, String]], init: String, goal: String, tMax: Int)
+      : Option[List[String]] = {
+    val states  = transitions.keys.toList.sorted
+    val actions = transitions.values.flatMap(_.keys).toList.distinct.sorted
+    def s(x: String, t: Int): P = P(s"S_${x}_$t")
+    def a(x: String, t: Int): P = P(s"A_${x}_$t")
+    def pos(p: P): Lit = Lit(p)
+    def neg(p: P): Lit = Lit(p, positive = false)
+    val initial: List[Clause] = Set(pos(s(init, 0))) :: states.filterNot(_ == init).map(x => Set(neg(s(x, 0))))
+    val steps: List[Clause] = (0 until tMax).toList.flatMap { t =>
+      val oneAction  = Set(actions.map(x => pos(a(x, t))): _*)
+      val atMostOne  = actions.combinations(2).map { case List(x, y) => Set(neg(a(x, t)), neg(a(y, t))); case _ => Set.empty[Lit] }
+      val effects = for { x <- states; act <- actions } yield transitions(x).get(act) match {
+        case Some(next) => Set(neg(s(x, t)), neg(a(act, t)), pos(s(next, t + 1)))
+        case None       => Set(neg(s(x, t)), neg(a(act, t)))
+      }
+      val oneState = states.combinations(2).map { case List(x, y) => Set(neg(s(x, t + 1)), neg(s(y, t + 1))); case _ => Set.empty[Lit] }
+      oneAction :: atMostOne.toList ++ effects ++ oneState.toList
+    }
+    val goalSomewhere: Clause = (0 to tMax).map(t => pos(s(goal, t))).toSet
+    DPLLSatisfiable.solve((initial ++ steps :+ goalSomewhere).filter(_.nonEmpty).toSet).map { model =>
+      (0 until tMax).toList.map(t => actions.find(x => model.getOrElse(a(x, t), false)).getOrElse(actions.head))
+    }
   }
 }

@@ -78,6 +78,7 @@ class ChainingSpec extends Specification {
     }
     "answer a fact of the KB with the empty substitution" in {
       FOLBCAsk(kb, atom("Missile", M1)).headOption must beSome(Map.empty[Variable, Term])
+      FOLFCAsk(kb, atom("Missile", M1)) must beSome(Map.empty[Variable, Term])
     }
     "not prove what the KB does not entail" in {
       FOLFCAsk(kb, atom("Criminal", Nono)) must beNone

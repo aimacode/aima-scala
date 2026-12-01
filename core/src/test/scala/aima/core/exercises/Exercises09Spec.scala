@@ -235,6 +235,32 @@ class Exercises09Spec extends Specification {
     boundedFC(atom("Ancestor", mother(mother(v)), john), 5).map(Subst.term(_, v)) must beSome(john: Term)
     boundedFC(atom("Ancestor", mother(john), mother(mother(john))), 5) must beNone
   }
+
+  // 9-Inference-In-First-Order-Logic/ex_6
+  "ch09_ex6: the subsumption lattice of Employs(Mother(John), Father(Richard)) has 9 nodes and one top" in {
+    var fresh = 0
+    def generalizations(t: Term): List[Term] = {
+      fresh += 1
+      val variable: Term = Variable(s"v$fresh")
+      t match {
+        case Function(name, args) =>
+          variable :: args.foldRight(List(List.empty[Term]))((a, acc) => for { g <- generalizations(a); rest <- acc } yield g :: rest)
+            .map(Function(name, _))
+        case other => List(variable, other)
+      }
+    }
+    val base = atom("Employs", Function("Mother", List(Constant("John"))), Function("Father", List(Constant("Richard"))))
+    val lattice = base.args.foldRight(List(List.empty[Term]))((a, acc) => for { g <- generalizations(a); rest <- acc } yield g :: rest)
+      .map(Predicate("Employs", _))
+    def subsumes(p: Predicate, q: Predicate): Boolean = Subsumption.subsumes(List(FOLLiteral(p)), List(FOLLiteral(q)))
+    lattice.size must beEqualTo(9)
+    lattice.forall(node => Unify(node, base).isDefined && subsumes(node, base)) must beTrue
+    (for { p <- lattice; c <- lattice if p != c && subsumes(p, c) && !subsumes(c, p) } yield Unify(p, c).isDefined)
+      .forall(b => b) must beTrue
+    val top = lattice.filter(node => lattice.forall(subsumes(node, _)))
+    top.size must beEqualTo(1)
+    top.head.args.forall(_.isInstanceOf[Variable]) must beTrue
+  }
 }
 
 object Exercises09Spec {
