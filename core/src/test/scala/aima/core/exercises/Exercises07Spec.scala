@@ -47,6 +47,12 @@ class Exercises07Spec extends Specification {
     TTEntails(kb, w13) must beTrue
     PLResolution(kb, !p22) must beTrue
     PLResolution(kb, w13) must beTrue
+    // as in the community answer: alpha_2 holds in 16 worlds, alpha_3 in 8, the KB in one (a pit in [3,1] only, the
+    // wumpus in [1,3])
+    worlds.count(m => !m(p22)) must beEqualTo(16)
+    worlds.count(m => m(w13)) must beEqualTo(8)
+    worlds.filter(m => kb.isTrueIn(m).contains(true)).map(_.collect { case (s, true) => s.name }.toSet) must
+      beEqualTo(List(Set("P31", "W13")))
   }
 
   // 7-Logical-Agents/ex_2
@@ -148,6 +154,10 @@ class Exercises07Spec extends Specification {
     )
     equivalences.forall { case (x, y) => valid(x <=> y) } must beTrue
     valid((a ==> b) <=> (b ==> a)) must beFalse
+    // as in the community answer: the truth table of the distributivity of & over |
+    val rows = for { x <- List(true, false); y <- List(true, false); z <- List(true, false) } yield Map(a -> x, b -> y, c -> z)
+    rows.map(m => (a & (b | c)).isTrueIn(m)) must beEqualTo(rows.map(m => ((a & b) | (a & c)).isTrueIn(m)))
+    rows.flatMap(m => (a & (b | c)).isTrueIn(m)) must beEqualTo(List(true, true, true, false, false, false, false, false))
   }
 
   // 7-Logical-Agents/ex_12
@@ -176,12 +186,25 @@ class Exercises07Spec extends Specification {
       (big & dumb) | !dumb
     )
     sentences.map(classify) must beEqualTo(List("valid", "neither", "neither", "valid", "valid", "valid", "neither"))
+    // as in the community answer: the number of rows in which each sentence is true
+    sentences.map(s => (models(s.symbols).count(m => s.isTrueIn(m).contains(true)), 1 << s.symbols.size)) must
+      beEqualTo(List((2, 2), (3, 4), (3, 4), (4, 4), (8, 8), (4, 4), (3, 4)))
   }
 
   // 7-Logical-Agents/ex_15
   "ch07_ex15: resolution proves ~A & ~B from the clauses of the clausal-form exercise" in {
     PLResolution(clausalFormKB, !a & !b) must beTrue
     TTEntails(clausalFormKB, !a & !b) must beTrue
+    // as in the community answer: the resolution steps
+    CNF(clausalFormKB) must beEqualTo(
+      Set(lits("~A", "B", "E"), lits("~B", "A"), lits("~E", "A"), lits("~E", "D"), lits("~C", "~F", "~B"), lits("~E", "B"),
+        lits("~B", "F"), lits("~B", "C"))
+    )
+    resolvent(lits("~B", "F"), lits("~C", "~F", "~B")) must beEqualTo(lits("~B", "~C"))
+    resolvent(lits("~B", "~C"), lits("~B", "C")) must beEqualTo(lits("~B"))
+    resolvent(lits("~B"), lits("~E", "B")) must beEqualTo(lits("~E"))
+    resolvent(lits("~A", "B", "E"), lits("~B")) must beEqualTo(lits("~A", "E"))
+    resolvent(lits("~A", "E"), lits("~E")) must beEqualTo(lits("~A"))
   }
 
   // 7-Logical-Agents/ex_20
@@ -194,6 +217,10 @@ class Exercises07Spec extends Specification {
     all.combinations(5).forall(clauses => DPLLSatisfiable.solve(clauses.toSet).isDefined) must beTrue
     all.combinations(7).forall(clauses => DPLLSatisfiable.solve(clauses.toSet).isDefined) must beTrue
     DPLLSatisfiable.solve(all.toSet) must beNone
+    // as in the community answer: exactly one model is left
+    all.combinations(7).forall { clauses =>
+      models(List(a, b, c)).count(m => clauses.forall(_.exists(l => m(l.symbol) == l.positive))) == 1
+    } must beTrue
   }
 
   // 7-Logical-Agents/ex_21
@@ -202,6 +229,12 @@ class Exercises07Spec extends Specification {
     val kb = (a | b) & (!a | c) & (!b | d) & (!c | g) & (!d | g)
     PLResolution(kb, g) must beTrue
     TTEntails(kb, g) must beTrue
+    // as in the community answer: the resolution chain
+    resolvent(lits("A", "B"), lits("~A", "C")) must beEqualTo(lits("B", "C"))
+    resolvent(lits("B", "C"), lits("~B", "D")) must beEqualTo(lits("C", "D"))
+    resolvent(lits("C", "D"), lits("~C", "G")) must beEqualTo(lits("D", "G"))
+    resolvent(lits("D", "G"), lits("~D", "G")) must beEqualTo(lits("G"))
+    resolvent(lits("G"), lits("~G")) must beEqualTo(Set.empty[Literal])
   }
 
   // 7-Logical-Agents/ex_23
@@ -220,6 +253,11 @@ class Exercises07Spec extends Specification {
   "ch07_ex25: the clausal form of S1-S6 is equivalent to them, and DPLL finds a model of all of them" in {
     valid(fromClauses(CNF(clausalFormKB)) <=> clausalFormKB) must beTrue
     DPLLSatisfiable.satisfyingModel(clausalFormKB).map(completeAndCheck(clausalFormKB)) must beSome(true)
+    // as in the community answer: 8 clauses, and every model has A, B, E false
+    CNF(clausalFormKB).size must beEqualTo(8)
+    TTEntails(clausalFormKB, !a & !b & !e) must beTrue
+    DPLLSatisfiable.satisfyingModel(clausalFormKB).map(m => List(a, b, e).map(s => m.getOrElse(s, false))) must
+      beSome(List(false, false, false))
   }
 
   // 7-Logical-Agents/ex_26
@@ -254,6 +292,112 @@ class Exercises07Spec extends Specification {
     PLResolution(axioms & !s0 & a0, !s1) must beTrue
     TTEntails(axioms & !s0 & a0, !s1) must beTrue
     PLResolution(axioms & !s0 & b0, !s1) must beFalse
+    // as in the community answer: the five clauses of the axiom (plus a valid one), and the refutation
+    CNF(Symbol("S1") <=> ((Symbol("S0") & Symbol("A0")) | (!Symbol("S0") & Symbol("B0")))) must beEqualTo(
+      Set(lits("~S0", "~A0", "S1"), lits("S0", "~B0", "S1"), lits("~S1", "S0", "B0"), lits("~S1", "~S0", "A0"),
+        lits("~S1", "A0", "B0"), lits("~S1", "S0", "~S0"))
+    )
+    resolvent(lits("S1"), lits("~S1", "S0", "B0")) must beEqualTo(lits("S0", "B0"))
+    resolvent(lits("S0", "B0"), lits("~S0")) must beEqualTo(lits("B0"))
+    resolvent(lits("B0"), lits("~A0", "~B0")) must beEqualTo(lits("~A0"))
+    resolvent(lits("~A0"), lits("A0")) must beEqualTo(Set.empty[Literal])
+  }
+
+  // 7-Logical-Agents/ex_10
+  "ch07_ex10: of the 16 binary connectives 10 depend on both inputs" in {
+    val rows   = for { x <- List(true, false); y <- List(true, false) } yield (x, y)
+    val tables = (0 until 16).toList.map(bits => rows.indices.map(i => rows(i) -> ((bits >> i & 1) == 1)).toMap)
+    tables.size must beEqualTo(16) // as in the community answer
+    def dependsOn(table: Map[(Boolean, Boolean), Boolean], i: Int): Boolean =
+      rows.exists { case (x, y) => table((x, y)) != (if (i == 0) table((!x, y)) else table((x, !y))) }
+    val degenerate = tables.filterNot(t => dependsOn(t, 0) && dependsOn(t, 1))
+    degenerate.size must beEqualTo(6) // as in the community answer
+    tables.size - degenerate.size must beEqualTo(10) // as in the community answer
+    valid((b ==> a) <=> (!b | a)) must beTrue // as in the community answer
+    valid((a & !b) <=> !(a ==> b)) must beTrue // as in the community answer
+    valid(((a | b) & !(a & b)) <=> !(a <=> b)) must beTrue // as in the community answer
+  }
+
+  // 7-Logical-Agents/ex_14
+  "ch07_ex14: the clauses true everywhere but in one false world make a CNF equivalent to the sentence" in {
+    val symbols = List(a, b, c)
+    def cnfFromFalseWorlds(s: Sentence, vocabulary: List[Symbol]): Set[Clause] =
+      models(vocabulary).filter(m => s.isTrueIn(m).contains(false)).map(m => vocabulary.map(x => Literal(x, !m(x))).toSet).toSet
+    List((a <=> b) | c, a ==> (b & !c), !(!(a <=> b) <=> c), (a & b) | (c & !a)).forall { s =>
+      val clauses = cnfFromFalseWorlds(s, symbols)
+      // as in the community answer
+      clauses.size == 8 - models(symbols).count(m => s.isTrueIn(m).contains(true)) && valid(fromClauses(clauses) <=> s)
+    } must beTrue
+    cnfFromFalseWorlds(a & !a, List(a)).size must beEqualTo(2) // all 2^n clauses, as in the community answer
+    cnfFromFalseWorlds(a | !a, List(a)) must beEmpty // empty conjunction, as in the community answer
+  }
+
+  // 7-Logical-Agents/ex_22
+  "ch07_ex22: resolving two clauses with two complementary pairs gives only tautologies" in {
+    // every resolvent on one complementary pair, tautologies included
+    def resolvents(x: Clause, y: Clause): Set[Clause] = x.filter(l => y.contains(l.negated)).map(l => (x - l) ++ (y - l.negated))
+    // two complementary pairs: every resolvent is a tautology, as in the community answer
+    val two = resolvents(lits("P", "Q", "R"), lits("~P", "~Q", "S"))
+    two.size must beEqualTo(2)
+    two.forall(CNF.isTautology) must beTrue
+    PLResolution.plResolve(lits("P", "Q", "R"), lits("~P", "~Q", "S")) must beEmpty
+    // one complementary pair: a single resolvent
+    resolvents(lits("P", "R"), lits("~P", "S")).size must beEqualTo(1)
+    // a clause resolved with itself gives back the clause itself, as in the community answer
+    List(lits("P", "~P"), lits("P", "~P", "Q"), lits("P", "~P", "~Q")).forall(c => resolvents(c, c) == Set(c)) must beTrue
+  }
+
+  // 7-Logical-Agents/ex_31
+  "ch07_ex31: the successor-state axiom of Locked entails its value after Lock, Unlock or neither" in {
+    val List(locked0, locked1, lock0, unlock0) = List("Locked0", "Locked1", "Lock0", "Unlock0").map(Symbol(_))
+    // as in the community answer: Locked^1 <=> Lock^0 | (Locked^0 & ~Unlock^0)
+    val axiom = locked1 <=> (lock0 | (locked0 & !unlock0))
+    TTEntails(axiom & lock0 & !unlock0, locked1) must beTrue
+    TTEntails(axiom & unlock0 & !lock0, !locked1) must beTrue
+    TTEntails(axiom & locked0 & !lock0 & !unlock0, locked1) must beTrue
+    TTEntails(axiom & !locked0 & !lock0 & !unlock0, !locked1) must beTrue
+  }
+
+  // 7-Logical-Agents/ex_32
+  "ch07_ex32: after a breeze in [1,1] a pit in [2,1] has probability 5/9, so climbing out is better" in {
+    import aima.core.probability.{BayesNet, BayesNode, EnumerationAsk, RandomVariable}
+    // as in the community answer: after a breeze in [1,1], P(pit in [2,1]) = 0.2 / (1 - 0.8^2) = 5/9, and moving
+    // there is worth at most 4/9 * 1000 - 5/9 * 1000, against -1 for climbing out
+    val List(p12, p21, b11) = List("P12", "P21", "B11").map(RandomVariable.boolean)
+    val net = BayesNet(
+      List(
+        BayesNode.boolean(p12, Nil, Map(List.empty[Boolean] -> 0.2)),
+        BayesNode.boolean(p21, Nil, Map(List.empty[Boolean] -> 0.2)),
+        BayesNode.boolean(
+          b11,
+          List(p12, p21),
+          Map(List(true, true) -> 1.0, List(true, false) -> 1.0, List(false, true) -> 1.0, List(false, false) -> 0.0)
+        )
+      )
+    )
+    val p = EnumerationAsk(p21, Map(b11 -> true), net)(true)
+    p must beCloseTo(5.0 / 9, 1e-12)
+    (1 - p) * 1000 - p * 1000 must beLessThan(-1.0)
+  }
+
+  // 7-Logical-Agents/ex_34
+  "ch07_ex34: the successor-state axioms of the orientation keep exactly one orientation true" in {
+    // as in the community answer: the orientation axioms keep exactly one orientation true
+    val dirs = List("East", "North", "West", "South")
+    val List(left0, right0) = List("TurnLeft0", "TurnRight0").map(Symbol(_))
+    def facing(d: String, t: Int): Symbol = Symbol(s"Facing$d$t")
+    val axioms = Sentence.conjunction(dirs.indices.toList.map { i =>
+      val (d, r, l) = (dirs(i), dirs((i + 1) % 4), dirs((i + 3) % 4))
+      facing(d, 1) <=> ((facing(d, 0) & !left0 & !right0) | (facing(r, 0) & right0) | (facing(l, 0) & left0))
+    })
+    def exactlyOne(t: Int): Sentence =
+      Sentence.disjunction(dirs.map(facing(_, t))) &
+        Sentence.conjunction(dirs.combinations(2).toList.map { case List(x, y) => !(facing(x, t) & facing(y, t)) })
+    val kb = axioms & exactlyOne(0) & !(left0 & right0)
+    TTEntails(kb, exactlyOne(1)) must beTrue
+    TTEntails(kb & facing("North", 0) & left0, facing("West", 1)) must beTrue
+    TTEntails(kb & facing("North", 0) & right0, facing("East", 1)) must beTrue
+    TTEntails(kb & facing("South", 0) & !left0 & !right0, facing("South", 1)) must beTrue
   }
 
   import Exercises07Partial._
@@ -314,11 +458,15 @@ class Exercises07Spec extends Specification {
   // 7-Logical-Agents/ex_18
   "ch07_ex18: the implication chain of 5 variables has 6 solutions, all found by backtracking" in {
     implicationChain(5) must beTrue
+    // (n + 1)(n + 2) / 2 consistent nodes in the search tree, as in the community answer
+    consistentNodes(5) must beEqualTo(6 * 7 / 2)
   }
 
   // 7-Logical-Agents/ex_19
   "ch07_ex19: the implication chain of 4 variables has 5 solutions, all found by backtracking" in {
     implicationChain(4) must beTrue
+    // (n + 1)(n + 2) / 2 consistent nodes in the search tree, as in the community answer
+    consistentNodes(4) must beEqualTo(5 * 6 / 2)
   }
 
   // 7-Logical-Agents/ex_24
@@ -332,6 +480,12 @@ class Exercises07Spec extends Specification {
     val model  = dnfModel(dnf(cyclic, positive = true))
     model.flatMap(_.get(a)) must beSome(false)
     DPLLSatisfiable(cyclic) must beTrue
+    // as in the community answer: 8 terms, 4 of them consistent, and A false in the 3 models
+    val terms = dnf(cyclic, positive = true)
+    terms.size must beEqualTo(8)
+    terms.count(t => dnfModel(Set(t)).isDefined) must beEqualTo(4)
+    val cyclicModels = models(List(a, b, c)).filter(m => cyclic.isTrueIn(m).contains(true))
+    (cyclicModels.size, cyclicModels.forall(m => !m(a))) must beEqualTo((3, true))
   }
 
   // 7-Logical-Agents/ex_27
@@ -363,6 +517,11 @@ class Exercises07Spec extends Specification {
     DPLLSatisfiable.solve(kb + Set(Literal(x23))) must beNone
     DPLLSatisfiable.solve(kb + Set(Literal(x21))) must beSome
     DPLLSatisfiable.solve(kb + Set(Literal(x21, positive = false))) must beSome
+    // C(n, k+1) + C(n, k-1) clauses: 4 for a corner showing 2, at most 112 for 8 neighbours, as in the community answer
+    exactlyK(2, List(x11, x12, x13)).size must beEqualTo(4)
+    val eight = (0 until 8).toList.map(i => Symbol(s"X$i"))
+    (0 to 8).map(k => exactlyK(k, eight).size).max must beEqualTo(112)
+    exactlyK(4, eight).size must beEqualTo(112)
   }
 
   // 7-Logical-Agents/ex_35
@@ -419,6 +578,13 @@ object Exercises07Spec {
   /** True and False, as sentences over the symbol A. */
   val truth: Sentence   = a | !a
   val falsity: Sentence = a & !a
+
+  /** The clause of the literals, written as "A" or "~A". */
+  def lits(literals: String*): Clause =
+    literals.map(l => if (l.startsWith("~")) Literal(Symbol(l.drop(1)), positive = false) else Literal(Symbol(l))).toSet
+
+  /** The resolvent of two clauses with one complementary pair, by the resolution rule of the library. */
+  def resolvent(x: Clause, y: Clause): Clause = PLResolution.plResolve(x, y).head
 
   /** The sentences S1-S6 of the clausal-form exercise (7.25). */
   val clausalFormKB: Sentence =
@@ -515,6 +681,14 @@ object Exercises07Partial {
     }
 
   /** The implication chain X1 ==> X2 ==> ... ==> Xn as a CSP: its models are those of the sentence, n + 1 of them. */
+  /** The nodes of the search tree of the implication chain of n variables that are consistent with a solution. */
+  def consistentNodes(n: Int): Int = {
+    val xs       = (1 to n).toList.map(i => Symbol(s"X$i"))
+    val sentence = Sentence.conjunction(xs.zip(xs.drop(1)).map { case (x, y) => !x | y })
+    val found    = models(xs).filter(m => sentence.isTrueIn(m).contains(true)).map(m => xs.map(m))
+    found.flatMap(p => (0 to n).map(p.take)).toSet.size
+  }
+
   def implicationChain(n: Int): Boolean = {
     val xs       = (1 to n).toList.map(i => s"X$i")
     val sentence = Sentence.conjunction(xs.zip(xs.drop(1)).map { case (x, y) => !Symbol(x) | Symbol(y) })
