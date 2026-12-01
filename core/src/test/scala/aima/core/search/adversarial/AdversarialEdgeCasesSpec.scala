@@ -74,6 +74,9 @@ class AdversarialEdgeCasesSpec extends Specification {
     "value a terminal state by its utility" in {
       Expectiminimax.expectiminimaxValue(terminal, terminal.initialState) must beCloseTo(0.0, 1e-12)
     }
+    "value a terminal state of a stochastic game by its utility" in {
+      Expectiminimax.expectiminimaxValue(CertainRollGame, "b1") must beCloseTo(2.0, 1e-12)
+    }
     "ignore the outcomes of probability 0" in {
       (Expectiminimax.expectiminimaxDecision(CertainRollGame, "none")("root") must_== "b") and
         (Expectiminimax.expectiminimaxValue(CertainRollGame, "root") must beCloseTo(2.0, 1e-12))
