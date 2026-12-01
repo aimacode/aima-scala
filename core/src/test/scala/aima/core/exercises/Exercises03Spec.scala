@@ -8,7 +8,7 @@ import aima.core.search.informed.{
   Solution => RBFSSolution
 }
 import aima.core.search.problems.EightPuzzle.{EightPuzzleProblem, Move, NoMove, isSolvable, manhattanDistance}
-import aima.core.search.problems.{EightPuzzle, GridProblem}
+import aima.core.search.problems.{EightPuzzle, GridProblem, TravelingSalesmanProblem}
 import aima.core.search.problems.PourProblem.{NoPour, PourAction, WaterJugsProblem}
 import aima.core.search.problems.Romania._
 import aima.core.search.uninformed.{
@@ -209,6 +209,186 @@ class Exercises03Spec extends Specification {
     cities.forall(c => pathAlgorithm(1.0, c) == romaniaAStar.searchNode(new RomaniaRoadProblem(In(c), In(Bucharest)), straightLine, NoAction).map(_.cost)) must beTrue
     // w = 2 is greedy best-first search: from Arad it goes through Fagaras, 32 km longer than the optimum
     pathAlgorithm(2.0, Arad) must beSome(roadDistances(Arad)(Bucharest) + 32)
+  }
+
+  import Exercises03Partial._
+
+  // 3-Solving-Problems-By-Searching/ex_2
+  "ch03_ex2: breadth-first search solves the rewriting puzzle by legal steps, and ABABAECCEC never reaches E" in {
+    val problem = new Rewriting("ABBC")
+    val plan    = bfs(problem)
+    plan.map(_.size) must beSome(3)
+    val states = plan.toList.flatMap(_.scanLeft(problem.initialState)(problem.result))
+    states.lastOption must beSome("E")
+    states.zip(states.drop(1)).forall { case (s, t) => problem.actions(s).exists(a => problem.result(s, a) == t) } must
+      beTrue
+    bfs(new Rewriting("ABABAECCEC")) must beNone
+  }
+
+  // 3-Solving-Problems-By-Searching/ex_3
+  "ch03_ex3: the turning-point formulation of a maze finds an exit as near as the cell formulation, in fewer states" in {
+    val maze = Vector("#########", "#.......#", "#.#####.#", "#.#...#.#", "#.#.#.#..", "#...#...#", "#########")
+    val (start, exit) = ((3, 3), (8, 4))
+    val cells         = new MazeCells(maze, start, exit)
+    val points        = cells.free.filter(c => cells.isTurningPoint(c))
+    val full          = ucs(cells, "").map(_.cost)
+    val reduced       = ucs(new TurningPoints(cells), start).map(_.cost)
+    full must beSome(8)
+    reduced must beEqualTo(full)
+    points.size must beLessThan(cells.free.size)
+  }
+
+  // 3-Solving-Problems-By-Searching/ex_4
+  "ch03_ex4: coloring the nine sub-squares one at a time gives exactly the two checkerboards" in {
+    def neighbors(i: Int): List[Int] =
+      List(i - 3, i + 3, if (i % 3 > 0) i - 1 else -1, if (i % 3 < 2) i + 1 else -1).filter(j => j >= 0 && j < 9)
+    def isGoal(s: String): Boolean = s.length == 9 && s.indices.forall(i => neighbors(i).forall(j => s(j) != s(i)))
+    def expand(s: String): List[String] = if (s.length < 9) List(s + "R", s + "B") else Nil
+    @scala.annotation.tailrec
+    def enumerate(frontier: List[String], states: Int, solutions: List[String]): (Int, List[String]) = frontier match {
+      case Nil       => (states, solutions)
+      case s :: rest => enumerate(expand(s) ++ rest, states + 1, if (isGoal(s)) s :: solutions else solutions)
+    }
+    val (states, solutions) = enumerate(List(""), 0, Nil)
+    states must beEqualTo(1023)
+    solutions.sorted must beEqualTo(List("BRBRBRBRB", "RBRBRBRBR"))
+  }
+
+  // 3-Solving-Problems-By-Searching/ex_5
+  "ch03_ex5: two friends meet by A* with half the straight-line distance, while twice it can overestimate" in {
+    def d(i: City, j: City): Double = {
+      val ((x1, y1), (x2, y2)) = (locations(i), locations(j))
+      math.hypot((x1 - x2).toDouble, (y1 - y2).toDouble)
+    }
+    roadsFromCity.values.flatten.forall(road => d(road.from, road.to) <= road.cost) must beTrue
+    List((Arad, Bucharest), (Oradea, Eforie), (Timisoara, Neamt)).forall {
+      case (i, j) =>
+        val problem = new Meeting(i, j)
+        aStar(problem, (s: (City, City)) => d(s._1, s._2) / 2, (i, j)).map(_.cost) ==
+          ucs(problem, (i, j)).map(_.cost)
+    } must beTrue
+    List((Arad, Oradea), (Arad, Zerind), (Pitesti, Bucharest), (Sibiu, RimnicuVilcea), (Urziceni, Hirsova)).exists {
+      case (i, j) => ucs(new Meeting(i, j), (i, j)).exists(n => 2 * d(i, j) > n.cost)
+    } must beTrue
+  }
+
+  // 3-Solving-Problems-By-Searching/ex_9
+  "ch03_ex9: A* on the visibility graph of convex polygons finds the uniform-cost shortest path" in {
+    val problem = new Visibility(
+      List(Vector((2, 1), (5, 1), (5, 4), (2, 4)), Vector((6, 3), (9, 2), (8, 6)), Vector((3, 6), (6, 7), (4, 9))),
+      (0, 0),
+      (10, 8)
+    )
+    problem.inside((3.0, 2.0), problem.polygons.head) must beTrue
+    val astar = aStar(problem, (v: (Int, Int)) => math.floor(1000 * problem.distance(v, problem.goal)), problem.goal)
+    astar.map(_.cost) must beEqualTo(ucs(problem, problem.goal).map(_.cost))
+    astar.exists(_.cost > 1000 * problem.distance((0, 0), problem.goal)) must beTrue
+    val path = astar.toList.flatMap(n => nodePath(n).map(_.state))
+    path.zip(path.drop(1)).forall { case (v, w) => problem.visible(v, w) } must beTrue
+  }
+
+  // 3-Solving-Problems-By-Searching/ex_20
+  "ch03_ex20: iterative deepening with an in-place RESULT and its undo finds solutions as short as with copies" in {
+    val random = new Random(20L)
+    List.fill(4)(randomWalk(random, 8)).forall { state =>
+      val copies = intIDSPuzzle.search(new EightPuzzleProblem(state), NoMove) match {
+        case Success(DLSSolution(actions)) => Some(actions.size)
+        case _                             => None
+      }
+      copies.contains(inPlaceIterativeDeepening(state))
+    } must beTrue
+  }
+
+  // 3-Solving-Problems-By-Searching/ex_21
+  "ch03_ex21: iterative lengthening search finds the uniform-cost optimum on 8-puzzles and on a TSP" in {
+    val random = new Random(21L)
+    List.fill(3)(randomWalk(random, 6)).forall { state =>
+      val problem = new EightPuzzleProblem(state)
+      iterativeLengthening(problem).map(_._1) == ucs(problem, NoMove).map(_.cost)
+    } must beTrue
+    val points    = Vector((0, 0), (4, 0), (4, 3), (1, 5), (2, 2))
+    val distances = points.map(p => points.map(q => math.round(10 * math.hypot((p._1 - q._1).toDouble, (p._2 - q._2).toDouble)).toInt))
+    val tsp       = new TravelingSalesmanProblem(distances)
+    iterativeLengthening(tsp).map(_._1) must beEqualTo(ucs(tsp, -1).map(_.cost))
+  }
+
+  // 3-Solving-Problems-By-Searching/ex_24
+  "ch03_ex24: in the 3x3 vacuum world uniform-cost search and A* clean the top row in 7 steps" in {
+    val problem = new VacuumGrid((1, 1, Set((0, 0), (1, 0), (2, 0))))
+    val h       = (s: ((Int, Int, Set[(Int, Int)]))) => s._3.size.toDouble
+    val astar   = aStar(problem, h, "")
+    ucs(problem, "").map(_.cost) must beSome(7)
+    astar.map(_.cost) must beSome(7)
+    val plan = astar.toList.flatMap(n => nodePath(n).drop(1).map(_.action))
+    plan.foldLeft(problem.initialState)(problem.result)._3 must beEmpty
+  }
+
+  // 3-Solving-Problems-By-Searching/ex_33
+  "ch03_ex33: A* with the largest single-vehicle distance finds as few steps as breadth-first search" in {
+    List(2, 3).forall { n =>
+      val problem = new Vehicles(n)
+      val h       = (s: List[(Int, Int)]) => s.zip(problem.goal).map { case (p, g) => math.abs(p._1 - g._1) + math.abs(p._2 - g._2) }.max.toDouble
+      aStar(problem, h, Nil).map(_.cost) == bfs(problem).map(_.size)
+    } must beTrue
+  }
+
+  // 3-Solving-Problems-By-Searching/ex_34
+  "ch03_ex34: A* with the largest single-knight distance finds as few moves as breadth-first search" in {
+    List((((0, 0), (4, 4)), ((4, 4), (0, 0))), (((0, 0), (1, 0)), ((2, 2), (3, 3)))).forall {
+      case (start, goal) =>
+        val problem = new Knights(start, goal)
+        val h = (s: ((Int, Int), (Int, Int))) =>
+          math.max(knightDistance(s._1, goal._1), knightDistance(s._2, goal._2)).toDouble
+        aStar(problem, h, start).map(_.cost) == bfs(problem).map(_.size)
+    } must beTrue
+  }
+
+  // 3-Solving-Problems-By-Searching/ex_38
+  "ch03_ex38: A* with the MST heuristic finds the optimal tour, and the MST covers the way back" in {
+    val random = new Random(38L)
+    List.fill(3) {
+      val points    = Vector.fill(6)((random.nextInt(1000), random.nextInt(1000)))
+      val distances = points.map(p => points.map(q => math.round(math.hypot((p._1 - q._1).toDouble, (p._2 - q._2).toDouble)).toInt))
+      val tsp       = new TravelingSalesmanProblem(distances)
+      val best      = (1 to 5).toList.permutations.map(p => tsp.tourLength(0 :: p ::: List(0))).min
+      def check(state: List[Int], depth: Int): Boolean =
+        tsp.mstHeuristic(state) >= (if (tsp.isGoalState(state)) 0 else distances(state.last)(0) - 3) &&
+          (depth >= 3 || tsp.actions(state).forall(a => check(tsp.result(state, a), depth + 1)))
+      aStar(tsp, (s: List[Int]) => tsp.mstHeuristic(s), -1).map(_.cost).contains(best) && check(tsp.initialState, 0)
+    }.forall(b => b) must beTrue
+  }
+
+  // 3-Solving-Problems-By-Searching/ex_39
+  "ch03_ex39: Gaschnig's heuristic lies between the misplaced tiles and the true cost" in {
+    gaschnig(EightPuzzle.goal) must beEqualTo(0)
+    val random = new Random(39L)
+    List.fill(8)(randomWalk(random, 20)).forall { s =>
+      val cost = distancesFromGoal(s)
+      EightPuzzle.misplacedTiles(EightPuzzle.goal)(s) <= gaschnig(s) && gaschnig(s) <= cost
+    } must beTrue
+  }
+
+  // 3-Solving-Problems-By-Searching/ex_40
+  "ch03_ex40: every admissible 8-puzzle heuristic is optimal, and the better informed expand fewer nodes" in {
+    val heuristics: List[Vector[Int] => Double] = List(
+      EightPuzzle.misplacedTiles(EightPuzzle.goal),
+      s => gaschnig(s).toDouble,
+      manhattanDistance(EightPuzzle.goal),
+      s => linearConflict(s).toDouble
+    )
+    val random    = new Random(40L)
+    val instances = List.fill(4)(randomWalk(random, 24))
+    val results = instances.map { s =>
+      heuristics.map { h =>
+        val problem = new RecordingProblem(new EightPuzzleProblem(s))
+        (aStar(problem, h, NoMove).map(_.cost), problem.expanded.size)
+      }
+    }
+    results.forall(r => r.map(_._1).distinct.size == 1 && r.head._1.isDefined) must beTrue
+    val List(misplaced, gaschnigCount, manhattan, conflict) = heuristics.indices.toList.map(k => results.map(_(k)._2).sum)
+    conflict must beLessThanOrEqualTo(manhattan)
+    manhattan must beLessThanOrEqualTo(misplaced)
+    gaschnigCount must beLessThanOrEqualTo(misplaced)
   }
 }
 
@@ -453,5 +633,342 @@ object Exercises03Spec {
     implicit val nCT: ClassTag[HeuristicsNode[Vector[Int], Move]] = puzzleHNodeTag
     implicit val sCT: ClassTag[Vector[Int]]                       = puzzleTag
     implicit val aCT: ClassTag[Move]                              = moveTag
+  }
+}
+
+/** The problems and the searches of the exercises of chapter 3 that the library does not have. */
+object Exercises03Partial {
+
+  /** A* graph search of the library, as a function. */
+  def aStar[S, A](problem: Problem[S, A], h: S => Double, noAction: A): Option[CostNode[S, A]] = {
+    val tag: ClassTag[CostNode[S, A]] = classTag[CostNode[S, A]]
+    val search = new AStarSearch[S, A] {
+      implicit val nCT: ClassTag[CostNode[S, A]] = tag
+    }
+    search.searchNode(problem, h, noAction)
+  }
+
+  /** Uniform-cost search, i.e., A* with h = 0. */
+  def ucs[S, A](problem: Problem[S, A], noAction: A): Option[CostNode[S, A]] = aStar(problem, (_: S) => 0.0, noAction)
+
+  /** The nodes of the path to the node, from the root. */
+  def nodePath[S, A](node: CostNode[S, A]): List[CostNode[S, A]] = {
+    @scala.annotation.tailrec
+    def loop(n: CostNode[S, A], acc: List[CostNode[S, A]]): List[CostNode[S, A]] = n.parent match {
+      case None    => n :: acc
+      case Some(p) => loop(p, n :: acc)
+    }
+    loop(node, Nil)
+  }
+
+  /** Breadth-first graph search with the goal test on generation: the actions of a shortest solution. */
+  def bfs[S, A](problem: Problem[S, A]): Option[List[A]] = {
+    val seen                   = mutable.HashSet(problem.initialState)
+    val queue                  = mutable.Queue((problem.initialState, List.empty[A]))
+    var found: Option[List[A]] = if (problem.isGoalState(problem.initialState)) Some(Nil) else None
+    while (found.isEmpty && queue.nonEmpty) {
+      val (state, path) = queue.dequeue()
+      problem.actions(state).foreach { action =>
+        val next = problem.result(state, action)
+        if (found.isEmpty && !seen.contains(next)) {
+          seen += next
+          if (problem.isGoalState(next)) found = Some((action :: path).reverse)
+          else {
+            queue.enqueue((next, action :: path))
+            ()
+          }
+        }
+      }
+    }
+    found
+  }
+
+  /** The rewriting puzzle: AC = E, AB = BC, BB = E and Ex = x, used so that a sequence never grows. */
+  final class Rewriting(val initialState: String) extends Problem[String, (Int, String, String)] {
+    private val rules = List(("AC", "E"), ("AB", "BC"), ("BB", "E"), ("BC", "AB"))
+    def isGoalState(state: String): Boolean = state == "E"
+    def actions(state: String): List[(Int, String, String)] = {
+      val rewrites = rules.flatMap {
+        case (from, to) => state.indices.filter(i => state.startsWith(from, i)).map(i => (i, from, to))
+      }
+      val erasures = (0 until state.length - 1).filter(i => state(i) == 'E').map(i => (i, "E" + state(i + 1), state(i + 1).toString))
+      rewrites ++ erasures
+    }
+    def result(state: String, action: (Int, String, String)): String =
+      state.substring(0, action._1) + action._3 + state.substring(action._1 + action._2.length)
+    def stepCost(state: String, action: (Int, String, String), childPrime: String): Int = 1
+  }
+
+  private val compass: List[(String, (Int, Int))] = List("N" -> ((0, -1)), "E" -> ((1, 0)), "S" -> ((0, 1)), "W" -> ((-1, 0)))
+
+  /** A maze of free cells '.', moving one cell at a time. */
+  final class MazeCells(maze: Vector[String], val initialState: (Int, Int), val exit: (Int, Int))
+      extends Problem[(Int, Int), String] {
+    def open(c: (Int, Int)): Boolean =
+      c._2 >= 0 && c._2 < maze.size && c._1 >= 0 && c._1 < maze(c._2).length && maze(c._2)(c._1) == '.'
+    val free: List[(Int, Int)] = for { y <- maze.indices.toList; x <- maze(y).indices.toList if open((x, y)) } yield (x, y)
+    def isGoalState(state: (Int, Int)): Boolean = state == exit
+    def actions(state: (Int, Int)): List[String] =
+      compass.collect { case (d, (dx, dy)) if open((state._1 + dx, state._2 + dy)) => d }
+    def result(state: (Int, Int), action: String): (Int, Int) = {
+      val (dx, dy) = compass.toMap.apply(action)
+      (state._1 + dx, state._2 + dy)
+    }
+    def stepCost(state: (Int, Int), action: String, childPrime: (Int, Int)): Int = 1
+    /** A cell where one can turn, i.e., not the middle of a straight corridor, or the start or the exit. */
+    def isTurningPoint(c: (Int, Int)): Boolean = {
+      val ds = actions(c)
+      c == initialState || c == exit || !(ds == List("N", "S") || ds == List("E", "W"))
+    }
+  }
+
+  /** The maze with the turning points only, joined by the corridors between them. */
+  final class TurningPoints(cells: MazeCells) extends Problem[(Int, Int), (Int, Int)] {
+    private def corridors(p: (Int, Int)): List[((Int, Int), Int)] = compass.collect {
+      case (_, (dx, dy)) if cells.open((p._1 + dx, p._2 + dy)) =>
+        Iterator.iterate(((p._1 + dx, p._2 + dy), 1)) { case ((x, y), d) => ((x + dx, y + dy), d + 1) }
+          .find { case (c, _) => cells.isTurningPoint(c) }
+          .get
+    }
+    def initialState: (Int, Int)                              = cells.initialState
+    def isGoalState(state: (Int, Int)): Boolean               = cells.isGoalState(state)
+    def actions(state: (Int, Int)): List[(Int, Int)]          = corridors(state).map(_._1)
+    def result(state: (Int, Int), action: (Int, Int)): (Int, Int) = action
+    def stepCost(state: (Int, Int), action: (Int, Int), childPrime: (Int, Int)): Int =
+      corridors(state).collectFirst { case (c, d) if c == childPrime => d }.getOrElse(Int.MaxValue)
+  }
+
+  /** Two friends on the map of Romania move at the same time to neighboring cities, until they meet; a step costs
+    * the longer of the two roads.
+    */
+  final class Meeting(i: City, j: City) extends Problem[(City, City), (City, City)] {
+    private def road(a: City, b: City): Int = roadsFromCity(a).find(_.to == b).map(_.cost).getOrElse(Int.MaxValue)
+    def initialState: (City, City)                = (i, j)
+    def isGoalState(state: (City, City)): Boolean = state._1 == state._2
+    def actions(state: (City, City)): List[(City, City)] =
+      for { a <- roadsFromCity(state._1).map(_.to); b <- roadsFromCity(state._2).map(_.to) } yield (a, b)
+    def result(state: (City, City), action: (City, City)): (City, City) = action
+    def stepCost(state: (City, City), action: (City, City), childPrime: (City, City)): Int =
+      math.max(road(state._1, childPrime._1), road(state._2, childPrime._2))
+  }
+
+  /** The vertices of convex polygons (counterclockwise), the start and the goal; one moves straight between two
+    * vertices that see each other, at a cost of 1000 times the distance, rounded up.
+    */
+  final class Visibility(val polygons: List[Vector[(Int, Int)]], val initialState: (Int, Int), val goal: (Int, Int))
+      extends Problem[(Int, Int), (Int, Int)] {
+    private def cross(o: (Double, Double), a: (Double, Double), b: (Double, Double)): Double =
+      (a._1 - o._1) * (b._2 - o._2) - (a._2 - o._2) * (b._1 - o._1)
+    private def d(p: (Int, Int)): (Double, Double) = (p._1.toDouble, p._2.toDouble)
+    private def properCross(p: (Int, Int), q: (Int, Int), r: (Int, Int), s: (Int, Int)): Boolean =
+      cross(d(p), d(q), d(r)) * cross(d(p), d(q), d(s)) < 0 && cross(d(r), d(s), d(p)) * cross(d(r), d(s), d(q)) < 0
+    def inside(point: (Double, Double), polygon: Vector[(Int, Int)]): Boolean =
+      polygon.indices.forall(i => cross(d(polygon(i)), d(polygon((i + 1) % polygon.size)), point) > 0)
+    def distance(a: (Int, Int), b: (Int, Int)): Double = math.hypot((a._1 - b._1).toDouble, (a._2 - b._2).toDouble)
+    def visible(a: (Int, Int), b: (Int, Int)): Boolean = {
+      val middle = ((a._1 + b._1) / 2.0, (a._2 + b._2) / 2.0)
+      polygons.forall { polygon =>
+        !inside(middle, polygon) &&
+        polygon.indices.forall(i => !properCross(a, b, polygon(i), polygon((i + 1) % polygon.size)))
+      }
+    }
+    val vertices: List[(Int, Int)]                                = initialState :: goal :: polygons.flatten
+    def isGoalState(state: (Int, Int)): Boolean                   = state == goal
+    def actions(state: (Int, Int)): List[(Int, Int)]              = vertices.filter(w => w != state && visible(state, w))
+    def result(state: (Int, Int), action: (Int, Int)): (Int, Int) = action
+    def stepCost(state: (Int, Int), action: (Int, Int), childPrime: (Int, Int)): Int =
+      math.ceil(1000 * distance(state, childPrime)).toInt
+  }
+
+  val tagPuzzleNode: ClassTag[StateNode[Vector[Int], Move]] = classTag[StateNode[Vector[Int], Move]]
+
+  object puzzleDLS extends DepthLimitedTreeSearch[Vector[Int], Move] {
+    implicit val nCT: ClassTag[StateNode[Vector[Int], Move]] = tagPuzzleNode
+  }
+  object intIDSPuzzle extends IterativeDeepeningSearch[Vector[Int], Move] {
+    val depthLimitedTreeSearch: DepthLimitedTreeSearch[Vector[Int], Move] = puzzleDLS
+  }
+
+  /** Iterative deepening on one array of the 8-puzzle, moving the blank and moving it back: the solution length. */
+  def inPlaceIterativeDeepening(state: Vector[Int]): Int = {
+    val s     = state.toArray
+    val moves = List(-3, 3, -1, 1)
+    def legal(b: Int, m: Int): Boolean =
+      (m == -3 && b >= 3) || (m == 3 && b < 6) || (m == -1 && b % 3 != 0) || (m == 1 && b % 3 != 2)
+    def swap(i: Int, j: Int): Unit = {
+      val t = s(i)
+      s(i) = s(j)
+      s(j) = t
+    }
+    def dls(limit: Int): Int =
+      if (s.toVector == EightPuzzle.goal) 0
+      else if (limit == 0) -1
+      else {
+        val b = s.indexOf(0)
+        moves.iterator.filter(legal(b, _)).map { m =>
+          swap(b, b + m)
+          val r = dls(limit - 1)
+          swap(b, b + m)
+          r
+        }.find(_ >= 0).map(_ + 1).getOrElse(-1)
+      }
+    Iterator.from(0).map(dls).find(_ >= 0).get
+  }
+
+  /** Iterative lengthening: depth-first search bounded by the path cost, the bound raised each time to the lowest
+    * cost that exceeded it; the cost and the actions of the first solution.
+    */
+  def iterativeLengthening[S, A](problem: Problem[S, A]): Option[(Int, List[A])] = {
+    def search(bound: Int): (Option[(Int, List[A])], Int) = {
+      var next = Int.MaxValue
+      def dfs(state: S, cost: Int, path: List[A]): Option[(Int, List[A])] =
+        if (cost > bound) {
+          next = math.min(next, cost)
+          None
+        } else if (problem.isGoalState(state)) Some((cost, path.reverse))
+        else
+          problem.actions(state).iterator.map { a =>
+            val child = problem.result(state, a)
+            dfs(child, cost + problem.stepCost(state, a, child), a :: path)
+          }.collectFirst { case Some(r) => r }
+      val found = dfs(problem.initialState, 0, Nil)
+      (found, next)
+    }
+    @scala.annotation.tailrec
+    def loop(bound: Int): Option[(Int, List[A])] = search(bound) match {
+      case (Some(r), _)          => Some(r)
+      case (None, Int.MaxValue)  => None
+      case (None, next)          => loop(next)
+    }
+    loop(0)
+  }
+
+  /** The 3x3 vacuum world: the location of the agent and the dirty squares; y = 0 is the top row. */
+  final class VacuumGrid(val initialState: (Int, Int, Set[(Int, Int)])) extends Problem[(Int, Int, Set[(Int, Int)]), String] {
+    private val moves = List("Left" -> ((-1, 0)), "Right" -> ((1, 0)), "Up" -> ((0, -1)), "Down" -> ((0, 1)))
+    def isGoalState(state: (Int, Int, Set[(Int, Int)])): Boolean = state._3.isEmpty
+    def actions(state: (Int, Int, Set[(Int, Int)])): List[String] = {
+      val (x, y, dirt) = state
+      val go = moves.collect { case (m, (dx, dy)) if x + dx >= 0 && x + dx < 3 && y + dy >= 0 && y + dy < 3 => m }
+      if (dirt.contains((x, y))) "Suck" :: go else go
+    }
+    def result(state: (Int, Int, Set[(Int, Int)]), action: String): (Int, Int, Set[(Int, Int)]) = {
+      val (x, y, dirt) = state
+      if (action == "Suck") (x, y, dirt - ((x, y)))
+      else moves.toMap.get(action).fold(state) { case (dx, dy) => (x + dx, y + dy, dirt) }
+    }
+    def stepCost(state: (Int, Int, Set[(Int, Int)]), action: String, childPrime: (Int, Int, Set[(Int, Int)])): Int = 1
+  }
+
+  private val steps = List((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1))
+
+  /** n vehicles on an n x n grid, vehicle i from (i, 0) to (n - 1 - i, n - 1): each stays or moves one square, or
+    * hops over a vehicle next to it that stays; no two vehicles share a square or swap squares. An action is the
+    * list of the next positions.
+    */
+  final class Vehicles(n: Int) extends Problem[List[(Int, Int)], List[(Int, Int)]] {
+    val initialState: List[(Int, Int)] = (0 until n).toList.map(i => (i, 0))
+    val goal: List[(Int, Int)]         = (0 until n).toList.map(i => (n - 1 - i, n - 1))
+    private def inside(p: (Int, Int)): Boolean = p._1 >= 0 && p._1 < n && p._2 >= 0 && p._2 < n
+    def isGoalState(state: List[(Int, Int)]): Boolean = state == goal
+    def actions(state: List[(Int, Int)]): List[List[(Int, Int)]] = {
+      // the options of each vehicle: the next position and the vehicle it hops over, if any
+      val options = state.map {
+        case (x, y) =>
+          val plain = steps.map { case (dx, dy) => ((x + dx, y + dy), -1) }.filter(o => inside(o._1))
+          val hops = steps.drop(1).flatMap {
+            case (dx, dy) =>
+              val j = state.indexOf((x + dx, y + dy))
+              val land = (x + 2 * dx, y + 2 * dy)
+              if (j >= 0 && inside(land)) List((land, j)) else Nil
+          }
+          plain ++ hops
+      }
+      val combinations = options.foldRight(List(List.empty[((Int, Int), Int)])) { (opts, rest) =>
+        for { o <- opts; r <- rest } yield o :: r
+      }
+      combinations.filter { chosen =>
+        val positions = chosen.map(_._1)
+        val jumped    = chosen.map(_._2).filter(_ >= 0)
+        positions.distinct.size == positions.size &&
+        jumped.distinct.size == jumped.size &&
+        jumped.forall(j => positions(j) == state(j)) &&
+        state.indices.forall(a => state.indices.forall(b => a == b || !(positions(a) == state(b) && positions(b) == state(a))))
+      }.map(_.map(_._1))
+    }
+    def result(state: List[(Int, Int)], action: List[(Int, Int)]): List[(Int, Int)] = action
+    def stepCost(state: List[(Int, Int)], action: List[(Int, Int)], childPrime: List[(Int, Int)]): Int = 1
+  }
+
+  private val jumps = List((1, 2), (2, 1), (-1, 2), (-2, 1), (1, -2), (2, -1), (-1, -2), (-2, -1))
+  private def onBoard(p: (Int, Int)): Boolean = p._1 >= 0 && p._1 < 5 && p._2 >= 0 && p._2 < 5
+
+  /** One knight alone on the 5 x 5 board. */
+  final class Knight(val initialState: (Int, Int), goal: (Int, Int)) extends Problem[(Int, Int), (Int, Int)] {
+    def isGoalState(state: (Int, Int)): Boolean = state == goal
+    def actions(state: (Int, Int)): List[(Int, Int)] =
+      jumps.map { case (dx, dy) => (state._1 + dx, state._2 + dy) }.filter(onBoard)
+    def result(state: (Int, Int), action: (Int, Int)): (Int, Int) = action
+    def stepCost(state: (Int, Int), action: (Int, Int), childPrime: (Int, Int)): Int = 1
+  }
+
+  def knightDistance(from: (Int, Int), to: (Int, Int)): Int = bfs(new Knight(from, to)).map(_.size).getOrElse(Int.MaxValue)
+
+  /** Two knights that move at the same time (one of them may stay) and never share a square. */
+  final class Knights(val initialState: ((Int, Int), (Int, Int)), goal: ((Int, Int), (Int, Int)))
+      extends Problem[((Int, Int), (Int, Int)), ((Int, Int), (Int, Int))] {
+    def isGoalState(state: ((Int, Int), (Int, Int))): Boolean = state == goal
+    def actions(state: ((Int, Int), (Int, Int))): List[((Int, Int), (Int, Int))] = {
+      val (a, b) = state
+      for {
+        ja <- (0, 0) :: jumps
+        jb <- (0, 0) :: jumps
+        if ja != ((0, 0)) || jb != ((0, 0))
+        na = (a._1 + ja._1, a._2 + ja._2)
+        nb = (b._1 + jb._1, b._2 + jb._2)
+        if onBoard(na) && onBoard(nb) && na != nb
+      } yield (na, nb)
+    }
+    def result(state: ((Int, Int), (Int, Int)), action: ((Int, Int), (Int, Int))): ((Int, Int), (Int, Int)) = action
+    def stepCost(state: ((Int, Int), (Int, Int)), action: ((Int, Int), (Int, Int)), childPrime: ((Int, Int), (Int, Int))): Int = 1
+  }
+
+  /** Gaschnig's heuristic: the moves needed when any tile may swap with the blank. */
+  def gaschnig(state: Vector[Int]): Int = {
+    val goal = EightPuzzle.goal
+    @scala.annotation.tailrec
+    def loop(s: Vector[Int], moves: Int): Int = {
+      val b = s.indexOf(0)
+      if (b == 8) {
+        s.indices.find(i => s(i) != goal(i)) match {
+          case None        => moves
+          case Some(wrong) => loop(s.updated(b, s(wrong)).updated(wrong, 0), moves + 1)
+        }
+      } else {
+        // the blank is on the square of tile b + 1, which moves there
+        val i = s.indexOf(b + 1)
+        loop(s.updated(b, b + 1).updated(i, 0), moves + 1)
+      }
+    }
+    loop(state, 0)
+  }
+
+  /** The Manhattan distance plus two moves for each tile to take out of a row or a column to undo its conflicts. */
+  def linearConflict(state: Vector[Int]): Int = {
+    val goal = EightPuzzle.goal
+    val extra = (for { line <- 0 until 3; row <- List(true, false) } yield {
+      val squares = (0 until 3).map(k => if (row) line * 3 + k else k * 3 + line)
+      val targets = squares.map(state).filter { t =>
+        t != 0 && (if (row) goal.indexOf(t) / 3 == line else goal.indexOf(t) % 3 == line)
+      }.map(t => if (row) goal.indexOf(t) % 3 else goal.indexOf(t) / 3)
+      val conflicts =
+        if (targets.size == 2) { if (targets(0) > targets(1)) 1 else 0 }
+        else if (targets.size == 3) {
+          val inversions = List((0, 1), (0, 2), (1, 2)).count { case (i, j) => targets(i) > targets(j) }
+          if (inversions == 0) 0 else if (inversions == 3) 2 else 1
+        } else 0
+      2 * conflicts
+    }).sum
+    manhattanDistance(goal)(state).toInt + extra
   }
 }
