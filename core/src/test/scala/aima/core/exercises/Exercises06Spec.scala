@@ -78,13 +78,11 @@ class Exercises06Spec extends Specification {
     val random = new Random(14L)
     val variables = List("A", "B", "C", "D", "E")
     List.fill(30) {
-      val pairs = for {
-        (x, i) <- variables.zipWithIndex
-        y      <- variables.drop(i + 1)
-        if random.nextDouble() < 0.6
-      } yield (x, y)
+      val pairs = variables.zipWithIndex
+        .flatMap { case (x, i) => variables.drop(i + 1).map(y => (x, y)) }
+        .filter(_ => random.nextDouble() < 0.6)
       val allowed = pairs.map { pair =>
-        pair -> (for { a <- 0 to 3; b <- 0 to 3 if random.nextDouble() < 0.5 } yield (a, b)).toSet
+        pair -> (for { a <- 0 to 3; b <- 0 to 3 } yield (a, b)).filter(_ => random.nextDouble() < 0.5).toSet
       }.toMap
       val csp = CSP[String, Int](
         variables,
