@@ -121,7 +121,7 @@ class SATSolversSpec extends Specification {
       CDCLSatisfiable.satisfyingModel(!A).flatMap(_.get(A)) must beSome(false)
     }
     "satisfy the empty set of clauses with the empty model, and no set with the empty clause" in {
-      DPLLSatisfiable.solve(Set.empty[Clause]) must beSome(Map.empty[Symbol, Boolean])
+      DPLLSatisfiable.solve(Set.empty[Clause]).map(_.isEmpty) must beSome(true)
       DPLLSatisfiable.solve(Set(Set.empty[Literal])) must beNone
     }
     "evaluate a sentence in the empty model as unknown, and a tautology clause as a tautology" in {
