@@ -54,6 +54,9 @@ class Exercises02Spec extends Specification {
       val (score, _) = recomputedScore(reflexAgent(), place, steps)
       EnvironmentSimulator.testAgent(reflexAgent, List(place), steps, new VacuumPerformanceMeasure) == score
     } must beTrue
+    // the reflex agent averages 1999.25 over the 8 configurations, as in the community answer
+    EnvironmentSimulator.testAgent(reflexAgent, allConfigurations, 1000, new VacuumPerformanceMeasure) must
+      beEqualTo(1999.25)
   }
 
   // 2-Intelligent-Agent/ex_12
@@ -64,6 +67,10 @@ class Exercises02Spec extends Specification {
     val average = runs.map(_._1).sum / runs.size
     EnvironmentSimulator.testAgent(reflexAgent, allConfigurations, steps, new VacuumPerformanceMeasure) must
       beCloseTo(average, 1e-9)
+    // as in the community answer
+    val scores = allConfigurations.map(place => recomputedScore(reflexAgent(), place, 1000)._1)
+    scores must beEqualTo(List(2000.0, 2000.0, 1999.0, 2000.0, 2000.0, 1999.0, 1998.0, 1998.0))
+    scores.sum / 8 must beEqualTo(1999.25)
   }
 
   import Exercises02Models._
@@ -78,6 +85,13 @@ class Exercises02Spec extends Specification {
       val best = sequences.map(seq => scoreOf(config, seq, 0)).max
       runTwoSquare(reflexTwoSquare, config, steps, 0)._1 == best
     } must beTrue
+    // over 1000 steps, starting in A, as in the community answer
+    List((false, false) -> 2000, (true, false) -> 2000, (false, true) -> 1999, (true, true) -> 1998).map {
+      case ((a, b), _) => runTwoSquare(reflexTwoSquare, (0, a, b), 1000, 0)._1
+    } must beEqualTo(List(2000, 2000, 1999, 1998))
+    // going to B first when both are dirty scores 1996, as in the community answer
+    scoreOf((0, true, true), List("Right", "Suck", "Left", "Suck") ++ List.fill(996)("NoOp"), 0) must
+      beEqualTo(1996)
   }
 
   // 2-Intelligent-Agent/ex_13
@@ -124,6 +138,27 @@ class Exercises02Spec extends Specification {
       t += 1
     }
     visited.toSet must beEqualTo(reachable)
+    // the explorer that keeps its position by dead reckoning and explores depth first finds every reachable square
+    // and the dirt in these steps, as in the community answer
+    val layouts = List(
+      (6, 6, Set.empty[(Int, Int)], Set((2, 2), (3, 3), (1, 4))),
+      (7, 5, Set((3, 1), (3, 2)), Set((4, 1), (2, 3), (5, 3))),
+      (8, 6, Set((2, 2), (3, 2), (5, 3), (5, 4)), Set((4, 3), (6, 1), (1, 4)))
+    )
+    layouts.map {
+      case (width, height, walls, dirt) =>
+        val explored = new Room(width, height, walls, dirt)
+        val cells    = explored.reachable
+        val explorer = new BumpOnlyExplorer
+        val seen     = scala.collection.mutable.Set(explored.position)
+        var done     = -1
+        for (t <- 1 to 16 * cells.size) {
+          explored.step(explorer.act)
+          seen += explored.position
+          if (done < 0 && seen.toSet == cells && explored.dirt.isEmpty) done = t
+        }
+        (cells.size, done)
+    } must beEqualTo(List((16, 36), (13, 35), (20, 79)))
   }
 }
 
@@ -200,19 +235,24 @@ object Exercises02Models {
   /** A square room of the given size with walls all around, obstacles and dirt; the agent starts at (1, 1) facing
     * right and perceives whether its square is dirty and whether its last move bumped.
     */
-  final class Room(size: Int, obstacles: Set[(Int, Int)], initialDirt: Set[(Int, Int)]) {
+  final class Room(width: Int, height: Int, obstacles: Set[(Int, Int)], initialDirt: Set[(Int, Int)]) {
+    def this(size: Int, obstacles: Set[(Int, Int)], initialDirt: Set[(Int, Int)]) =
+      this(size, size, obstacles, initialDirt)
+
     var dirt: Set[(Int, Int)] = initialDirt
     var position: (Int, Int)  = (1, 1)
     var heading: Int          = 0
     var bumped: Boolean       = false
 
     def blocked(cell: (Int, Int)): Boolean =
-      cell._1 <= 0 || cell._2 <= 0 || cell._1 >= size - 1 || cell._2 >= size - 1 || obstacles.contains(cell)
+      cell._1 <= 0 || cell._2 <= 0 || cell._1 >= width - 1 || cell._2 >= height - 1 || obstacles.contains(cell)
 
     def step(program: ((Boolean, Boolean)) => String): Unit =
       program((dirt.contains(position), bumped)) match {
         case "Suck" =>
           dirt -= position
+          bumped = false
+        case "NoOp" =>
           bumped = false
         case "TurnLeft" =>
           heading = (heading + 3) % 4
@@ -236,6 +276,65 @@ object Exercises02Models {
           loop(rest ++ next, seen ++ next)
       }
       loop(List((1, 1)), Set((1, 1)))
+    }
+  }
+
+  /** A reflex agent with state that uses only the dirt and bump percepts: it keeps its position relative to the start
+    * by dead reckoning and explores depth first, trying the directions right, left, up and down in this order.
+    */
+  final class BumpOnlyExplorer {
+    private val order   = List(0, 2, 3, 1)
+    private var pos     = (0, 0)
+    private var heading = 0
+    private val visited = scala.collection.mutable.Set((0, 0))
+    private val blocked = scala.collection.mutable.Set.empty[(Int, Int)]
+    private var path    = List.empty[(Int, Int)]
+    private var pending = Option.empty[(Int, Boolean)]
+    private var plan    = List.empty[String]
+
+    private def neighbour(d: Int): (Int, Int) = (pos._1 + directions(d)._1, pos._2 + directions(d)._2)
+
+    private def go(d: Int, backtracking: Boolean): Unit = {
+      val turns = ((d - heading) % 4 + 4) % 4
+      plan = (if (turns == 3) List("TurnLeft") else List.fill(turns)("TurnRight")) :+ "Forward"
+      pending = Some((d, backtracking))
+    }
+
+    def act(percept: (Boolean, Boolean)): String = {
+      val (dirty, bump) = percept
+      if (dirty) "Suck"
+      else if (plan.nonEmpty) {
+        val action = plan.head
+        plan = plan.tail
+        if (action == "TurnRight") heading = (heading + 1) % 4
+        else if (action == "TurnLeft") heading = (heading + 3) % 4
+        action
+      } else {
+        pending.foreach {
+          case (d, backtracking) =>
+            pending = None
+            val target = neighbour(d)
+            if (bump) blocked += target
+            else {
+              if (!backtracking) path = pos :: path
+              pos = target
+              visited += target
+            }
+        }
+        order.find(d => !visited.contains(neighbour(d)) && !blocked.contains(neighbour(d))) match {
+          case Some(d) =>
+            go(d, backtracking = false)
+            act(percept)
+          case None =>
+            path match {
+              case Nil => "NoOp"
+              case back :: rest =>
+                path = rest
+                go(directions.indexOf((back._1 - pos._1, back._2 - pos._2)), backtracking = true)
+                act(percept)
+            }
+        }
+      }
     }
   }
 
