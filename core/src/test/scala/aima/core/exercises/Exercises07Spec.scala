@@ -1,9 +1,21 @@
 package aima.core.exercises
 
+import aima.core.environment.wumpus.{
+  Grid,
+  OneCNFWumpusAgentProgram,
+  OneCNFWumpusState,
+  Room,
+  WumpusCave,
+  WumpusKB,
+  WumpusLiterals,
+  WumpusWorld,
+  WumpusWorldState
+}
 import aima.core.logic.propositional._
 import aima.core.search.csp.{BacktrackingSearch, CSP}
 import org.specs2.mutable.Specification
 
+import scala.annotation.tailrec
 import scala.util.Random
 
 /**
@@ -352,6 +364,46 @@ class Exercises07Spec extends Specification {
     DPLLSatisfiable.solve(kb + Set(Literal(x21))) must beSome
     DPLLSatisfiable.solve(kb + Set(Literal(x21, positive = false))) must beSome
   }
+
+  // 7-Logical-Agents/ex_35
+  "ch07_ex35: a 1-CNF belief state is sound, misses P31 in figure 7.2, and with B and S is complete" in {
+    import Exercises07Wumpus._
+    import WumpusKB.{pit, wumpus}
+    // the world of figure 7.2: [2,1] is breezy, [1,2] is not, so only the full KB knows P31
+    val figure72 = WumpusCave(grid, Room(1, 3), Set(Room(3, 1), Room(3, 3), Room(4, 4)), Room(2, 3))
+    val beliefs = List(false, true).map { extra =>
+      val trace  = runAgent(figure72, extra, 50)
+      val states = trace.map(_._2)
+      val state  = states.find(_.observations.keySet == Set(Room(1, 1), Room(2, 1), Room(1, 2))).get
+      (fullKB(state).get(pit(Room(3, 1))), fullKB(state).get(wumpus(Room(1, 3))), state.belief)
+    }
+    beliefs.map(b => (b._1, b._2)) must_== List((Some(true), Some(true)), (Some(true), Some(true)))
+    beliefs(0)._3.get(pit(Room(3, 1))) must beNone
+    beliefs(0)._3.get(wumpus(Room(1, 3))) must beSome(true)
+    beliefs(1)._3.get(pit(Room(3, 1))) must beSome(true)
+    // on random caves the 1-CNF belief state is sound, and with B and S it is complete
+    val pitsAndWumpus = grid.rooms.flatMap(r => List(pit(r), wumpus(r))).toSet
+    val checks = List(false, true).map { extra =>
+      (0 until 80).toList.flatMap { seed =>
+        val trace = runAgent(WumpusCave.random(grid, new Random(seed.toLong)), extra, 200)
+        trace.zip(trace.tail).map {
+          case ((before, known), (after, state)) =>
+            val full   = fullKB(state)
+            val belief = state.belief.filter { case (k, _) => pitsAndWumpus(k) }
+            val square = after.agent
+            val entersUnsafe = square != before.agent &&
+              (fullKB(known).get(pit(square)).contains(true) || fullKB(known).get(wumpus(square)).contains(true))
+            (belief.forall { case (k, v) => full.get(k).contains(v) }, belief == full, entersUnsafe)
+        }
+      }
+    }
+    checks.flatten.forall(_._1) must beTrue
+    checks(1).forall(_._2) must beTrue
+    val unsafeEntries = checks.map(_.count(_._3))
+    // only the agent without the extra symbols walks into squares the full KB proves unsafe
+    unsafeEntries(1) must_== 0
+    unsafeEntries(0) must beGreaterThan(0)
+  }
 }
 
 object Exercises07Spec {
@@ -509,4 +561,47 @@ object Exercises07Partial {
     val atMost  = xs.combinations(k + 1).map(_.map(x => Literal(x, positive = false)).toSet)
     (atLeast ++ atMost).filter(_.nonEmpty).toSet
   }
+}
+
+/** The runs of the 1-CNF wumpus agent of exercise 7.35. */
+object Exercises07Wumpus {
+  import WumpusKB._
+
+  val grid: Grid = Grid(4, 4)
+
+  /** The states of the world and of the agent after each action of a run in the cave, from the start until the
+    * agent dies or climbs out.
+    */
+  def runAgent(cave: WumpusCave, extraSymbols: Boolean, steps: Int): List[(WumpusWorldState, OneCNFWumpusState)] =
+    runProgram(new OneCNFWumpusAgentProgram(grid, extraSymbols), cave, steps)
+
+  /** The same for any program of the 1-CNF agent. */
+  def runProgram(
+      program: OneCNFWumpusAgentProgram,
+      cave: WumpusCave,
+      steps: Int
+  ): List[(WumpusWorldState, OneCNFWumpusState)] = {
+    @tailrec def loop(
+        world: WumpusWorldState,
+        state: OneCNFWumpusState,
+        trace: List[(WumpusWorldState, OneCNFWumpusState)],
+        n: Int
+    ): List[(WumpusWorldState, OneCNFWumpusState)] =
+      if (n == 0 || !world.agentAlive || world.climbedOut) trace.reverse
+      else {
+        val (action, next) = program.agentFunction(WumpusWorld.percept(world), state)
+        val after          = WumpusWorld.execute(world, action)
+        loop(after, next, (after, next) :: trace, n - 1)
+      }
+    val start = WumpusWorldState(cave)
+    loop(start, program.initialState, List((start, program.initialState)), steps)
+  }
+
+  /** What the whole history of percepts entails: the literals over the pits and the wumpus. */
+  def fullKB(state: OneCNFWumpusState): WumpusLiterals.Literals =
+    WumpusLiterals
+      .entailed(grid, state.observations.toList.flatMap {
+        case (r, (b, s)) => List(breeze(r) -> b, stench(r) -> s, pit(r) -> false, wumpus(r) -> false)
+      }.toMap)
+      .get
 }

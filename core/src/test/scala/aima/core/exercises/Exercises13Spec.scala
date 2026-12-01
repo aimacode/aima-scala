@@ -1,10 +1,12 @@
 package aima.core.exercises
 
 import aima.core.probability.DentistDomain.{catchVariable, cavity, joint, toothache}
+import aima.core.environment.wumpus.{ProbabilisticWumpusAgent, Room, WumpusCave}
 import aima.core.learning.{DataSet, NaiveBayes}
 import aima.core.probability._
 import org.specs2.mutable.Specification
 
+import scala.math.Ordering.Double.TotalOrdering
 import scala.util.Random
 
 /**
@@ -253,6 +255,25 @@ class Exercises13Spec extends Specification {
     math.abs(cond("P13", breezes) - independent("P13")) must beGreaterThan(1e-3)
     math.abs(cond("P22", breezes) - independent("P22")) must beGreaterThan(1e-3)
   }
+
+  // 13-Quantifying-Uncertainity/ex_31
+  "ch13_ex31: with no safe square left, the wumpus agent risks the square least likely to hold a pit or the wumpus" in {
+    import Exercises07Wumpus.{grid, runProgram}
+    val program = ProbabilisticWumpusAgent.program(grid)
+    val risks = (0 until 30).toList.flatMap { seed =>
+      val trace = runProgram(program, WumpusCave.random(grid, new Random(seed.toLong)), 200)
+      trace.zip(trace.tail).collect {
+        case ((_, before), (_, state)) if state.risks.size > before.risks.size =>
+          // no unvisited square was provably safe, and the target is the least dangerous by enumeration
+          val (target, candidates) = state.risks.last
+          val noSafe               = grid.rooms.filterNot(state.visited).forall(r => !program.safe(state.belief, r))
+          val danger               = Exercises13Wumpus.dangerByEnumeration(state.observations, candidates)
+          noSafe && math.abs(danger(target) - danger.values.min) < 1e-12
+      }
+    }
+    risks.forall(identity) must beTrue
+    risks.size must beGreaterThan(10)
+  }
 }
 
 object Exercises13Spec {
@@ -271,4 +292,34 @@ object Exercises13Spec {
 
   def bayes(prior: Double, sensitivity: Double, falsePositive: Double): Double =
     prior * sensitivity / (prior * sensitivity + (1 - prior) * falsePositive)
+}
+
+/** The danger of the squares of the wumpus world of exercise 13.31, from the full joint distribution. */
+object Exercises13Wumpus {
+
+  private def neighbours(r: Room): List[Room] =
+    List(Room(r.x - 1, r.y), Room(r.x + 1, r.y), Room(r.x, r.y - 1), Room(r.x, r.y + 1))
+      .filter(n => n.x >= 1 && n.x <= 4 && n.y >= 1 && n.y <= 4)
+
+  /** P(pit or wumpus) of each candidate square, from the joint distribution of the pits of the frontier (section
+    * 13.6) and by counting the squares of the wumpus.
+    */
+  def dangerByEnumeration(observations: Map[Room, (Boolean, Boolean)], candidates: List[Room]): Map[Room, Double] = {
+    val frontier = observations.keys.toList.flatMap(neighbours).distinct.filterNot(observations.contains)
+    val worlds = frontier.foldRight(List(Set.empty[Room]))((r, rest) => rest ++ rest.map(_ + r)).map { holes =>
+      val agrees = observations.forall { case (s, (b, _)) => b == neighbours(s).exists(holes) }
+      (holes, if (agrees) frontier.map(r => if (holes(r)) 0.2 else 0.8).product else 0.0)
+    }
+    val total = worlds.map(_._2).sum
+    val wumpus = (for {
+      x <- 1 to 4
+      y <- 1 to 4
+    } yield Room(x, y)).filter { w =>
+      w != Room(1, 1) && !observations.contains(w) && observations.forall { case (s, (_, st)) => st == neighbours(s).contains(w) }
+    }
+    candidates.map { r =>
+      val pPit = if (frontier.contains(r)) worlds.collect { case (holes, p) if holes(r) => p }.sum / total else 0.2
+      r -> (1 - (1 - pPit) * (1 - (if (wumpus.contains(r)) 1.0 / wumpus.size else 0.0)))
+    }.toMap
+  }
 }

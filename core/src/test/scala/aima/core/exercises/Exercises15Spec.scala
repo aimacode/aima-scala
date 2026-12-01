@@ -1,13 +1,18 @@
 package aima.core.exercises
 
 import aima.core.probability.temporal.{
+  BumpAndTurn,
   DynamicBayesNet,
   ForwardBackward,
   HiddenMarkovModel,
   KalmanFilter,
   Matrix,
+  MazeLocalization,
+  MazeState,
+  RandomWalk,
   SliceNode,
   SliceParent,
+  SouthEastBias,
   Viterbi
 }
 import aima.core.probability.{BayesNet, EliminationAsk, EnumerationAsk, Event, RandomVariable}
@@ -180,6 +185,51 @@ class Exercises15Spec extends Specification {
       val noisy            = observations.foldLeft(noisyHmm.prior)(noisyHmm.forward)
       noisy.indices.maxBy(noisy) == exact.indices.maxBy(exact)
     } must beTrue
+  }
+
+  // 15-Probabilistic-Reasoning-Over-Time/ex_7
+  "ch15_ex7: a robot biased to the southeast is localized better by its own model than by the random-walk HMM" in {
+    import Exercises15Maze._
+    // the excess error of the fixed model grows with the bias of the robot it does not know
+    excessError(0.9, 0 until 150) must beGreaterThan(excessError(0.0, 0 until 150))
+  }
+
+  // 15-Probabilistic-Reasoning-Over-Time/ex_8
+  "ch15_ex8: with the heading in the state, Viterbi tracks a bump-and-turn robot far better than a random walk" in {
+    import Exercises15Maze._
+    val (bumpStates, bump) = (maze.states(BumpAndTurn), maze.hmm(0.2, BumpAndTurn))
+    val (walkStates, walk) = (maze.states(RandomWalk), maze.hmm(0.2, RandomWalk))
+    val errors = (0 until 20).map { seed =>
+      val (truth, evidence) = bump.sample(30, new Random(seed.toLong))
+      val actual            = truth.map(bumpStates)
+      (pathError(Viterbi(evidence, bump)._1.map(bumpStates), actual), pathError(Viterbi(evidence, walk)._1.map(walkStates), actual))
+    }
+    errors.map(_._1).sum must beLessThan(0.5 * errors.map(_._2).sum)
+  }
+
+  // 15-Probabilistic-Reasoning-Over-Time/ex_9
+  "ch15_ex9: the mixture of the three policies identifies the one the robot follows, and tracks it almost as well" in {
+    import Exercises15Maze._
+    val policies = List(RandomWalk, SouthEastBias(0.9), BumpAndTurn)
+    val models   = policies.map(maze.hmm(0.2, _))
+    val observer = HiddenMarkovModel.mixture(models, List.fill(3)(1.0 / 3))
+    val block    = HiddenMarkovModel.components(models)
+    val runs = policies.indices.toList.map { k =>
+      (0 until 20).toList.map { seed =>
+        val (truth, evidence) = models(k).sample(40, new Random(seed.toLong))
+        val actual            = truth.map(maze.states(policies(k)))
+        // the filtered distribution of the mixture, summed over each policy, is its posterior
+        val f         = evidence.foldLeft(observer.prior)(observer.forward)
+        val posterior = (0 until 3).map(j => f.indices.filter(block(_) == j).map(f).sum)
+        val best      = posterior.indices.maxBy(posterior)
+        def tracked(j: Int) = pathError(Viterbi(evidence, models(j))._1.map(maze.states(policies(j))), actual)
+        (best == k, tracked(k), tracked(best))
+      }
+    }
+    runs.map(_.count(_._1)).forall(_ >= 16) must beTrue
+    // tracking with the policy the observer picks costs little more than knowing it
+    val all = runs.flatten
+    all.map(_._3).sum / all.size must beLessThanOrEqualTo(all.map(_._2).sum / all.size + 0.5)
   }
 
   // 15-Probabilistic-Reasoning-Over-Time/ex_10
@@ -379,5 +429,48 @@ object Exercises15Parity {
     val center    = ((n - 1) / 2.0, (m - 1) / 2.0)
     val baseline  = truth.map(t => math.abs(states(t)._1 - center._1) + math.abs(states(t)._2 - center._2))
     (errors.drop(5).sum.toDouble / errors.drop(5).size, baseline.drop(5).sum / baseline.drop(5).size)
+  }
+}
+
+/** The maze localization of exercises 15.7 to 15.9. */
+object Exercises15Maze {
+
+  val maze: MazeLocalization = MazeLocalization(
+    Vector(
+      "##################",
+      "#....#.....##....#",
+      "#.##...#.#....#..#",
+      "#..#.#...#.##...##",
+      "#....#.#......#..#",
+      "##################"
+    )
+  )
+
+  /** The mean Manhattan distance between the squares of two state sequences. */
+  def pathError(path: List[MazeState], truth: List[MazeState]): Double =
+    path.zip(truth).map { case (a, b) => math.abs(a.cell._1 - b.cell._1) + math.abs(a.cell._2 - b.cell._2) }.sum.toDouble /
+      truth.size
+
+  /** The mean error of the most likely square of the filtered distribution. */
+  def localizationError(model: HiddenMarkovModel[List[Boolean]], truth: List[MazeState], evidence: List[List[Boolean]]): Double = {
+    val states = maze.states(RandomWalk)
+    val guesses = evidence.scanLeft(model.prior)(model.forward).tail.map(f => states(f.indices.maxBy(f)))
+    pathError(guesses, truth)
+  }
+
+  /** The mean localization error of the random-walk HMM with uniform prior minus that of the true model, for a robot
+    * that starts in the northwest of the maze and moves southeast with the given bias.
+    */
+  def excessError(bias: Double, seeds: Range): Double = {
+    val fixed     = maze.hmm(0.2, RandomWalk)
+    val robot     = maze.hmm(0.2, SouthEastBias(bias))
+    val states    = maze.states(RandomWalk)
+    val northwest = states.map(s => if (s.cell._1 <= 2 && s.cell._2 <= 8) 1.0 else 0.0)
+    val trueModel = robot.copy(prior = northwest.map(_ / northwest.sum))
+    seeds.map { seed =>
+      val (truth, evidence) = robot.sample(30, new Random(seed.toLong), northwest)
+      val actual            = truth.map(states)
+      localizationError(fixed, actual, evidence) - localizationError(trueModel, actual, evidence)
+    }.sum / seeds.size
   }
 }

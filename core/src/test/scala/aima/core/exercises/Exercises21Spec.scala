@@ -3,6 +3,7 @@ package aima.core.exercises
 import aima.core.learning.reinforcement.FourByThreeWorld.{Cell, Move}
 import aima.core.learning.reinforcement._
 import aima.core.mdp.{GridAction, MDP, ValueIteration}
+import aima.core.search.problems.{TicTacToe, TicTacToeState}
 import org.specs2.mutable.Specification
 
 import scala.collection.mutable
@@ -115,6 +116,28 @@ class Exercises21Spec extends Specification {
       leastSquaresResidual(seen.map { case (x, y) => Vector(1.0, x.toDouble, y.toDouble) }, seen.map(learned.u)) / seen.size
     }
     residuals.head must beLessThan(residuals(1) / 4)
+  }
+
+  // 21-Reinforcement-Learning/ex_9
+  "ch21_ex9: a tic-tac-toe evaluation learned by TD self-play values the centre and never loses as X to random play" in {
+    val game    = TicTacToe()
+    val weights = TDSelfPlay(game, TDSelfPlay.ticTacToeFeatures, 1500, 0.02, 0.1, new Random(9L))
+    (weights(2) > 0 && weights(3) < 0) must beTrue // the centre is worth having
+    (weights(7) < 0 && weights(4) > 0) must beTrue // a pair of the player to move wins
+    val random = new Random(9L)
+    type Player = TicTacToeState => (Int, Int)
+    val learned: Player   = TDSelfPlay.player(game, weights, TDSelfPlay.ticTacToeFeatures, 2)
+    val untrained: Player = TDSelfPlay.player(game, Vector.fill(8)(0.0), TDSelfPlay.ticTacToeFeatures, 2)
+    val randomPlayer: Player = s => s.moves(random.nextInt(s.moves.size))
+    def play(x: Player, o: Player): Int =
+      Iterator.iterate(game.initialState)(s => game.result(s, (if (s.toMove == 'X') x else o)(s)))
+        .dropWhile(s => !game.isTerminalState(s)).next().utility
+    def losses(p: Player): (Int, Int) =
+      ((1 to 100).count(_ => play(p, randomPlayer) < 0), (1 to 100).count(_ => play(randomPlayer, p) > 0))
+    val (learnedX, learnedO)     = losses(learned)
+    val (untrainedX, untrainedO) = losses(untrained)
+    learnedX must_== 0
+    learnedX + learnedO must beLessThan(untrainedX + untrainedO)
   }
 
   // 21-Reinforcement-Learning/ex_10

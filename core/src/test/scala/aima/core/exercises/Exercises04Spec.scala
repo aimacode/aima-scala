@@ -1,6 +1,19 @@
 package aima.core.exercises
 
 import aima.core.agent.basic.{LRTAStarAgent, LRTAStarAgentState, OnlineDFSAgent, OnlineDFSAgentState}
+import aima.core.environment.polygon.{
+  ConvexPolygon,
+  GoBack,
+  Point,
+  PolygonAgentState,
+  PolygonNavigation,
+  PolygonNavigationAgentProgram,
+  PolygonWorld,
+  PolygonWorldState,
+  Recovery,
+  RejoinRoute,
+  Replan
+}
 import aima.core.fp.Eqv
 import aima.core.search.Problem
 import aima.core.search.api.OnlineSearchProblem
@@ -12,6 +25,7 @@ import aima.core.search.local.{HillClimbing, LocalBeamSearch, RandomRestartHillC
 import aima.core.search.problems.PeakFindingProblem
 import org.specs2.mutable.Specification
 
+import scala.annotation.tailrec
 import scala.collection.mutable
 import scala.math.Ordering.Double.TotalOrdering
 import scala.reflect.{ClassTag, classTag}
@@ -171,6 +185,38 @@ class Exercises04Spec extends Specification {
     val actions = onlineDeepening(_ == ((1, -1)), n)
     actions.size must beLessThanOrEqualTo(n)
     actions.foldLeft((0, 0))(move) must beEqualTo((1, -1))
+  }
+
+  // 4-Beyond-Classical-Search/ex_12
+  "ch04_ex12: the polygon-world agent localizes itself, takes shortest paths, and recovers from motion errors" in {
+    import Exercises04Polygon._
+    val (world, _, runs) = navigate(0.0, Replan, 12)
+    (world.goalsReached, runs.size) must_== ((20, 20))
+    world.performance must beCloseTo(1000.0 * 20 - world.distance, 1e-6)
+    // each run is a shortest path from where the agent landed
+    runs.forall {
+      case (start, travelled) =>
+        val best = PolygonNavigation.shortestPath(polygons, start, goal).get._2
+        math.abs(travelled - best) < 1e-6 && travelled >= start.distance(goal) - 1e-9
+    } must beTrue
+    // with motion errors every recovery scheme still reaches the goal every time
+    val results = List(GoBack, RejoinRoute, Replan).map { recovery =>
+      val outcomes = (0 until 10).map(seed => navigate(0.3, recovery, seed.toLong))
+      val reached  = outcomes.forall { case (w, _, _) => w.goalsReached == 20 && math.abs(w.performance - (1000.0 * 20 - w.distance)) < 1e-6 }
+      // the runs in which the agent overcomes two motion errors
+      val twoErrors = outcomes.map {
+        case (_, agent, _) =>
+          agent.log.foldLeft(List(0)) { (counts, entry) =>
+            if (entry == "at the goal") 0 :: counts
+            else if (entry.startsWith("motion error")) (counts.head + 1) :: counts.tail
+            else counts
+          }.count(_ >= 2)
+      }.sum
+      (recovery, (reached, twoErrors, outcomes.map(_._1.distance).sum))
+    }.toMap
+    results.values.forall(r => r._1 && r._2 > 0) must beTrue
+    // going back to where the error happened costs more than replanning from where one is
+    results(Replan)._3 must beLessThan(results(GoBack)._3)
   }
 }
 
@@ -405,5 +451,50 @@ object Exercises04Partial {
         }
     Iterator.from(0).find(d => out.size > limit || dls((0, 0), d, Set((0, 0))))
     out.toList
+  }
+}
+
+/** The polygon world of exercise 4.12: the obstacles of exercise 3.9, with the goal in the top right corner. */
+object Exercises04Polygon {
+
+  val polygons: List[ConvexPolygon] = List(
+    ConvexPolygon(List(Point(2, 1), Point(4, 1), Point(4, 4), Point(2, 4))),
+    ConvexPolygon(List(Point(5, 2), Point(7, 3), Point(6, 6))),
+    ConvexPolygon(List(Point(1, 5), Point(3, 5), Point(3, 7), Point(1, 7)))
+  )
+
+  val goal: Point = Point(8, 7)
+
+  /** Run the agent until it has reached the goal the given number of times; the final states of the world and of
+    * the agent and, for each run, the start and the distance travelled.
+    */
+  def navigate(
+      error: Double,
+      recovery: Recovery,
+      seed: Long,
+      episodes: Int = 20,
+      maxSteps: Int = 1000
+  ): (PolygonWorldState, PolygonAgentState, List[(Point, Double)]) = {
+    val world   = PolygonWorld(polygons, goal, error = error)
+    val program = new PolygonNavigationAgentProgram(polygons, goal, recovery)
+    val random  = new Random(seed)
+    @tailrec def loop(
+        s: PolygonWorldState,
+        agent: PolygonAgentState,
+        runs: List[(Point, Double)],
+        start: Point,
+        travelled: Double,
+        n: Int
+    ): (PolygonWorldState, PolygonAgentState, List[(Point, Double)]) =
+      if (s.goalsReached == episodes || n == 0) (s, agent, runs.reverse)
+      else {
+        val (action, next) = program.agentFunction(world.percept(s), agent)
+        val after          = world.execute(s, action, random)
+        if (after.goalsReached > s.goalsReached)
+          loop(after, next, (start, after.distance - travelled) :: runs, after.agent, after.distance, n - 1)
+        else loop(after, next, runs, start, travelled, n - 1)
+      }
+    val initial = world.initialState(random)
+    loop(initial, program.initialState, Nil, initial.agent, 0.0, maxSteps)
   }
 }

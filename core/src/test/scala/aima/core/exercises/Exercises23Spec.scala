@@ -1,9 +1,11 @@
 package aima.core.exercises
 
-import aima.core.nlp.{CYKParse, ChartParse, Grammar, Phrase, ProbCNFGrammar, Tree, Word}
+import aima.core.nlp.{CYKParse, ChartParse, ChomskyNormalForm, Grammar, Phrase, ProbCNFGrammar, Tree, Word}
+import aima.core.probability.temporal.{HiddenMarkovModel, Viterbi}
 import org.specs2.mutable.Specification
 
 import scala.math.Ordering.Double.TotalOrdering
+import scala.util.Random
 
 /**
  * Tests of the exercises of chapter 23 (Natural Language for Communication) of aima-exercises.
@@ -252,6 +254,74 @@ class Exercises23Spec extends Specification {
     }
     // four times the 1 in 24 of a random order
     recovered must beGreaterThanOrEqualTo(50)
+  }
+
+  // 23-Natural-Language-For-Communication/ex_10
+  "ch23_ex10: E0 in Chomsky normal form has binary rules only and accepts the same sentences" in {
+    val e0  = Grammar.e0
+    val cnf = ChomskyNormalForm(e0)
+    cnf.rules.values.flatten.forall(rhs => rhs.size == 2 && rhs.forall(s => cnf.rules.contains(s) || cnf.lexicon.contains(s))) must
+      beTrue
+    cnf.rules.values.flatten.exists(_.contains("S")) must beFalse
+    // CYK needs probabilities: 1 for every rule turns it into a recognizer
+    val recognizer = ChomskyNormalForm.recognizer(cnf)
+    def accepts(g: Grammar, s: List[String]) = ChartParse.parses(g, s).nonEmpty
+    // words with the same categories are interchangeable: one of each kind, all strings up to 4
+    val kinds = e0.categories.toList.groupMap(_._2.toSet)(_._1).values.map(_.min).toList.sorted
+    val strings = (1 to 4).toList.flatMap(n => List.fill(n)(kinds).foldRight(List(List.empty[String]))((ws, rest) => for { w <- ws; r <- rest } yield w :: r))
+    val results = strings.map { s =>
+      (accepts(e0, s), accepts(cnf, s), CYKParse(s, recognizer).get(("S", 1, s.size)).exists(_._2 > 0))
+    }
+    results.forall { case (original, converted, cyk) => original == converted && original == cyk } must beTrue
+    results.count(_._1) must beGreaterThan(100)
+    // and longer sentences of E0, generated with a bound on the depth
+    val random = new Random(10L)
+    def generate(symbol: String, depth: Int): Option[List[String]] =
+      if (e0.lexicon.contains(symbol) && (!e0.rules.contains(symbol) || random.nextDouble() < 0.5)) {
+        val words = e0.lexicon(symbol)
+        Some(List(words(random.nextInt(words.size))))
+      } else if (depth == 0) None
+      else {
+        val alternatives = e0.rules(symbol)
+        alternatives(random.nextInt(alternatives.size)).foldLeft(Option(List.empty[String])) { (out, s) =>
+          out.flatMap(o => generate(s, depth - 1).map(o ++ _))
+        }
+      }
+    val longer = List.fill(500)(generate("S", 6)).flatten.filter(s => s.size >= 5 && s.size <= 8).take(10)
+    longer.size must_== 10
+    longer.forall(s => accepts(cnf, s) && CYKParse(s, recognizer).get(("S", 1, s.size)).exists(_._2 > 0)) must beTrue
+  }
+
+  // 23-Natural-Language-For-Communication/ex_21
+  "ch23_ex21: Viterbi on the phone HMM of [m] finds the best path of probability 1.33358e-5" in {
+    // the HMM starts from X_0, so a silent Start state enters Onset
+    val states = List("Start", "Onset", "Mid", "End", "Final")
+    val transition = Vector(
+      Vector(0.0, 1.0, 0.0, 0.0, 0.0),
+      Vector(0.0, 0.3, 0.7, 0.0, 0.0),
+      Vector(0.0, 0.0, 0.9, 0.1, 0.0),
+      Vector(0.0, 0.0, 0.0, 0.4, 0.6),
+      Vector(0.0, 0.0, 0.0, 0.0, 1.0)
+    )
+    val emission = Map(
+      "Onset" -> Map("C1" -> 0.5, "C2" -> 0.2, "C3" -> 0.3),
+      "Mid"   -> Map("C3" -> 0.2, "C4" -> 0.7, "C5" -> 0.1),
+      "End"   -> Map("C4" -> 0.1, "C6" -> 0.5, "C7" -> 0.4)
+    )
+    val sensor = (1 to 7).map(k => s"C$k").map(c => c -> states.toVector.map(st => emission.getOrElse(st, Map.empty[String, Double]).getOrElse(c, 0.0))).toMap
+    val hmm = HiddenMarkovModel(transition, sensor, Vector(1.0, 0.0, 0.0, 0.0, 0.0))
+    val ev  = List("C1", "C2", "C3", "C4", "C4", "C6", "C7")
+    def joint(path: List[Int]): Double =
+      path.zip(ev).foldLeft((1.0, 0)) { case ((p, previous), (state, e)) => (p * transition(previous)(state) * sensor(e)(state), state) }._1
+    val (path, probabilities) = Viterbi(ev, hmm)
+    val best = List.fill(ev.size)((0 until 5).toList).foldRight(List(List.empty[Int]))((xs, rest) => for { x <- xs; r <- rest } yield x :: r).map(joint).max
+    joint(path) must_== best
+    path.map(states) must_== List("Onset", "Onset", "Mid", "Mid", "Mid", "End", "End")
+    val expected = (0.5 * 0.2 * 0.2 * 0.7 * 0.7 * 0.5 * 0.4) * (0.3 * 0.7 * 0.9 * 0.9 * 0.1 * 0.4)
+    best must beCloseTo(expected, expected * 1e-9)
+    expected must beCloseTo(1.33358e-5, 1.33358e-10)
+    // Viterbi gives the probability of the best path divided by P(C1) = 0.5
+    probabilities.last * 0.5 must beCloseTo(expected, expected * 1e-9)
   }
 }
 
