@@ -178,7 +178,7 @@ object Exercises25Parity {
         }
       }
     }
-    owner.collect { case ((r, c), ks) if !grid(r)(c) && ks.size > 1 => (r, c) }.toSet
+    owner.toList.collect { case ((r, c), ks) if !grid(r)(c) && ks.size > 1 => (r, c) }.toSet
   }
 
   def reachable(grid: Vector[Vector[Boolean]], start: (Int, Int)): Set[(Int, Int)] = {
