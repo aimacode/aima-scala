@@ -242,7 +242,7 @@ class Exercises03Spec extends Specification {
   "ch03_ex4: coloring the nine sub-squares one at a time gives exactly the two checkerboards" in {
     def neighbors(i: Int): List[Int] =
       List(i - 3, i + 3, if (i % 3 > 0) i - 1 else -1, if (i % 3 < 2) i + 1 else -1).filter(j => j >= 0 && j < 9)
-    def isGoal(s: String): Boolean = s.length == 9 && s.indices.forall(i => neighbors(i).forall(j => s(j) != s(i)))
+    def isGoal(s: String): Boolean = s.length == 9 && s.indices.forall(i => neighbors(i).forall(j => s.charAt(j) != s.charAt(i)))
     def expand(s: String): List[String] = if (s.length < 9) List(s + "R", s + "B") else Nil
     @scala.annotation.tailrec
     def enumerate(frontier: List[String], states: Int, solutions: List[String]): (Int, List[String]) = frontier match {
