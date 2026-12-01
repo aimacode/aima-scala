@@ -50,6 +50,10 @@ class ModelBasedReflexVacuumAgentSpec extends Specification {
     }
   }
 
+  "should never suck in a world it perceives clean before its location" in new context {
+    List(CleanPercept, LocationAPercept).map(agent.agentFunction.apply) must_== List(NoAction, RightMoveAction)
+  }
+
   "should suck if dirty" in new context {
     agent.agentFunction.apply(DirtyPercept) must beLike {
       case Suck => ok
