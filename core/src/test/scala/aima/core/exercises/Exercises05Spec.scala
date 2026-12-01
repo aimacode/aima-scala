@@ -335,7 +335,7 @@ object Exercises05Partial {
   }
 
   /** An evaluation that weighs every mark by its square, positive for the player's marks. */
-  def boardEvaluation(player: Char)(s: TicTacToeState): Double =
+  def boardEvaluation(player: Char): TicTacToeState => Double = s =>
     if (s.utility != 0) 100.0 * (if (player == 'X') s.utility else -s.utility)
     else s.board.toList.map { case ((x, y), mark) => ((x * 7 + y * 3) % 5) * (if (mark == player) 1 else -1) }.sum.toDouble
 
