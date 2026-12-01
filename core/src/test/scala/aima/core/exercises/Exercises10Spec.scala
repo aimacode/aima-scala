@@ -36,12 +36,16 @@ class Exercises10Spec extends Specification {
     // the schemas are grounded with distinct objects, so that a plane never flies to the airport it is at
     applicable must beEqualTo(enumerated)
     applicable.size must beEqualTo(2)
+    // the two flights of the community answer; its two more with from = to are not ground actions here
+    applicable must beEqualTo(Set(List[Term](p1, jfk, sfo), List[Term](p2, sfo, jfk)))
   }
 
   // 10-Classical-Planning/ex_8
   "ch10_ex8: planners solve the Sussman anomaly, while solving its two subgoals one after the other does not" in {
     val problem = PlanningProblems.threeBlockTower
     ForwardPlanner(problem).exists(problem.isSolution) must beTrue
+    // as in the community answer: the three-step plan
+    ForwardPlanner(problem).map(_.map(_.name)) must beSome(List("MoveToTable", "Move", "Move"))
     GraphPlan(problem).map(_.flatten).exists(problem.isSolution) must beTrue
     PartialOrderPlanner(problem).exists(problem.isSolution) must beTrue
     val List(first, second) = problem.goal
@@ -92,6 +96,8 @@ class Exercises10Spec extends Specification {
     val states = plan.toList.flatMap(p => p.scanLeft(problem.initial)((s, a) => a.result(s)))
     plan.exists(problem.isSolution) must beTrue
     states.forall(s => s.count(_.name == "Holding") <= 1) must beTrue
+    // as in the community answer: one object at a time, so three trips
+    plan.map(_.map(_.name).sorted) must beSome(List("Drop", "Drop", "Go", "Go", "Go", "Pick", "Pick"))
   }
 
   // 10-Classical-Planning/ex_4
@@ -120,6 +126,9 @@ class Exercises10Spec extends Specification {
     val plan = ForwardPlanner(problem)
     plan.exists(problem.isSolution) must beTrue
     plan.map(_.map(_.name)) must beSome(List("Go", "Push", "ClimbUp", "Grasp"))
+    // as in the community answer: grab the bananas and leave the box where it was
+    val back = ForwardPlanner(problem.copy(goal = List(pos("Have", bananas), pos("At", box, places(2)))))
+    back.map(_.map(_.name)) must beSome(List("Go", "Push", "ClimbUp", "Grasp", "ClimbDown", "Push"))
   }
 
   // 10-Classical-Planning/ex_5
@@ -175,6 +184,8 @@ class Exercises10Spec extends Specification {
     val axioms  = (haveArrow1 <=> (haveArrow0 & !shoot0)) & (alive1 <=> (alive0 & !(shoot0 & haveArrow0)))
     val illegal = axioms & !haveArrow0 & shoot0 & alive0
     TTEntails(illegal, !haveArrow1 & alive1) must beTrue
+    // as in the community answer: with the arrow the same axioms kill the wumpus
+    TTEntails(axioms & haveArrow0 & shoot0 & alive0, !haveArrow1 & !alive1) must beTrue
   }
 
   // 10-Classical-Planning/ex_18
@@ -188,6 +199,8 @@ class Exercises10Spec extends Specification {
     val visited = plan.toList.flatMap(_.scanLeft("A")((s, a) => transitions(s)(a)))
     visited must contain("C")
     Exercises10Parity.satPlanDisjunctive(transitions, "A", "C", 1) must beNone
+    // as in the community answer: with T_max = 2 the plan is Right, Right
+    Exercises10Parity.satPlanDisjunctive(transitions, "A", "C", 2) must beSome(List("Right", "Right"))
   }
 }
 
