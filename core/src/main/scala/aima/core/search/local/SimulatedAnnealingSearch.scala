@@ -112,6 +112,9 @@ object SimulatedAnnealingSearch {
           T match {
             case OverTimeStepLimit => Success(current)
 
+            // if T = 0 then return current
+            case Temperature(temperatureT) if temperatureT <= 0.0d => Success(current)
+
             case Temperature(temperatureT) =>
               val randomSuccessor         = randomlySelectSuccessor(current)
               val DeltaE                  = randomSuccessor.value - current.value
