@@ -274,6 +274,10 @@ One row per algorithm, in the order of the book, with the same rows in every [ai
 Every pull request must pass `sbt test` (the CI runs it on the JVM and on Scala.js) and be formatted with `sbt scalafmt`.
 Open one pull request per change, and link the issue of the figure it implements.
 
+## Authors
+
+In order of the lines they wrote in the current files: Donato Meoli, Shawn Garner, Damien Favre; see also [all the contributors](https://github.com/aimacode/aima-scala/graphs/contributors).
+
 ## Other aimacode projects
 
 [`aima-python`](https://github.com/aimacode/aima-python) · [`aima-java`](https://github.com/aimacode/aima-java) · [`aima-csharp`](https://github.com/aimacode/aima-csharp) · [`aima-julia`](https://github.com/aimacode/aima-julia) · [`aima-lisp`](https://github.com/aimacode/aima-lisp) · [`aima-javascript`](https://github.com/aimacode/aima-javascript) · [`aima-pseudocode`](https://github.com/aimacode/aima-pseudocode) · [`aima-exercises`](https://github.com/aimacode/aima-exercises) · [`aima-data`](https://github.com/aimacode/aima-data) · [`aima-glossary`](https://github.com/aimacode/aima-glossary)
