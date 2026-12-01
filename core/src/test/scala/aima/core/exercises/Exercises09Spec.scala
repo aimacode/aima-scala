@@ -168,6 +168,73 @@ class Exercises09Spec extends Specification {
     refutable(CNFConverter(List(sentenceB, !sentenceA))) must beTrue
     refutable(CNFConverter(List(sentenceA, !sentenceB))) must beFalse
   }
+
+  import Exercises09Parity._
+
+  // 9-Inference-In-First-Order-Logic/ex_11
+  "ch09_ex11: depth-bounded backward chaining proves 7 <= 3 + 9 from the eight axioms" in {
+    iterativeDeepening(leqKB(3, 7), atom("Leq", n(7), plus(n(3), n(9))), 5) must beSome
+  }
+
+  // 9-Inference-In-First-Order-Logic/ex_12
+  "ch09_ex12: depth-bounded backward chaining proves 5 <= 4 + 9 from the eight axioms" in {
+    iterativeDeepening(leqKB(4, 5), atom("Leq", n(5), plus(n(4), n(9))), 5) must beSome
+  }
+
+  // 9-Inference-In-First-Order-Logic/ex_13
+  "ch09_ex13: with no brothers or sisters, the father of the man is the speaker, by resolution with equality" in {
+    val List(hisFather, man, myFather, me) = List("HisFather", "Man", "MyFather", "Me").map(Constant(_))
+    val (p, q) = (Variable("p"), Variable("q"))
+    val clauses = List(
+      List(FOLLiteral(atom("Father", hisFather, man))),
+      List(FOLLiteral(atom("Father", myFather, me))),
+      List(FOLLiteral(atom("Son", hisFather, myFather))),
+      List(FOLLiteral(atom("Son", x, y), positive = false), FOLLiteral(atom("Child", x, y))),
+      List(FOLLiteral(atom("Father", p, me), positive = false), FOLLiteral(atom("Child", q, p), positive = false),
+        FOLLiteral(atom("Equal", q, me)))
+    )
+    FOLResolution(clauses, List(atom("Father", me, man)), equality = true, maxClauses = 5000) must beTrue
+  }
+
+  // 9-Inference-In-First-Order-Logic/ex_16
+  "ch09_ex16: bounded backward chaining enumerates horses, each entailed, and the bound cuts an infinite branch" in {
+    val h                = Variable("h")
+    val (answers, cut)   = allAnswers(horseKB, atom("Horse", h), 4)
+    val horses           = answers.map(Subst.term(_, h)).distinct
+    horses must containAllOf(List[Term](Constant("Bluebeard"), Constant("Charlie")))
+    horses.forall(t => FOLFCAsk(horseKB, atom("Horse", t)).isDefined) must beTrue
+    cut must beTrue
+  }
+
+  // 9-Inference-In-First-Order-Logic/ex_20
+  "ch09_ex20: sorting by definite clauses gives the sorted list" in {
+    val leq = for { i <- (1 to 5).toList; j <- (i to 5).toList } yield DefiniteClause.fact(atom("Leq", n(i), n(j)))
+    val s   = Variable("s")
+    List(List(3, 1, 2), List(5, 4, 3, 2), List(1, 2, 3), List(2, 5, 1, 4), List(4)).forall { l =>
+      FOLBCAsk(sortKB ++ leq, atom("Sort", list(l: _*), s)).headOption.map(t => toInts(Subst.term(t, s))) ==
+        Some(l.sorted)
+    } must beTrue
+  }
+
+  // 9-Inference-In-First-Order-Logic/ex_22
+  "ch09_ex22: Solve returns a path of successors from A that ends in a goal" in {
+    val p    = Variable("p")
+    val path = FOLBCAsk(searchKB, atom("Solve", Constant("A"), p)).headOption.map(t => toNames(Subst.term(t, p)))
+    path.flatMap(_.headOption) must beSome("A")
+    path.flatMap(_.lastOption).exists(last => searchKB.contains(DefiniteClause.fact(atom("Goal", Constant(last))))) must beTrue
+    path.exists(ps => ps.zip(ps.drop(1)).forall {
+      case (a, b) => searchKB.contains(DefiniteClause.fact(atom("Successor", Constant(a), Constant(b))))
+    }) must beTrue
+  }
+
+  // 9-Inference-In-First-Order-Logic/ex_23
+  "ch09_ex23: forward chaining with an iteration bound answers Ancestor(Mother(y), John) with y = John" in {
+    val (john, v) = (Constant("John"), Variable("y"))
+    def mother(t: Term): Term = Function("Mother", List(t))
+    boundedFC(atom("Ancestor", mother(v), john), 5).map(Subst.term(_, v)) must beSome(john: Term)
+    boundedFC(atom("Ancestor", mother(mother(v)), john), 5).map(Subst.term(_, v)) must beSome(john: Term)
+    boundedFC(atom("Ancestor", mother(john), mother(mother(john))), 5) must beNone
+  }
 }
 
 object Exercises09Spec {
@@ -258,5 +325,153 @@ object Exercises09Spec {
       ForAll(a, is(kind, a) ==> is("Animal", a)),
       !ForAll(h, Exists(a, is(kind, a) & head(h, a)) ==> Exists(b, is("Animal", b) & head(h, b)))
     )
+  }
+}
+
+/** The definite-clause knowledge bases and the bounded inference of the exercises of chapter 9. */
+object Exercises09Parity {
+  import Exercises09Spec.{atom, x, y, z}
+
+  def n(i: Int): Term             = Constant(i.toString)
+  def plus(s: Term, t: Term): Term = Function("Plus", List(s, t))
+
+  /** The eight axioms of the exercises on <=, with the facts 0 <= a and b <= 9. */
+  def leqKB(a: Int, b: Int): List[DefiniteClause] = {
+    val w = Variable("w")
+    List(
+      DefiniteClause.fact(atom("Leq", n(0), n(a))),
+      DefiniteClause.fact(atom("Leq", n(b), n(9))),
+      DefiniteClause.fact(atom("Leq", x, x)),
+      DefiniteClause.fact(atom("Leq", x, plus(x, n(0)))),
+      DefiniteClause.fact(atom("Leq", plus(x, n(0)), x)),
+      DefiniteClause.fact(atom("Leq", plus(x, y), plus(y, x))),
+      DefiniteClause(List(atom("Leq", w, y), atom("Leq", x, z)), atom("Leq", plus(w, x), plus(y, z))),
+      DefiniteClause(List(atom("Leq", x, y), atom("Leq", y, z)), atom("Leq", x, z))
+    )
+  }
+
+  /** Depth-first backward chaining in which a rule may be used only at nesting depth below the bound: the answers
+    * and whether the bound cut some branch.
+    */
+  def allAnswers(kb: List[DefiniteClause], query: Predicate, bound: Int): (List[Substitution], Boolean) = {
+    var counter = 0
+    var cut     = false
+    def prove(goals: List[(Predicate, Int)], theta: Substitution): List[Substitution] = goals match {
+      case Nil => List(theta)
+      case (g, depth) :: rest =>
+        val goal = Subst.atom(theta, g)
+        kb.flatMap { clause =>
+          if (clause.premises.nonEmpty && depth >= bound) {
+            if (Unify(clause.conclusion, goal).isDefined) cut = true
+            Nil
+          } else {
+            counter += 1
+            val standardized = clause.standardize(counter.toString)
+            Unify.atoms(standardized.conclusion, goal, Some(theta)).toList.flatMap { t =>
+              prove(standardized.premises.map(p => (p, depth + 1)) ++ rest, t)
+            }
+          }
+        }
+    }
+    val answers = prove(List((query, 0)), Map.empty)
+    (answers, cut)
+  }
+
+  /** Iterative deepening of the bound of backward chaining: the first answer within maxDepth. */
+  def iterativeDeepening(kb: List[DefiniteClause], query: Predicate, maxDepth: Int): Option[Substitution] =
+    (1 to maxDepth).iterator.map(d => firstAnswer(kb, query, d)).collectFirst { case Some(t) => t }
+
+  /** The first answer of depth-first backward chaining with the bound on the nesting depth of the rules. */
+  def firstAnswer(kb: List[DefiniteClause], query: Predicate, bound: Int): Option[Substitution] = {
+    var counter = 0
+    def prove(goals: List[(Predicate, Int)], theta: Substitution): Option[Substitution] = goals match {
+      case Nil => Some(theta)
+      case (g, depth) :: rest =>
+        val goal = Subst.atom(theta, g)
+        kb.iterator.filter(c => c.premises.isEmpty || depth < bound).map { clause =>
+          counter += 1
+          val standardized = clause.standardize(counter.toString)
+          Unify.atoms(standardized.conclusion, goal, Some(theta))
+            .flatMap(t => prove(standardized.premises.map(p => (p, depth + 1)) ++ rest, t))
+        }.collectFirst { case Some(t) => t }
+    }
+    prove(List((query, 0)), Map.empty)
+  }
+
+  /** The horse sentences as definite clauses; G is the Skolem function of the parent of a mammal. */
+  val horseKB: List[DefiniteClause] = List(
+    DefiniteClause(List(atom("Horse", x)), atom("Mammal", x)),
+    DefiniteClause(List(atom("Cow", x)), atom("Mammal", x)),
+    DefiniteClause(List(atom("Pig", x)), atom("Mammal", x)),
+    DefiniteClause(List(atom("Offspring", x, y), atom("Horse", y)), atom("Horse", x)),
+    DefiniteClause.fact(atom("Horse", Constant("Bluebeard"))),
+    DefiniteClause.fact(atom("Parent", Constant("Bluebeard"), Constant("Charlie"))),
+    DefiniteClause(List(atom("Offspring", x, y)), atom("Parent", y, x)),
+    DefiniteClause(List(atom("Parent", x, y)), atom("Offspring", y, x)),
+    DefiniteClause(List(atom("Mammal", x)), atom("Parent", Function("G", List(x)), x))
+  )
+
+  /** Sorting by permutation, as definite clauses. */
+  val sortKB: List[DefiniteClause] = {
+    val List(h, t, r, l, s) = List("h", "t", "r", "l", "s").map(Variable(_))
+    def cons(a: Term, b: Term): Term = Append.cons(a, b)
+    val nil = Append.EmptyList
+    List(
+      DefiniteClause.fact(atom("Select", x, cons(x, t), t)),
+      DefiniteClause(List(atom("Select", x, t, r)), atom("Select", x, cons(h, t), cons(h, r))),
+      DefiniteClause.fact(atom("Perm", nil, nil)),
+      DefiniteClause(List(atom("Select", h, l, r), atom("Perm", r, t)), atom("Perm", l, cons(h, t))),
+      DefiniteClause.fact(atom("Sorted", nil)),
+      DefiniteClause.fact(atom("Sorted", cons(x, nil))),
+      DefiniteClause(List(atom("Leq", x, y), atom("Sorted", cons(y, t))), atom("Sorted", cons(x, cons(y, t)))),
+      DefiniteClause(List(atom("Perm", l, s), atom("Sorted", s)), atom("Sort", l, s))
+    )
+  }
+
+  /** A small state graph and the Solve predicate. */
+  val searchKB: List[DefiniteClause] = {
+    val p = Variable("p")
+    List(("A", "B"), ("A", "C"), ("B", "D"), ("C", "E"), ("D", "F")).map {
+      case (a, b) => DefiniteClause.fact(atom("Successor", Constant(a), Constant(b)))
+    } ++ List(
+      DefiniteClause.fact(atom("Goal", Constant("E"))),
+      DefiniteClause(List(atom("Goal", x)), atom("Solve", x, Append.cons(x, Append.EmptyList))),
+      DefiniteClause(List(atom("Successor", x, y), atom("Solve", y, p)), atom("Solve", x, Append.cons(x, p)))
+    )
+  }
+
+  def toTerms(t: Term): List[Term] = t match {
+    case Function("Cons", List(h, rest)) => h :: toTerms(rest)
+    case _                               => Nil
+  }
+  def toInts(t: Term): List[Int]     = toTerms(t).map(_.toString.toInt)
+  def toNames(t: Term): List[String] = toTerms(t).map(_.toString)
+
+  /** Forward chaining from Ancestor(Mother(x), x) with Ancestor(x, y) & Ancestor(y, z) => Ancestor(x, z), for at
+    * most the given number of rounds: the answer of the query, if it is found within them.
+    */
+  def boundedFC(query: Predicate, rounds: Int): Option[Substitution] = {
+    var counter = 0
+    def fresh(p: Predicate): Predicate = {
+      counter += 1
+      Subst.atom(p.variables.map(v => v -> (Variable(s"${v.name}#$counter"): Term)).toMap, p)
+    }
+    def answer(facts: List[Predicate]): Option[Substitution] = facts.iterator.map(f => Unify(query, fresh(f))).collectFirst {
+      case Some(t) => t
+    }
+    @scala.annotation.tailrec
+    def loop(facts: List[Predicate], round: Int): Option[Substitution] = answer(facts) match {
+      case found @ Some(_) => found
+      case None if round >= rounds => None
+      case None =>
+        val derived = for {
+          f1 <- facts.map(fresh)
+          f2 <- facts.map(fresh)
+          t1 <- Unify.atoms(atom("Ancestor", x, y), f1, Some(Map.empty)).toList
+          t2 <- Unify.atoms(atom("Ancestor", y, z), f2, Some(t1)).toList
+        } yield Subst.atom(t2, atom("Ancestor", x, z))
+        loop((facts ++ derived).distinctBy(p => FOLResolution.canonical(List(FOLLiteral(p)))), round + 1)
+    }
+    loop(List(atom("Ancestor", Function("Mother", List(x)), x)), 0)
   }
 }
