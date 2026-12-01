@@ -7,6 +7,7 @@ import aima.core.search.local.HillClimbing
 import aima.core.search.problems.SlidingManipulators
 import org.specs2.mutable.Specification
 
+import scala.math.Ordering.Double.TotalOrdering
 import scala.util.Random
 
 /**
@@ -71,6 +72,79 @@ class Exercises25Spec extends Specification {
       MonteCarloLocalization[Int, Int](0, Vector(1.0), 2, (x, _, _) => x, (_, ray) => pz(ray.toInt), corridor, Vector.empty, random).head
     }.groupMapReduce(identity)(_ => 1)(_ + _)
     (0 until 4).forall(x => math.abs(counts.getOrElse(x, 0) / runs.toDouble - dists(1)(x)) < 0.03) must beTrue
+    // the same distribution over the counts of the particles on each square, with their multinomial weights
+    def byCounts(n: Int): Vector[Double] = {
+      def factorial(k: Int): Double = (1 to k).foldLeft(1.0)(_ * _)
+      val counts = for { a <- 0 to n; b <- 0 to n - a; c <- 0 to n - a - b } yield Vector(a, b, c, n - a - b - c)
+      Vector.tabulate(4) { x =>
+        counts.map { k =>
+          val weight = factorial(n) / k.map(factorial).product / math.pow(4, n.toDouble)
+          weight * k(x) * pz(x) / k.indices.map(i => k(i) * pz(i)).sum
+        }.sum
+      }
+    }
+    (1 to 6).forall(n => byCounts(n).zip(dists(n - 1)).forall { case (a, b) => math.abs(a - b) < 1e-12 }) must beTrue
+    // as in the community answer: Q_N and KL(Q_N, P), KL(P, Q_N) for N = 2, 5, 10
+    List(
+      2  -> ((List(3681L, 3042L, 1639L, 1639L), 1293L, 1149L)),
+      5  -> ((List(4886L, 3115L, 1000L, 1000L), 176L, 168L)),
+      10 -> ((List(5328L, 3006L, 833L, 833L), 36L, 35L))
+    ).forall {
+      case (n, (row, klQP, klPQ)) =>
+        val q = byCounts(n)
+        q.toList.map(x => math.round(x * 10000)) == row && math.round(kl(q) * 10000) == klQP &&
+        math.round(q.indices.map(i => posterior(i) * math.log(posterior(i) / q(i))).sum * 10000) == klPQ
+    } must beTrue
+  }
+
+  // 25-Robotics/ex_5
+  "ch25_ex5: the arm with a 60 cm base and two 40 cm links reaches a point in two ways, or one at full stretch" in {
+    def forward(s: Double, e: Double): (Double, Double) =
+      (40 * math.cos(s) + 40 * math.cos(s + e), 60 + 40 * math.sin(s) + 40 * math.sin(s + e))
+    def inverse(x: Double, z: Double): List[(Double, Double)] = {
+      val (rho, gamma) = (math.hypot(x, z - 60), math.atan2(z - 60, x))
+      if (rho > 80) Nil
+      else {
+        val e = 2 * math.acos(math.min(1.0, rho / 80))
+        def r(v: Double): Double = math.round(v * 1e12) / 1e12
+        List(e, -e).map(v => (r(gamma - v / 2), r(v))).distinct.sorted
+      }
+    }
+    val random = new Random(5L)
+    List.fill(200) {
+      val (s, e)    = (random.nextDouble() * 2 * math.Pi - math.Pi, random.nextDouble() * 6 - 3)
+      val (x, z)    = forward(s, e)
+      val solutions = inverse(x, z)
+      solutions.size == 2 && // as in the community answer: elbow up and elbow down
+      solutions.forall { case (a, b) => val (fx, fz) = forward(a, b); math.abs(fx - x) < 1e-9 && math.abs(fz - z) < 1e-9 }
+    }.forall(identity) must beTrue
+    inverse(80 * math.cos(0.3), 60 + 80 * math.sin(0.3)).size must beEqualTo(1) // as in the community answer: rho = 80
+    inverse(81, 60) must beEmpty
+  }
+
+  // 25-Robotics/ex_9
+  "ch25_ex9: the two rotations of 60 and 85 degrees end at (0.674, 2.858), and the errors spread the end point" in {
+    def finalPosition(phi1: Double, phi2: Double): (Double, Double) = {
+      val (r1, r2) = (math.toRadians(phi1), math.toRadians(phi2))
+      (math.cos(r1) + 2 * math.cos(r2), math.sin(r1) + 2 * math.sin(r2))
+    }
+    def r3(v: Double): Double = math.round(v * 1000) / 1000.0
+    val (x, y) = finalPosition(60, 85)
+    (r3(x), r3(y)) must beEqualTo((0.674, 2.858)) // as in the community answer
+    val states = for { a <- -100 to 100; b <- -100 to 100 } yield {
+      val phi2 = 85 + a / 10.0 + b / 10.0
+      (finalPosition(60 + a / 10.0, phi2), phi2)
+    }
+    val (xs, ys, phis) = (states.map(_._1._1), states.map(_._1._2), states.map(_._2))
+    (r3(xs.min), r3(xs.max)) must beEqualTo((-0.176, 1.488)) // as in the community answer
+    (r3(ys.min), r3(ys.max)) must beEqualTo((2.579, 2.94)) // as in the community answer
+    (math.round(phis.min), math.round(phis.max)) must beEqualTo((65L, 105L)) // as in the community answer
+    List(finalPosition(50, 65), finalPosition(50, 85), finalPosition(70, 85), finalPosition(70, 105)).map(c => r3(c._2)) must
+      beEqualTo(List(2.579, 2.758, 2.932, 2.872)) // as in the community answer
+    // part (c): the mean of points of the unit circle lies inside it
+    val random = new Random(9L)
+    val thetas = List.fill(20000)(math.Pi / 2 + math.toRadians(10) * random.nextGaussian())
+    math.hypot(thetas.map(math.cos).sum / thetas.size, thetas.map(math.sin).sum / thetas.size) must beLessThan(0.99)
   }
 
   // 25-Robotics/ex_4
