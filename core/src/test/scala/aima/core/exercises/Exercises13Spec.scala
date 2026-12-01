@@ -218,22 +218,23 @@ class Exercises13Spec extends Specification {
   }
 
   // 13-Quantifying-Uncertainity/ex_29
-  "ch13_ex29: with exactly 3 pits among the 15 squares the pits are no longer independent" in {
+  "ch13_ex29: with exactly 3 pits among the unknown squares the pits are no longer independent" in {
     val squares = (for { x <- 1 to 4; y <- 1 to 4 if !Set((1, 1), (1, 2), (2, 1)).contains((x, y)) } yield s"P$x$y").toList
     val pits    = squares.map(RandomVariable.boolean)
     val (b12, b21) = (RandomVariable.boolean("B12"), RandomVariable.boolean("B21"))
     def has(row: List[Boolean], name: String): Boolean = row(squares.indexOf(name))
-    // only the rows with three pits have weight, each 1 / C(15, 3)
-    val rows = (0 until 15).toList.combinations(3).map { chosen =>
-      val row = (0 until 15).toList.map(chosen.contains)
-      (row ++ List(has(row, "P13") || has(row, "P22"), has(row, "P22") || has(row, "P31"))) -> 1.0 / 455
+    // only the rows with three pits have weight, all the same
+    val n = squares.size
+    val rows = (0 until n).toList.combinations(3).map { chosen =>
+      val row = (0 until n).toList.map(chosen.contains)
+      (row ++ List(has(row, "P13") || has(row, "P22"), has(row, "P22") || has(row, "P31"))) -> 1.0
     }.toMap
     val joint = JointDistribution(pits ++ List(b12, b21), rows)
     def variable(name: String): RandomVariable[Boolean] = pits(squares.indexOf(name))
     def cond(x: String, e: Event[Boolean]): Double = joint.p(e.updated(variable(x), true)) / joint.p(e)
     val breezes: Event[Boolean] = Map(b12 -> true, b21 -> true)
     // the same by counting the models consistent with the breezes
-    val consistent = rows.keys.filter(r => r(15) && r(16)).toList
+    val consistent = rows.keys.filter(r => r(n) && r(n + 1)).toList
     def counted(name: String): Double = consistent.count(has(_, name)).toDouble / consistent.size
     cond("P13", breezes) must beCloseTo(counted("P13"), 1e-12)
     cond("P22", breezes) must beCloseTo(counted("P22"), 1e-12)

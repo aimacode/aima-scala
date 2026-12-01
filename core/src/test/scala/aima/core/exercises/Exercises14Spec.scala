@@ -407,7 +407,7 @@ class Exercises14Spec extends Specification {
     exact.values.sum must beCloseTo(1.0, 1e-12)
     EliminationAsk(bc, e, net)("loss") must beCloseTo(exact("loss"), 1e-12)
     exact("loss") must beGreaterThan(exact("win"))
-    val gibbs = GibbsAsk(bc, e, net, 4000, new Random(24L))
+    val gibbs = GibbsAsk(bc, e, net, 20000, new Random(24L))
     outcomes.forall(o => math.abs(gibbs.getOrElse(o, 0.0) - exact(o)) < 0.03) must beTrue
   }
 }
