@@ -324,12 +324,31 @@ class Exercises03Spec extends Specification {
   }
 
   // 3-Solving-Problems-By-Searching/ex_33
-  "ch03_ex33: A* with the largest single-vehicle distance finds as few steps as breadth-first search" in {
+  "ch03_ex33: A* with the largest half single-vehicle distance finds as few steps as breadth-first search" in {
+    def manhattan(problem: Vehicles, s: List[(Int, Int)]): List[Int] =
+      s.zip(problem.goal).map { case (p, g) => math.abs(p._1 - g._1) + math.abs(p._2 - g._2) }
+    // a hop covers two squares, so a vehicle alone needs at least half its distance, rounded up
     List(2, 3).forall { n =>
       val problem = new Vehicles(n)
-      val h       = (s: List[(Int, Int)]) => s.zip(problem.goal).map { case (p, g) => math.abs(p._1 - g._1) + math.abs(p._2 - g._2) }.max.toDouble
+      val h       = (s: List[(Int, Int)]) => manhattan(problem, s).map(d => (d + 1) / 2).max.toDouble
       aStar(problem, h, Nil).map(_.cost) == bfs(problem).map(_.size)
     } must beTrue
+    // the plain Manhattan distance overestimates the cost of some state: the costs of all the states, backwards from
+    // the goal
+    val problem = new Vehicles(3)
+    val cells   = for { x <- (0 until 3).toList; y <- (0 until 3).toList } yield (x, y)
+    val states  = for { a <- cells; b <- cells; c <- cells if Set(a, b, c).size == 3 } yield List(a, b, c)
+    val predecessors = states.flatMap(s => problem.actions(s).map(next => next -> s)).groupMap(_._1)(_._2)
+    @scala.annotation.tailrec
+    def costs(frontier: List[List[(Int, Int)]], known: Map[List[(Int, Int)], Int]): Map[List[(Int, Int)], Int] =
+      frontier match {
+        case Nil => known
+        case s :: rest =>
+          val next = predecessors.getOrElse(s, Nil).filterNot(known.contains).distinct
+          costs(rest ++ next, known ++ next.map(_ -> (known(s) + 1)))
+      }
+    val cost = costs(List(problem.goal), Map(problem.goal -> 0))
+    states.exists(s => cost.get(s).exists(c => manhattan(problem, s).max > c)) must beTrue
   }
 
   // 3-Solving-Problems-By-Searching/ex_34

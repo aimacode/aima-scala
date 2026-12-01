@@ -246,11 +246,12 @@ class Exercises23Spec extends Specification {
       }.sum
     val random    = new scala.util.Random(2320L)
     val testWords = test.toVector
-    val recovered = List.fill(100)(random.nextInt(testWords.size - 4)).count { s =>
+    val recovered = List.fill(300)(random.nextInt(testWords.size - 4)).count { s =>
       val phrase = testWords.slice(s, s + 4).toList
       phrase.permutations.maxBy(logp) == phrase
     }
-    recovered must beGreaterThanOrEqualTo(25)
+    // four times the 1 in 24 of a random order
+    recovered must beGreaterThanOrEqualTo(50)
   }
 }
 
