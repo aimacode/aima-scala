@@ -117,4 +117,26 @@ class BestFirstSearchSpec extends Specification {
       puzzleIDAStar.search(easy, misplacedTiles(goal), NoMove) must beSome(List[Move](MoveRight, MoveRight))
     }
   }
+
+  // edge cases: the start is the goal, and the goal cannot be reached
+  "the informed searches" should {
+    val isolated = new RomaniaRoadProblem(In(Arad), In(Bucharest)) {
+      override def actions(state: RomaniaState): List[RomaniaAction] = Nil
+    }
+    "return the empty plan when the start is the goal" in {
+      val atGoal = new RomaniaRoadProblem(In(Bucharest), In(Bucharest))
+      romaniaAStar.search(atGoal, straightLine, NoAction) must beSome(List.empty[RomaniaAction])
+      romaniaGreedy.search(atGoal, straightLine, NoAction) must beSome(List.empty[RomaniaAction])
+      romaniaIDAStar.search(atGoal, straightLine, NoAction) must beSome(List.empty[RomaniaAction])
+    }
+    "fail when the goal cannot be reached" in {
+      romaniaAStar.search(isolated, straightLine, NoAction) must beNone
+      romaniaGreedy.search(isolated, straightLine, NoAction) must beNone
+      romaniaAStar.treeSearch(isolated, straightLine, NoAction) must beNone
+    }
+    "break ties of f in the order the nodes were added" in {
+      romaniaBestFirst.bestFirstSearch(aradToBucharest, (_: RomaniaNode) => 0, NoAction).map(_.state) must
+        beSome(In(Bucharest): RomaniaState)
+    }
+  }
 }

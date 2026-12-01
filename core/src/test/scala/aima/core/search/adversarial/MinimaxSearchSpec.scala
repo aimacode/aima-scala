@@ -55,4 +55,10 @@ class MinimaxSearchSpec extends Specification {
       MinimaxDecision.minMaxDecision[String, (Int, String), Int](CounterGame, 0)((1, "MAX")) must beEqualTo(2)
     }
   }
+
+  "the decision at a terminal state" should {
+    "be no action" in {
+      MinimaxDecision.minMaxDecision(impl, Action("none"))(State("E")) must beEqualTo(Action("none"))
+    }
+  }
 }

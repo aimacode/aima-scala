@@ -31,4 +31,13 @@ class WalkSATSpec extends Specification {
       WalkSAT(clauses, 0.5, 1000, new Random(3L)) must_== WalkSAT(clauses, 0.5, 1000, new Random(3L))
     }
   }
+
+  "the edge cases of WalkSAT" should {
+    "find no model of contradictory unit clauses within the flips" in {
+      WalkSAT(CNF(B11 & !B11), 0.5, 100, new Random(1L)) must beNone
+    }
+    "satisfy the empty set of clauses" in {
+      WalkSAT(Set.empty[Clause], 0.5, 10, new Random(1L)).isDefined must beTrue
+    }
+  }
 }

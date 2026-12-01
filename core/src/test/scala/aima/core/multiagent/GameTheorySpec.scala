@@ -115,4 +115,19 @@ class GameTheorySpec extends Specification {
         (close(lp.dual, Vector(0.0, 1.5, 1.0)) must beTrue)
     }
   }
+
+  "the edge cases of game theory" should {
+    val single: Payoff = Vector(Vector(3.0))
+    "solve a game of one strategy each" in {
+      StrategicGames.pureNashEquilibria(single, single) must beEqualTo(List((0, 0)))
+      StrategicGames.dominantStrategy(single) must beSome(0)
+      StrategicGames.iteratedDominance(single, single) must beEqualTo((List(0), List(0)))
+      StrategicGames.solveZeroSumGame(single).value must beCloseTo(3.0, 1e-9)
+    }
+    "find no strictly dominant strategy between two equal ones, but find ties as equilibria" in {
+      val tied: Payoff = Vector(Vector(1.0, 1.0), Vector(1.0, 1.0))
+      StrategicGames.dominantStrategy(tied) must beNone
+      StrategicGames.pureNashEquilibria(tied, tied).size must beEqualTo(4)
+    }
+  }
 }

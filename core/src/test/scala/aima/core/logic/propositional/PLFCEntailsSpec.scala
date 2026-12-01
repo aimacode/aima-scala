@@ -47,4 +47,16 @@ class PLFCEntailsSpec extends Specification {
       List(Q, Z).map(TTEntails(sentence, _)) must_== List(true, false)
     }
   }
+
+  "the edge cases of forward chaining" should {
+    "prove a fact of the KB at once" in {
+      PLFCEntails(kb, A) must beTrue
+    }
+    "prove nothing from the empty KB" in {
+      PLFCEntails(Nil, Q) must beFalse
+    }
+    "prove nothing about a symbol the KB does not mention" in {
+      PLFCEntails(kb, Symbol("Unknown")) must beFalse
+    }
+  }
 }

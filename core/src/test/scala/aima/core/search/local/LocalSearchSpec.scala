@@ -51,4 +51,18 @@ class LocalSearchSpec extends Specification {
     // from (0, 0) and (2, 0) both states of the beam climb to (0, 2), as hill climbing from (0, 0) does
     LocalBeamSearch.fromStates(problem.value)(problem, List((0, 0), (2, 0))) must beEqualTo((0, 2))
   }
+
+  "on a grid of a single cell every local search must stay at the start" in {
+    val single = PeakFindingProblem((0, 0), List(List(7)))
+    HillClimbing(single.value)(single) must beEqualTo((0, 0))
+    LocalBeamSearch(single.value)(single, k = 1) must beEqualTo((0, 0))
+    StochasticHillClimbing(single.value)(single, new Random(1L)) must beEqualTo((0, 0))
+    FirstChoiceHillClimbing(single.value)(single, new Random(1L)) must beEqualTo((0, 0))
+  }
+
+  "on a plateau hill climbing must stop at the start, since no neighbor is strictly higher" in {
+    val flat = PeakFindingProblem((1, 1), List(List(4, 4, 4), List(4, 4, 4)))
+    HillClimbing(flat.value)(flat) must beEqualTo((1, 1))
+    LocalBeamSearch(flat.value)(flat, k = 2) must beEqualTo((1, 1))
+  }
 }

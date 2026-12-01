@@ -35,4 +35,11 @@ class RomaniaRecursiveBestFirstSearchSpec extends Specification {
     search(new RomaniaRoadProblem(In(Arad), In(Bucharest)), NoAction, hSLD) must_==
       Solution(List(GoTo(Sibiu), GoTo(RimnicuVilcea), GoTo(Pitesti), GoTo(Bucharest)))
   }
+
+  "a city without roads out of it must fail with an infinite f-limit" in new context {
+    val isolated = new RomaniaRoadProblem(In(Arad), In(Bucharest)) {
+      override def actions(state: RomaniaState): List[RomaniaAction] = Nil
+    }
+    search(isolated, NoAction, hSLD) must_== SearchFailure(Double.PositiveInfinity)
+  }
 }

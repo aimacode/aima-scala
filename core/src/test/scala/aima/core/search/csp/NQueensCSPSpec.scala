@@ -44,4 +44,17 @@ class NQueensCSPSpec extends Specification {
       MinConflicts(NQueens(3), 1000, new Random(2L)) must beNone
     }
   }
+
+  "the edge cases" should {
+    "place one queen on a board of one square" in {
+      val one = NQueens(1)
+      BacktrackingSearch(one) must beSome(Map(0 -> 0))
+      MinConflicts(one, 1, new Random(1L)) must beSome(Map(0 -> 0))
+    }
+    "fail for 2 and 3 queens" in {
+      BacktrackingSearch(NQueens(2)) must beNone
+      BacktrackingSearch(NQueens(3)) must beNone
+      MinConflicts(NQueens(3), 100, new Random(1L)) must beNone
+    }
+  }
 }

@@ -29,4 +29,10 @@ class RomaniaUniformCostSearchSpec extends Specification {
     override implicit val nCT: ClassTag[CostNode[RomaniaState, RomaniaAction]] = cnCTag
   }
 
+  "a city without roads out of it must fail" in new context {
+    val isolated = new RomaniaRoadProblem(In(Arad), In(Bucharest)) {
+      override def actions(state: RomaniaState): List[RomaniaAction] = Nil
+    }
+    search(isolated, NoAction) must beNone
+  }
 }

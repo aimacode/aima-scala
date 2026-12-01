@@ -67,4 +67,15 @@ class StateSpacePlanningSpec extends Specification {
         lengths.map(n => Some((true, n)))
     }
   }
+
+  "the edge cases of forward planning" should {
+    "return the empty plan when the goal holds in the initial state" in {
+      val solved = threeBlockTower.copy(goal = List(pos("On", Constant("C"), Constant("A"))))
+      ForwardPlanner(solved) must beSome(List.empty[Action])
+    }
+    "fail when no action can reach the goal" in {
+      val impossible = threeBlockTower.copy(goal = List(pos("On", Constant("A"), Constant("A"))))
+      ForwardPlanner(impossible) must beNone
+    }
+  }
 }

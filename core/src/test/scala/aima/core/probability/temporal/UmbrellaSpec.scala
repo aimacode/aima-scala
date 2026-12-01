@@ -67,4 +67,14 @@ class UmbrellaSpec extends Specification {
       product.flatten.zip(Matrix.identity(2).flatten).forall { case (x, y) => math.abs(x - y) < 1e-12 } must beTrue
     }
   }
+
+  "the edge cases of the temporal algorithms" should {
+    "smooth and explain no evidence with no distributions and no states" in {
+      ForwardBackward(List.empty[Boolean], umbrella) must beEmpty
+      Viterbi(List.empty[Boolean], umbrella) must beEqualTo((Nil, Nil))
+    }
+    "smooth a single observation as the filtered distribution" in {
+      ForwardBackward(List(true), umbrella).head(0) must beCloseTo(umbrella.forward(umbrella.prior, true)(0), 1e-12)
+    }
+  }
 }

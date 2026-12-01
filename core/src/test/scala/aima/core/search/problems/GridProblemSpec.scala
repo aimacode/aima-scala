@@ -43,4 +43,17 @@ class GridProblemSpec extends Specification {
     val boxed = new GridProblem((0, 0), (4, 4), 5, 5, Set((3, 4), (4, 3)))
     gridAStar.search(boxed, boxed.manhattanDistance, "") must_== None
   }
+
+  "A* must find the empty path when the start is the goal" in {
+    gridAStar.search(new GridProblem((1, 1), (1, 1), 3, 3), _ => 0.0, "") must beSome(List.empty[String])
+  }
+
+  "A* must fail when the goal is walled in" in {
+    val enclosed = new GridProblem((0, 0), (4, 4), 5, 5, Set((3, 4), (4, 3)))
+    gridAStar.search(enclosed, enclosed.manhattanDistance, "") must beNone
+  }
+
+  "a grid of a single cell has no moves" in {
+    new GridProblem((0, 0), (0, 0), 1, 1).actions((0, 0)) must beEmpty
+  }
 }

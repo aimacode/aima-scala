@@ -31,4 +31,10 @@ class RomaniaIterativeDeepeningSearchSpec extends Specification {
     }
   }
 
+  "a city without roads out of it must fail" in new context {
+    val isolated = new RomaniaRoadProblem(In(Arad), In(Bucharest)) {
+      override def actions(state: RomaniaState): List[RomaniaAction] = Nil
+    }
+    search(isolated, NoAction) must beFailedTry
+  }
 }

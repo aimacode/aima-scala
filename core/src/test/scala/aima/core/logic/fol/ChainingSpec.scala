@@ -70,4 +70,18 @@ class ChainingSpec extends Specification {
       rotations.map(th => (Subst.term(th, x), Subst.term(th, y))).toList must_== List((list(one), list(two)))
     }
   }
+
+  "the edge cases of chaining" should {
+    "find nothing in the empty KB" in {
+      FOLFCAsk(Nil, atom("Criminal", x)) must beNone
+      FOLBCAsk(Nil, atom("Criminal", x)) must beEmpty
+    }
+    "answer a fact of the KB with the empty substitution" in {
+      FOLBCAsk(kb, atom("Missile", M1)).headOption must beSome(Map.empty[Variable, Term])
+    }
+    "not prove what the KB does not entail" in {
+      FOLFCAsk(kb, atom("Criminal", Nono)) must beNone
+      FOLBCAsk(kb, atom("Criminal", Nono)) must beEmpty
+    }
+  }
 }

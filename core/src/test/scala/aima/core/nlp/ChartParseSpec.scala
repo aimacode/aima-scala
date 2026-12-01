@@ -39,4 +39,11 @@ class ChartParseSpec extends Specification {
       )
     }
   }
+
+  "the edge cases of chart parsing" should {
+    "find no parse of the empty sentence and of a word not in the lexicon" in {
+      ChartParse.parses(Grammar.e0, Nil) must beEmpty
+      ChartParse.parses(Grammar.e0, words("the wumpus is xyzzy")) must beEmpty
+    }
+  }
 }
