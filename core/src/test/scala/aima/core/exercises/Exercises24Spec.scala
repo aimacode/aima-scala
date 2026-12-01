@@ -49,7 +49,7 @@ class Exercises24Spec extends Specification {
     "ABCDE".filter(hidden('Y', _)) must beEqualTo("D") // as in the community answer
     "DABC".toList.map(n => round(u('X', points(n)), 2)) must beEqualTo(List(0.05, -0.03, -0.21, -0.36)) // as in the community answer
     "ABCE".toList.map(n => round(u('Y', points(n)), 2)) must beEqualTo(List(0.35, 0.21, 0.02, -0.07)) // as in the community answer
-    val disparity = "ABC".map(n => n -> (u('Y', points(n)) - u('X', points(n)))).toMap
+    val disparity = "ABC".toList.map(n => n -> (u('Y', points(n)) - u('X', points(n)))).toMap
     (round(disparity('A'), 3), round(disparity('C'), 3)) must beEqualTo((0.385, 0.384)) // as in the community answer
     round(disparity('B'), 2) must beEqualTo(0.42) // as in the community answer
     disparity.maxBy(_._2)._1 must beEqualTo('B') // as in the community answer
