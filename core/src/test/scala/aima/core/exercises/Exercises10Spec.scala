@@ -82,8 +82,8 @@ class Exercises10Spec extends Specification {
     val goals = List(atom("At", Constant("C1"), Constant("JFK")), atom("At", Constant("C2"), Constant("SFO")))
     goals.exists(levels(2).literals.contains) must beFalse
     goals.forall(levels(3).literals.contains) must beTrue
-    levels(1).mutexes must contain(Set(atom("At", Constant("C1"), Constant("SFO")), atom("NotAt", Constant("C1"), Constant("SFO"))))
-    levels(1).mutexes must contain(Set(atom("At", Constant("C1"), Constant("SFO")), atom("In", Constant("C1"), Constant("P1"))))
+    levels(1).mutexes.contains(Set(atom("At", Constant("C1"), Constant("SFO")), atom("NotAt", Constant("C1"), Constant("SFO")))) must beTrue
+    levels(1).mutexes.contains(Set(atom("At", Constant("C1"), Constant("SFO")), atom("In", Constant("C1"), Constant("P1")))) must beTrue
   }
 
   import Exercises10Partial._

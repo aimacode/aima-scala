@@ -295,8 +295,8 @@ class Exercises07Spec extends Specification {
     val found = trace(ordered, List(a, b, c, d, e, f), Map.empty)
     calls.toList must beEqualTo(List("", "D", "AD", "ABD", "ABCD", "ABCD~F", "AB~CD", "AB~CDE", "A~BD", "A~BDF", "A~B~CDF",
       "A~B~CDEF", "~AD", "~AD~E", "~A~CD~E"))
-    found must beSome(Map(a -> false, c -> false, d -> true, e -> false))
-    DPLLSatisfiable.dpll(CNF(kb), kb.symbols.sortBy(_.name), Map.empty) must beSome(Map(a -> false, c -> false, d -> true, e -> false))
+    found must beEqualTo(Some(Map(a -> false, c -> false, d -> true, e -> false)))
+    DPLLSatisfiable.dpll(CNF(kb), kb.symbols.sortBy(_.name), Map.empty) must beEqualTo(Some(Map(a -> false, c -> false, d -> true, e -> false)))
   }
 
   // 7-Logical-Agents/ex_30
