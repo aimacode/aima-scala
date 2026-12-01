@@ -14,31 +14,196 @@ import scala.util.Random
  */
 class Exercises16Spec extends Specification {
 
-  def candy(): Boolean = {
-    val (flavor, shape, wrapper) =
-      (RandomVariable.boolean("Strawberry"), RandomVariable.boolean("Round"), RandomVariable.boolean("RedWrapper"))
-    val bn = BayesNet(
+  val (flavor, shape, wrapper) =
+    (RandomVariable.boolean("Strawberry"), RandomVariable.boolean("Round"), RandomVariable.boolean("RedWrapper"))
+
+  /** The candy network: P(strawberry), then P(round) and P(red wrapper) for strawberry and for anchovy candies. */
+  def candyNet(straw: Double, roundStraw: Double, redStraw: Double, roundAnchovy: Double, redAnchovy: Double): BayesNet[Boolean] =
+    BayesNet(
       List(
-        BayesNode.boolean(flavor, Nil, Map(List.empty[Boolean] -> 0.75)),
-        BayesNode.boolean(shape, List(flavor), Map(List(true) -> 0.7, List(false) -> 0.1)),
-        BayesNode.boolean(wrapper, List(flavor), Map(List(true) -> 0.7, List(false) -> 0.1))
+        BayesNode.boolean(flavor, Nil, Map(List.empty[Boolean] -> straw)),
+        BayesNode.boolean(shape, List(flavor), Map(List(true) -> roundStraw, List(false) -> roundAnchovy)),
+        BayesNode.boolean(wrapper, List(flavor), Map(List(true) -> redStraw, List(false) -> redAnchovy))
       )
     )
-    val red        = 0.75 * 0.7 + 0.25 * 0.1
-    val strawberry = 0.75 * 0.7 * 0.7 / (0.75 * 0.7 * 0.7 + 0.25 * 0.1 * 0.1)
+
+  def candy(straw: Double, roundStraw: Double, redStraw: Double, roundAnchovy: Double, redAnchovy: Double): Boolean = {
+    val bn         = candyNet(straw, roundStraw, redStraw, roundAnchovy, redAnchovy)
+    val red        = straw * redStraw + (1 - straw) * redAnchovy
+    val (s, a)     = (straw * roundStraw * redStraw, (1 - straw) * roundAnchovy * redAnchovy)
     math.abs(EnumerationAsk(wrapper, Map.empty[RandomVariable[Boolean], Boolean], bn)(true) - red) < 1e-12 &&
-    math.abs(EnumerationAsk(flavor, Map(shape -> true, wrapper -> true), bn)(true) - strawberry) < 1e-12 &&
-    math.abs(red - 0.55) < 1e-12
+    math.abs(EnumerationAsk(flavor, Map(shape -> true, wrapper -> true), bn)(true) - s / (s + a)) < 1e-12
   }
 
   // 16-Making-Simple-Decisions/ex_6
   "ch16_ex6: P(red wrapper) and P(strawberry | round, red) on the candy network are the sums and ratios of its CPTs" in {
-    candy() must beTrue
+    candy(0.75, 0.7, 0.7, 0.1, 0.1) must beTrue
+    // as in the community answer
+    val bn = candyNet(0.75, 0.7, 0.7, 0.1, 0.1)
+    EnumerationAsk(wrapper, Map.empty[RandomVariable[Boolean], Boolean], bn)(true) must beCloseTo(0.55, 1e-12)
+    EnumerationAsk(wrapper, Map(shape -> true), bn)(true) must beCloseTo(0.37 / 0.55, 1e-12)
+    EnumerationAsk(flavor, Map(shape -> true, wrapper -> true), bn)(true) must beCloseTo(0.3675 / 0.37, 1e-12)
+    math.round(0.3675 / 0.37 * 1000) must beEqualTo(993L)
+    // the wrapped candies are worth, on average, what the unopened box is worth
+    val List(strawRed, strawBrown) = List(true, false).map(r => EnumerationAsk(flavor, Map(wrapper -> r), bn)(true))
+    strawRed must beCloseTo(0.525 / 0.55, 1e-12)
+    strawBrown must beCloseTo(0.5, 1e-12)
+    0.55 * strawRed + 0.45 * strawBrown must beCloseTo(0.75, 1e-12)
   }
 
   // 16-Making-Simple-Decisions/ex_7
   "ch16_ex7: P(red wrapper) and P(strawberry | round, red) on the candy network are the sums and ratios of its CPTs" in {
-    candy() must beTrue
+    candy(0.7, 0.8, 0.8, 0.1, 0.1) must beTrue
+  }
+
+  /** The integral of f over [a, b] by Simpson's rule on n intervals. */
+  def integral(f: Double => Double, a: Double, b: Double, n: Int = 20000): Double = {
+    val h = (b - a) / n
+    (f(a) + f(b) + (1 until n).map(i => (if (i % 2 == 1) 4 else 2) * f(a + i * h)).sum) * h / 3
+  }
+
+  /** The root of f in [a, b], where f changes sign, by bisection. */
+  def root(f: Double => Double, a: Double, b: Double): Double =
+    (1 to 200).foldLeft((a, b)) {
+      case ((lo, hi), _) =>
+        val mid = (lo + hi) / 2
+        if ((f(lo) < 0) == (f(mid) < 0)) (mid, hi) else (lo, mid)
+    } match { case (lo, hi) => (lo + hi) / 2 }
+
+  /** The expected maximum of k independent standard normal variables. */
+  def expectedMaxNormal(k: Int): Double = {
+    def pdf(x: Double): Double = math.exp(-x * x / 2) / math.sqrt(2 * math.Pi)
+    // the cumulative distribution by the series of Abramowitz and Stegun 26.2.17, with an error below 1e-7
+    def cdf(x: Double): Double = {
+      val t = 1 / (1 + 0.2316419 * math.abs(x))
+      val tail = pdf(x) * t * (0.319381530 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429))))
+      if (x >= 0) 1 - tail else tail
+    }
+    integral(x => x * k * pdf(x) * math.pow(cdf(x), k - 1.0), -12, 12)
+  }
+
+  def round(x: Double, digits: Int): Double = math.round(x * math.pow(10, digits.toDouble)) / math.pow(10, digits.toDouble)
+
+  // 16-Making-Simple-Decisions/ex_2
+  "ch16_ex2: the expected maxima of 4 and 10 standard normal variables are 1.03 and 1.54" in {
+    val (e4, e10) = (expectedMaxNormal(4), expectedMaxNormal(10))
+    (round(e4, 2), round(e10, 2)) must beEqualTo((1.03, 1.54)) // as in the community answer
+    round(e10 - e4, 2) must beEqualTo(0.51) // as in the community answer
+  }
+
+  // 16-Making-Simple-Decisions/ex_3
+  "ch16_ex3: the expected maxima of 5 and 11 standard normal variables are 1.16 and 1.59" in {
+    val (e5, e11) = (expectedMaxNormal(5), expectedMaxNormal(11))
+    (round(e5, 2), round(e11, 2)) must beEqualTo((1.16, 1.59)) // as in the community answer
+    round(e11 - e5, 2) must beEqualTo(0.42) // as in the community answer
+  }
+
+  // 16-Making-Simple-Decisions/ex_4
+  "ch16_ex4: the St. Petersburg game is worth 2a + b, and a player with k dollars pays a logarithmic price" in {
+    def log2(x: Double): Double = math.log(x) / math.log(2)
+    val (a, b) = (3.0, 1.0)
+    val eu     = (1 until 200).map(n => math.pow(2, -n.toDouble) * (a * n + b)).sum
+    eu must beCloseTo(2 * a + b, 1e-9) // as in the community answer
+    eu must beCloseTo(a * log2(4) + b, 1e-9) // as in the community answer
+    def maxPrice(k: Double): Double = {
+      def gain(c: Double): Double = (1 until 200).map(n => math.pow(2, -n.toDouble) * log2(k - c + math.pow(2, n.toDouble))).sum - log2(k)
+      root(gain, 0, k + 1.999)
+    }
+    List(1.0 -> 2.82, 10.0 -> 4.97, 100.0 -> 7.79, 1000.0 -> 10.95, 10000.0 -> 14.24, 1e6 -> 20.87, 1e9 -> 30.84).forall {
+      case (k, price) => round(maxPrice(k), 2) == price
+    } must beTrue // as in the community answer
+  }
+
+  // 16-Making-Simple-Decisions/ex_1
+  "ch16_ex1: at most 5 of 20 calibrated quartile intervals hit with probability 0.02" in {
+    def choose(n: Int, k: Int): Long = (1 to k).foldLeft(1L)((acc, i) => acc * (n - k + i) / i)
+    val p = (0 to 5).map(choose(20, _)).sum.toDouble / (1 << 20)
+    round(p, 2) must beEqualTo(0.02) // as in the community answer
+    round(math.sqrt(20 * 0.5 * 0.5), 1) must beEqualTo(2.2) // as in the community answer
+  }
+
+  // 16-Making-Simple-Decisions/ex_10
+  "ch16_ex10: the lottery ticket has an expected monetary value of -0.3, and is worth buying if U(million) > 1.6e6" in {
+    val emv = 10.0 / 50 + 1000000.0 / 2000000 - 1
+    emv must beCloseTo(-0.3, 1e-12) // as in the community answer
+    // EU(buy) = (1/50) 10 U1 + U_M / 2e6 > U1 iff U_M > 1.6e6 U1 (with U1 = U(S_k+1) = 1)
+    def euBuy(uMillion: Double): Double = 10.0 / 50 + uMillion / 2000000
+    euBuy(1600000) must beCloseTo(1.0, 1e-12) // as in the community answer
+    (euBuy(1600001) > 1 && 1 > euBuy(1000000)) must beTrue
+  }
+
+  /** (U(sure), EU([p, prize; 1 - p, 0]), the certainty equivalent) for U(x) = -exp(-x / r). */
+  def exponentialLottery(r: Double, sure: Double, p: Double, prize: Double): (Double, Double, Double) = {
+    def u(x: Double): Double = -math.exp(-x / r)
+    val eu                   = p * u(prize) + (1 - p) * u(0)
+    (u(sure), eu, -r * math.log(-eu))
+  }
+
+  /** The r at which 100 for sure is as good as [0.5, 500; 0.5, 0] with U(x) = -exp(-x / r). */
+  def indifferenceR: Double = {
+    def u(x: Double, r: Double): Double = -math.exp(-x / r)
+    root(r => u(100, r) - 0.5 * u(500, r) - 0.5 * u(0, r), 10, 10000)
+  }
+
+  // 16-Making-Simple-Decisions/ex_14
+  "ch16_ex14: with R = 500 the sure 500 beats the lottery, and R = 152.38 makes 100 for sure as good as it" in {
+    val (sure, lottery, ce) = exponentialLottery(500, 500, 0.6, 5000)
+    (round(sure, 4), round(lottery, 4)) must beEqualTo((-0.3679, -0.4)) // as in the community answer
+    (sure > lottery, math.round(ce)) must beEqualTo((true, 458L)) // as in the community answer
+    (round(indifferenceR, 2), round(math.exp(-100 / indifferenceR), 4)) must beEqualTo((152.38, 0.5188)) // as in the community answer
+  }
+
+  // 16-Making-Simple-Decisions/ex_15
+  "ch16_ex15: with R = 400 the sure 400 beats the lottery, and R = 152 makes 100 for sure as good as it" in {
+    val (sure, lottery, ce) = exponentialLottery(400, 400, 0.6, 5000)
+    (round(sure, 4), round(lottery, 4)) must beEqualTo((-0.3679, -0.4)) // as in the community answer
+    (sure > lottery, math.round(ce)) must beEqualTo((true, 367L)) // as in the community answer
+    math.round(indifferenceR) must beEqualTo(152L) // as in the community answer
+  }
+
+  // 16-Making-Simple-Decisions/ex_16
+  "ch16_ex16: the two games have the same mean, and the less risky one is preferred with a concave utility" in {
+    val game1 = List((0.5, 100.0), (0.5, 0.0))
+    val game2 = List((0.25, 100.0), (0.5, 50.0), (0.25, 0.0))
+    def mean(g: List[(Double, Double)]): Double     = g.map { case (p, x) => p * x }.sum
+    def variance(g: List[(Double, Double)]): Double = g.map { case (p, x) => p * (x - mean(g)) * (x - mean(g)) }.sum
+    (mean(game1), mean(game2)) must beEqualTo((50.0, 50.0)) // as in the community answer
+    (variance(game1), variance(game2)) must beEqualTo((2500.0, 1250.0)) // as in the community answer
+    def eu(g: List[(Double, Double)], u: Double => Double): Double = g.map { case (p, x) => p * u(x) }.sum
+    List[Double => Double](math.sqrt, x => math.log(1 + x)).forall(u => eu(game2, u) > eu(game1, u)) must beTrue
+    eu(game2, x => x * x) must beLessThan(eu(game1, x => x * x))
+  }
+
+  // 16-Making-Simple-Decisions/ex_17
+  "ch16_ex17: the value function orders the outcomes, and only the pair of attributes 1 and 3 is not independent" in {
+    val g                         = Map((0, 0) -> 0, (0, 1) -> 1, (1, 1) -> 2, (1, 0) -> 3)
+    def v(x: List[Int]): Int      = 4 * x(0) + g((x(1), x(2)))
+    val outcomes                  = for { a <- List(0, 1); b <- List(0, 1); c <- List(0, 1) } yield List(a, b, c)
+    outcomes.sortBy(v) must beEqualTo(
+      List(List(0, 0, 0), List(0, 0, 1), List(0, 1, 1), List(0, 1, 0), List(1, 0, 0), List(1, 0, 1), List(1, 1, 1), List(1, 1, 0))
+    ) // as in the community answer
+    // is the order of the outcomes that differ only on the pair the same for every value of the third attribute?
+    def preferentiallyIndependent(i: Int, j: Int): Boolean = {
+      val k = 3 - i - j
+      def order(z: Int): List[(Int, Int)] =
+        (for { a <- List(0, 1); b <- List(0, 1) } yield (a, b)).sortBy {
+          case (a, b) => v(List(0, 1, 2).map(n => if (n == i) a else if (n == j) b else z))
+        }
+      k >= 0 && order(0) == order(1)
+    }
+    (preferentiallyIndependent(0, 1), preferentiallyIndependent(1, 2)) must beEqualTo((true, true)) // as in the community answer
+    preferentiallyIndependent(0, 2) must beFalse // as in the community answer
+  }
+
+  // 16-Making-Simple-Decisions/ex_11
+  "ch16_ex11: the exponential utility with a certainty equivalent of 3000 for [0.5, 10000; 0.5, 0] has R = 5550" in {
+    val m2                           = 10000.0
+    def u(x: Double, r: Double): Double = (1 - math.exp(-x / r)) / (1 - math.exp(-m2 / r))
+    val r                            = root(r => u(3000, r) - 0.5, 100, 1e6)
+    math.round(r / 10) * 10 must beEqualTo(5550L) // as in the community answer
+    List(500.0 -> 0.10, 1000.0 -> 0.20, 2000.0 -> 0.36, 3000.0 -> 0.50, 5000.0 -> 0.71, 7500.0 -> 0.89).forall {
+      case (m, p) => round(u(m, r), 2) == p
+    } must beTrue // as in the community answer
   }
 
   // 16-Making-Simple-Decisions/ex_20
