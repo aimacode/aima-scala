@@ -22,10 +22,10 @@ class Exercises14Spec extends Specification {
     val coin  = RandomVariable("Coin", List("a", "b", "c"))
     val flips = (1 to 3).toList.map(i => RandomVariable(s"X$i", List("H", "T")))
     val heads = Map("a" -> 0.2, "b" -> 0.6, "c" -> 0.8)
-    val bn = BayesNet(
-      BayesNode(coin, Nil, Map(List.empty[String] -> Map("a" -> 1.0 / 3, "b" -> 1.0 / 3, "c" -> 1.0 / 3))) ::
+    val bn = BayesNet[String](
+      BayesNode[String](coin, Nil, Map(List.empty[String] -> Map("a" -> 1.0 / 3, "b" -> 1.0 / 3, "c" -> 1.0 / 3))) ::
         flips.map { x =>
-          BayesNode(x, List(coin), heads.map { case (c, p) => List(c) -> Map("H" -> p, "T" -> (1 - p)) })
+          BayesNode[String](x, List(coin), heads.map { case (c, p) => List(c) -> Map("H" -> p, "T" -> (1 - p)) })
         }
     )
     val e: Event[String] = Map(flips(0) -> "H", flips(1) -> "H", flips(2) -> "T")
@@ -72,7 +72,7 @@ class Exercises14Spec extends Specification {
 
   // 14-Probabilistic-Reasoning/ex_5
   "ch14_ex5: Burglary is independent of Earthquake, but not given Alarm" in {
-    val prior = EnumerationAsk(burglary, Map.empty, burglaryNetwork)(true)
+    val prior = EnumerationAsk(burglary, Map.empty[RandomVariable[Boolean], Boolean], burglaryNetwork)(true)
     EnumerationAsk(burglary, Map(earthquake -> true), burglaryNetwork)(true) must beCloseTo(prior, 1e-12)
     val givenAlarm = EnumerationAsk(burglary, Map(alarm -> true), burglaryNetwork)(true)
     val givenBoth  = EnumerationAsk(burglary, Map(alarm -> true, earthquake -> true), burglaryNetwork)(true)
@@ -90,13 +90,15 @@ class Exercises14Spec extends Specification {
     def measure(stars: Int, outOfFocus: Int): Distribution[Int] =
       if (outOfFocus == 1) Map(0 -> 1.0)
       else Map(stars -> (1 - e), (stars - 1) -> e / 2, (stars + 1) -> e / 2)
-    val bn = BayesNet(
+    val table: Map[List[Int], Distribution[Int]] =
+      (for { o <- List(0, 1); s <- List(1, 2, 3) } yield List(o, s) -> measure(s, o)).toMap
+    val bn = BayesNet[Int](
       List(
-        BayesNode(n, Nil, Map(List.empty[Int] -> Map(1 -> 1.0 / 3, 2 -> 1.0 / 3, 3 -> 1.0 / 3))),
-        BayesNode(focus(0), Nil, Map(List.empty[Int] -> Map(1 -> f, 0 -> (1 - f)))),
-        BayesNode(focus(1), Nil, Map(List.empty[Int] -> Map(1 -> f, 0 -> (1 - f)))),
-        BayesNode(counts(0), List(focus(0), n), (for { o <- List(0, 1); s <- List(1, 2, 3) } yield List(o, s) -> measure(s, o)).toMap),
-        BayesNode(counts(1), List(focus(1), n), (for { o <- List(0, 1); s <- List(1, 2, 3) } yield List(o, s) -> measure(s, o)).toMap)
+        BayesNode[Int](n, Nil, Map(List.empty[Int] -> Map(1 -> 1.0 / 3, 2 -> 1.0 / 3, 3 -> 1.0 / 3))),
+        BayesNode[Int](focus(0), Nil, Map(List.empty[Int] -> Map(1 -> f, 0 -> (1 - f)))),
+        BayesNode[Int](focus(1), Nil, Map(List.empty[Int] -> Map(1 -> f, 0 -> (1 - f)))),
+        BayesNode[Int](counts(0), List(focus(0), n), table),
+        BayesNode[Int](counts(1), List(focus(1), n), table)
       )
     )
     val evidence: Event[Int] = Map(counts(0) -> 2, counts(1) -> 2)

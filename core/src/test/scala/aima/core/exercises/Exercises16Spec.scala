@@ -25,7 +25,7 @@ class Exercises16Spec extends Specification {
     )
     val red        = 0.75 * 0.7 + 0.25 * 0.1
     val strawberry = 0.75 * 0.7 * 0.7 / (0.75 * 0.7 * 0.7 + 0.25 * 0.1 * 0.1)
-    math.abs(EnumerationAsk(wrapper, Map.empty, bn)(true) - red) < 1e-12 &&
+    math.abs(EnumerationAsk(wrapper, Map.empty[RandomVariable[Boolean], Boolean], bn)(true) - red) < 1e-12 &&
     math.abs(EnumerationAsk(flavor, Map(shape -> true, wrapper -> true), bn)(true) - strawberry) < 1e-12 &&
     math.abs(red - 0.55) < 1e-12
   }

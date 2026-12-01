@@ -18,8 +18,8 @@ class Exercises13Spec extends Specification {
 
   def dentistQueries(): Boolean = {
     val pToothache = joint.p(Map(toothache -> true))
-    val pCavity    = joint.ask(cavity, Map.empty)
-    val pCatch     = joint.ask(catchVariable, Map.empty)
+    val pCavity    = joint.ask(cavity, noEvidence)
+    val pCatch     = joint.ask(catchVariable, noEvidence)
     val toothacheGivenCavity = joint.ask(toothache, Map(cavity -> true))
     val cavityGivenCatch     = joint.ask(cavity, Map(catchVariable -> true))
     // toothache | catch, by inclusion-exclusion over the conjunctive events of the library
@@ -95,8 +95,9 @@ class Exercises13Spec extends Specification {
           flips.map(h => BayesNode.boolean(h, List(fake), Map(List(true) -> 1.0, List(false) -> 0.5)))
       )
       val expected = (1.0 / n) / (1.0 / n + (n - 1.0) / n * math.pow(0.5, k.toDouble))
-      math.abs(EnumerationAsk(fake, flips.map(_ -> true).toMap, bn)(true) - expected) < 1e-12
-    }).forall(identity) must beTrue
+      val heads: Event[Boolean] = flips.map(_ -> true).toMap
+      math.abs(EnumerationAsk(fake, heads, bn)(true) - expected) < 1e-12
+    }).forall(b => b) must beTrue
   }
 
   // 13-Quantifying-Uncertainity/ex_23
@@ -173,6 +174,7 @@ class Exercises13Spec extends Specification {
 }
 
 object Exercises13Spec {
+  val noEvidence: Event[Boolean] = Map.empty
   val disease: RandomVariable[Boolean]  = RandomVariable.boolean("Disease")
   val positive: RandomVariable[Boolean] = RandomVariable.boolean("Positive")
 
