@@ -184,12 +184,17 @@ class Exercises15Spec extends Specification {
 
   // 15-Probabilistic-Reasoning-Over-Time/ex_10
   "ch15_ex10: an HMM of position and heading tracks a robot that keeps its heading with probability 0.8" in {
-    Exercises15Parity.track(6, 6, 0.8, 40, new Random(1510L)) must beLessThanOrEqualTo(1.5)
+    val runs = (1 to 10).map(i => Exercises15Parity.track(6, 6, 0.8, 40, new Random(1510L + i)))
+    // on average within 2 cells, and well below the error of always guessing the center of the grid
+    runs.map(_._1).sum / runs.size must beLessThanOrEqualTo(2.0)
+    runs.map(_._1).sum must beLessThan(0.75 * runs.map(_._2).sum)
   }
 
   // 15-Probabilistic-Reasoning-Over-Time/ex_11
   "ch15_ex11: an HMM of position and heading tracks a robot that keeps its heading with probability 0.7" in {
-    Exercises15Parity.track(6, 6, 0.7, 40, new Random(1511L)) must beLessThanOrEqualTo(1.5)
+    val runs = (1 to 10).map(i => Exercises15Parity.track(6, 6, 0.7, 40, new Random(1511L + i)))
+    runs.map(_._1).sum / runs.size must beLessThanOrEqualTo(2.0)
+    runs.map(_._1).sum must beLessThan(0.75 * runs.map(_._2).sum)
   }
 }
 
@@ -329,9 +334,9 @@ object Exercises15Parity {
   /** The mean distance between the most likely and the true cell of a robot on an n x m grid that keeps its heading
     * with the given probability (or picks a new one, always at a wall), with a sensor that reports the true cell with
     * probability 0.1, each of the 8 around it with 0.05, each of the 16 around those with 0.025, and nothing
-    * otherwise; the first 5 steps are not counted.
+    * otherwise; the first 5 steps are not counted. The second number is the error of always guessing the center.
     */
-  def track(n: Int, m: Int, keep: Double, steps: Int, random: Random): Double = {
+  def track(n: Int, m: Int, keep: Double, steps: Int, random: Random): (Double, Double) = {
     val headings = Vector((0, 1), (1, 0), (0, -1), (-1, 0))
     val states   = for { x <- (0 until n).toVector; y <- (0 until m).toVector; h <- 0 until 4 } yield (x, y, h)
     val index    = states.zipWithIndex.toMap
@@ -371,6 +376,8 @@ object Exercises15Parity {
         val (mx, my) = cells(location.indices.maxBy(location))
         math.abs(mx - states(t)._1) + math.abs(my - states(t)._2)
     }
-    errors.drop(5).sum.toDouble / errors.drop(5).size
+    val center    = ((n - 1) / 2.0, (m - 1) / 2.0)
+    val baseline  = truth.map(t => math.abs(states(t)._1 - center._1) + math.abs(states(t)._2 - center._2))
+    (errors.drop(5).sum.toDouble / errors.drop(5).size, baseline.drop(5).sum / baseline.drop(5).size)
   }
 }

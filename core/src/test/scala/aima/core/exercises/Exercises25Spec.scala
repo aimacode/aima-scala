@@ -89,7 +89,7 @@ class Exercises25Spec extends Specification {
   }
 
   // 25-Robotics/ex_10
-  "ch25_ex10: online depth-first search reaches the goal of unknown mazes within four steps per reachable cell" in {
+  "ch25_ex10: online depth-first search reaches the goal of unknown mazes within two steps per direction of a passage" in {
     import Exercises04Partial.pointEqv
     import Exercises25Parity.reachable
     val random = new Random(2510L)
@@ -110,7 +110,7 @@ class Exercises25Spec extends Specification {
       val agent = new OnlineDFSAgent[(Int, Int), (Int, Int), (Int, Int)](identity, problem, (0, 0))
       @scala.annotation.tailrec
       def walk(state: (Int, Int), agentState: OnlineDFSAgentState[(Int, Int), (Int, Int)], steps: Int): (Int, Int) =
-        if (steps >= 4 * free.size) state
+        if (steps >= 8 * free.size) state
         else
           agent.agentFunction(state, agentState) match {
             case ((0, 0), _) => state
@@ -128,46 +128,56 @@ object Exercises25Parity {
 
   /** The label of the obstacle each obstacle cell belongs to. */
   def components(grid: Vector[Vector[Boolean]]): Map[(Int, Int), Int] = {
-    val cells = for { r <- grid.indices.toList; c <- grid(r).indices.toList if grid(r)(c) } yield (r, c)
-    cells.foldLeft(Map.empty[(Int, Int), Int]) { (labels, cell) =>
-      if (labels.contains(cell)) labels
-      else {
-        val k = labels.values.toSet.size + 1
-        @scala.annotation.tailrec
-        def fill(frontier: List[(Int, Int)], acc: Map[(Int, Int), Int]): Map[(Int, Int), Int] = frontier match {
-          case Nil => acc
-          case (r, c) :: rest =>
-            val next = around.map { case (dr, dc) => (r + dr, c + dc) }
-              .filter(n => cells.contains(n) && !acc.contains(n))
-            fill(rest ++ next, acc ++ next.map(_ -> k))
+    val labels = scala.collection.mutable.Map.empty[(Int, Int), Int]
+    var k      = 0
+    for (r <- grid.indices; c <- grid(r).indices if grid(r)(c) && !labels.contains((r, c))) {
+      k += 1
+      labels((r, c)) = k
+      val frontier = scala.collection.mutable.Stack((r, c))
+      while (frontier.nonEmpty) {
+        val (fr, fc) = frontier.pop()
+        for ((dr, dc) <- around) {
+          val (nr, nc) = (fr + dr, fc + dc)
+          if (nr >= 0 && nr < grid.size && nc >= 0 && nc < grid(nr).size && grid(nr)(nc) && !labels.contains((nr, nc))) {
+            labels((nr, nc)) = k
+            frontier.push((nr, nc))
+            ()
+          }
         }
-        fill(List(cell), labels + (cell -> k))
       }
     }
+    labels.toMap
   }
 
   /** The free cells as far, in grid steps, from two different obstacles as from the nearest one: a wavefront from
     * every obstacle cell, labeled by its obstacle.
     */
   def voronoi(grid: Vector[Vector[Boolean]]): Set[(Int, Int)] = {
-    val labels = components(grid)
-    val (rows, cols) = (grid.size, grid.head.size)
-    @scala.annotation.tailrec
-    def wave(frontier: List[(Int, Int)], dist: Map[(Int, Int), Int], owner: Map[(Int, Int), Set[Int]])
-        : Map[(Int, Int), Set[Int]] = frontier match {
-      case Nil => owner
-      case (r, c) :: rest =>
-        val neighbors = around.map { case (dr, dc) => (r + dr, c + dc) }
-          .filter { case (nr, nc) => nr >= 0 && nr < rows && nc >= 0 && nc < cols }
-        val (d, o, f) = neighbors.foldLeft((dist, owner, List.empty[(Int, Int)])) {
-          case ((dd, oo, ff), n) =>
-            if (!dd.contains(n)) (dd + (n -> (dd((r, c)) + 1)), oo + (n -> oo((r, c))), ff :+ n)
-            else if (dd(n) == dd((r, c)) + 1) (dd, oo + (n -> (oo(n) ++ oo((r, c)))), ff)
-            else (dd, oo, ff)
-        }
-        wave(rest ++ f, d, o)
+    val labels   = components(grid)
+    val dist     = scala.collection.mutable.Map.empty[(Int, Int), Int]
+    val owner    = scala.collection.mutable.Map.empty[(Int, Int), Set[Int]]
+    val frontier = scala.collection.mutable.Queue.empty[(Int, Int)]
+    labels.foreach {
+      case (cell, k) =>
+        dist(cell) = 0
+        owner(cell) = Set(k)
+        frontier.enqueue(cell)
+        ()
     }
-    val owner = wave(labels.keys.toList, labels.map { case (cell, _) => cell -> 0 }, labels.map { case (cell, k) => cell -> Set(k) })
+    while (frontier.nonEmpty) {
+      val (r, c) = frontier.dequeue()
+      for ((dr, dc) <- around) {
+        val n = (r + dr, c + dc)
+        if (n._1 >= 0 && n._1 < grid.size && n._2 >= 0 && n._2 < grid.head.size) {
+          if (!dist.contains(n)) {
+            dist(n) = dist((r, c)) + 1
+            owner(n) = owner((r, c))
+            frontier.enqueue(n)
+            ()
+          } else if (dist(n) == dist((r, c)) + 1) owner(n) = owner(n) ++ owner((r, c))
+        }
+      }
+    }
     owner.collect { case ((r, c), ks) if !grid(r)(c) && ks.size > 1 => (r, c) }.toSet
   }
 
