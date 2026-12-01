@@ -4,6 +4,9 @@ import org.specs2.mutable.Specification
 
 import scala.util.Random
 
+/**
+ * @author Donato Meoli
+ */
 class GrammarSpec extends Specification {
 
   "Rules and Lexicon" should {

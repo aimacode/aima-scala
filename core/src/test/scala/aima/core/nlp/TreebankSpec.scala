@@ -2,6 +2,9 @@ package aima.core.nlp
 
 import org.specs2.mutable.Specification
 
+/**
+ * @author Donato Meoli
+ */
 class TreebankSpec extends Specification {
 
   "The annotated tree of figure 23.8" should {

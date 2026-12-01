@@ -26,6 +26,8 @@ import scala.math.Ordering.Double.TotalOrdering
   * The utility of a terminal state, which has no actions, is 0. The result is the last U&prime;, the one for which
   * the bound on the error holds. With &gamma; = 1 the bound &epsilon;(1 &minus; &gamma;)/&gamma; is 0 and the loop
   * may never end, so the iteration stops when &delta; &le; &epsilon; instead.
+  *
+  * @author Donato Meoli
   */
 object ValueIteration {
 

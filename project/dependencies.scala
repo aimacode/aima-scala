@@ -3,6 +3,9 @@ import Keys._
 import org.portablescala.sbtplatformdeps.PlatformDepsPlugin.autoImport._
 import org.scalajs.sbtplugin.ScalaJSPlugin.autoImport._
 
+/**
+ * @author Damien Favre
+ */
 object dependencies {
   val specs2     = "4.8.1"
   val scalacheck = "1.14.2"

@@ -10,6 +10,8 @@ package aima.core.probability.temporal
   * FORWARD and BACKWARD are equations 15.12 and 15.13 of the 3rd edition (14.12 and 14.13 of the 4th edition):
   * f<sub>1:t+1</sub> = &alpha; O<sub>t+1</sub> T<sup>T</sup> f<sub>1:t</sub> and b<sub>k+1:t</sub> =
   * T O<sub>k+1</sub> b<sub>k+2:t</sub>.
+  *
+  * @author Donato Meoli
   */
 final case class HiddenMarkovModel[E](
     transition: Vector[Vector[Double]],

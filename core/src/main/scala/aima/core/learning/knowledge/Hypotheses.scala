@@ -2,7 +2,11 @@ package aima.core.learning.knowledge
 
 import aima.core.learning.DataSet
 
-/** A test on the value of an attribute: equal to a value, or different from it. */
+/**
+ * A test on the value of an attribute: equal to a value, or different from it.
+ *
+ * @author Donato Meoli
+ */
 sealed trait ValueTest extends Product with Serializable {
 
   /** Whether the value of the attribute (None if the example lacks it) passes the test. */

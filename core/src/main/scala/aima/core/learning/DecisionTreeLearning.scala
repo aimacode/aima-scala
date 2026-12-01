@@ -7,6 +7,8 @@ import scala.util.Random
 
 /** A decision tree: a leaf gives the classification, a fork tests an attribute and follows the branch labeled with
   * its value; a value with no branch takes the default, the plurality value of the examples at the fork.
+  *
+  * @author Donato Meoli
   */
 sealed trait DecisionTree {
   def classify(example: Example): String

@@ -24,6 +24,8 @@ import scala.util.Random
   * variable must not be in e. P(Z<sub>i</sub> | mb(Z<sub>i</sub>)) is proportional to P(z<sub>i</sub> |
   * parents(Z<sub>i</sub>)) times the product of P(y<sub>j</sub> | parents(Y<sub>j</sub>)) over the children
   * Y<sub>j</sub> of Z<sub>i</sub> (equation 14.12 of the 3rd edition).
+  *
+  * @author Donato Meoli
   */
 object GibbsAsk {
 

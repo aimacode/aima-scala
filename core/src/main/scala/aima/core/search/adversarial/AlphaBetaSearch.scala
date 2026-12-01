@@ -35,6 +35,8 @@ import scala.annotation.tailrec
   * Figure 5.7 (3rd edition; 5.7 in the 4th edition).
   *
   * As in [[MinimaxDecision]], the utility is that of the player to move in the state given to the search.
+  *
+  * @author Donato Meoli
   */
 object AlphaBetaSearch {
   import scala.math.Ordering.Double.IeeeOrdering

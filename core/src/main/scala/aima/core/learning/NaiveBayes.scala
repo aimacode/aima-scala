@@ -4,7 +4,11 @@ import aima.core.learning.DataSet.{Example, Hypothesis}
 
 import scala.math.Ordering.Double.TotalOrdering
 
-/** The mean and the sample standard deviation of each input of the examples of one class. */
+/**
+ * The mean and the sample standard deviation of each input of the examples of one class.
+ *
+ * @author Donato Meoli
+ */
 final case class ClassStatistics(means: Vector[Double], deviations: Vector[Double])
 
 /** Naive Bayes classifiers: the class C of an example x<sub>1</sub>, ..., x<sub>n</sub> is the one that maximizes

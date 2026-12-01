@@ -7,6 +7,9 @@ import org.specs2.specification.Scope
 
 import scala.reflect.{ClassTag, classTag}
 
+/**
+ * @author Donato Meoli
+ */
 class RomaniaSMAStarSearchSpec extends Specification {
 
   val hSLD: HeuristicsNode[RomaniaState, RomaniaAction] => Double = _.state match {

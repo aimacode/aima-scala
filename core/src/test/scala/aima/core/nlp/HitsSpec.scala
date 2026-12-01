@@ -4,6 +4,9 @@ import org.specs2.mutable.Specification
 
 import scala.math.Ordering.Double.TotalOrdering
 
+/**
+ * @author Donato Meoli
+ */
 class HitsSpec extends Specification {
 
   val testHtml: String =

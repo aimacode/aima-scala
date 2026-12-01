@@ -4,6 +4,8 @@ import aima.data.AimaTestData
 
 /** Fisher's iris data set, read from the iris.csv of aima-data: 150 flowers, 50 for each of the classes setosa,
   * versicolor and virginica, with their sepal length, sepal width, petal length and petal width in centimeters.
+  *
+  * @author Donato Meoli
   */
 object Iris {
 

@@ -2,6 +2,8 @@ package aima.core.learning
 
 /** A data set for the tests: the 16 combinations of four binary attributes, each twice, with target the
   * conjunction of A and B.
+  *
+  * @author Donato Meoli
   */
 object LearningData {
   val attributes: List[String] = List("A", "B", "C", "D")

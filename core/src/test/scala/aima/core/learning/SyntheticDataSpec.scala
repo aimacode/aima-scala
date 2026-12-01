@@ -4,6 +4,9 @@ import org.specs2.mutable.Specification
 
 import scala.util.Random
 
+/**
+ * @author Donato Meoli
+ */
 class SyntheticDataSpec extends Specification {
 
   "The waiting decision tree of figure 19.3" should {

@@ -29,6 +29,8 @@ import scala.util.Random
   * drops some of the conjunctions; a generalization drops some tests of one conjunction, or adds a conjunction of
   * some of the attribute values of the false negative. The candidates are tried in random order, as the book leaves
   * the choice among them open.
+  *
+  * @author Donato Meoli
   */
 object CurrentBestLearning {
   import Hypotheses._

@@ -6,6 +6,8 @@ package aima.core.learning.reinforcement
   * obstacle or out of the grid leaves the agent where it is.
   *
   * Figure 17.1 (3rd edition; 17.1 in the 4th edition).
+  *
+  * @author Donato Meoli
   */
 object FourByThreeWorld {
 

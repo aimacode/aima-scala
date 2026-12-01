@@ -3,6 +3,7 @@ package aima.core.environment.vacuum
 import aima.core.agent.{Actuator, Agent}
 
 /**
+  * @author Damien Favre
   * @author Shawn Garner
   */
 class SuckerActuator(val agent: Agent[VacuumEnvironment, VacuumPercept, VacuumAction])

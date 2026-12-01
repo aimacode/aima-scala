@@ -9,6 +9,8 @@ import scala.annotation.tailrec
   * The prediction is h(x) = &sum;<sub>j</sub> &beta;<sub>j</sub> (K(x<sub>j</sub>, x) + 1), the intercept b =
   * &sum;<sub>j</sub> &beta;<sub>j</sub> being absorbed in the kernel, and the support vectors are the examples with
   * &beta;<sub>j</sub> &ne; 0, those on or outside the tube of half-width &epsilon; around h.
+  *
+  * @author Donato Meoli
   */
 final case class SupportVectorRegression(examples: Vector[Vector[Double]], betas: Vector[Double], kernel: Kernel) {
 

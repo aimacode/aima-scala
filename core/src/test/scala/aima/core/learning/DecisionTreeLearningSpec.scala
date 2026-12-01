@@ -4,6 +4,9 @@ import org.specs2.mutable.Specification
 
 import scala.util.Random
 
+/**
+ * @author Donato Meoli
+ */
 class DecisionTreeLearningSpec extends Specification {
 
   val restaurant: DataSet = Restaurant.dataSet

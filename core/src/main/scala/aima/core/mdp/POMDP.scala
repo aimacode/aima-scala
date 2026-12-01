@@ -4,6 +4,8 @@ package aima.core.mdp
   * same in every state, which the agent does not know), the transition model P(s&prime; | s, a) as the list of the
   * successors with nonzero probability, the sensor model P(e | s) for each percept e, the reward R(s) of each state
   * and the discount factor &gamma;.
+  *
+  * @author Donato Meoli
   */
 final case class POMDP[S, A, E](
     states: List[S],

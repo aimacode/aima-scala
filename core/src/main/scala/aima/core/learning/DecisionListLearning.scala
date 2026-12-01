@@ -6,6 +6,8 @@ import scala.annotation.tailrec
 
 /** A decision list: a sequence of tests, each a conjunction of attribute = value literals with an outcome; an
   * example takes the outcome of the first test it satisfies, or the default if it satisfies none.
+  *
+  * @author Donato Meoli
   */
 final case class DecisionList(rules: List[(Map[String, String], String)], default: String) {
   def classify(example: Example): String =

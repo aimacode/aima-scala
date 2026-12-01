@@ -12,6 +12,8 @@ package aima.core.nlp
   * categories on the right is split in two with a new category, as S &rarr; S ConjS [0.10] with ConjS &rarr; Conj S
   * [1.00], and NP &rarr; ArticleAdjs Noun [0.05] with ArticleAdjs &rarr; Article Adjs [1.00]. A word whose lexical
   * category is folded in this way gets a tree of a single phrase above it, such as [NP it] for [NP [Pronoun it]].
+  *
+  * @author Donato Meoli
   */
 object E0 {
 

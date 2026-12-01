@@ -5,6 +5,8 @@ package aima.core.search.csp
   * a of variable A and the value b of variable B satisfy the constraint between A and B.
   *
   * Section 6.1 (3rd edition; 6.1 in the 4th edition).
+  *
+  * @author Donato Meoli
   */
 final case class CSP[Var, Value](
     variables: List[Var],

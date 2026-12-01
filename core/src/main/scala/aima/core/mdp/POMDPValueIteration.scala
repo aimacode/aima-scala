@@ -35,6 +35,8 @@ import scala.math.Ordering.Double.TotalOrdering
   * kept if it is the best one for at least one of them. This works for any number of states, but the grid has
   * C(resolution + n &minus; 1, n &minus; 1) points for n states. With &gamma; = 1 the iteration stops when
   * MAX-DIFFERENCE &le; &epsilon;, and the result is the last U&prime;, the most accurate one.
+  *
+  * @author Donato Meoli
   */
 object POMDPValueIteration {
 

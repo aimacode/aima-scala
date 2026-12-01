@@ -21,6 +21,8 @@ package aima.core.learning.knowledge
   * of conjunctions of tests, each test being that an attribute equals a value it takes in a positive example or
   * differs from a value it takes in a negative example. Their number is doubly exponential in the number of
   * attributes, so this is for very small examples only.
+  *
+  * @author Donato Meoli
   */
 object VersionSpaceLearning {
   import Hypotheses._

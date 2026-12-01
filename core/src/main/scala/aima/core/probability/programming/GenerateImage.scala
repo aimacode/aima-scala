@@ -32,6 +32,8 @@ import scala.util.Random
   * The image has width rows and height columns, as the book names them. RENDER draws each letter in a 3 &times; 5
   * pixel font, with 1.0 for ink and 0.0 elsewhere and one blank column between letters; the letters that do not fit
   * are cut. [[apply]] returns the letters together with the image, so that an inference can be checked against them.
+  *
+  * @author Donato Meoli
   */
 object GenerateImage {
 

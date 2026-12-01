@@ -5,6 +5,8 @@ package aima.core.probability
   *
   * Section 13.3 (3rd edition; 12.3 in the 4th edition), after `JointProbDist`, `enumerate_joint_ask` and
   * `is_independent` of aima-python.
+  *
+  * @author Donato Meoli
   */
 final case class JointDistribution[V](variables: List[RandomVariable[V]], table: Map[List[V], Double]) {
 

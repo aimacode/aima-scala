@@ -3,6 +3,9 @@ package aima.core.probability.decision
 import aima.core.probability.{BayesNet, BayesNode, Event, RandomVariable}
 import org.specs2.mutable.Specification
 
+/**
+ * @author Donato Meoli
+ */
 class InformationGatheringAgentSpec extends Specification {
   // rain has prior 0.3, and the forecast predicts it with P(forecast | rain) = 0.8, P(forecast | no rain) = 0.1
   val rain: RandomVariable[Boolean]     = RandomVariable.boolean("Rain")

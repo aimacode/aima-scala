@@ -4,6 +4,9 @@ import aima.core.probability.programming.RandomDistributions._
 
 import scala.util.Random
 
+/**
+ * @author Donato Meoli
+ */
 final case class Researcher(name: String, professor: Boolean)
 final case class Paper(author: Researcher, title: String)
 final case class Citation(citedPaper: Paper, text: String)

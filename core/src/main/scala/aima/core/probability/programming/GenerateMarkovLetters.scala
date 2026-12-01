@@ -8,6 +8,8 @@ import scala.util.Random
 
 /** A letter bigram model: the distribution of the first letter (MARKOV-INITIAL) and, for each letter, the
   * distribution of the letter that follows it (MARKOV-TRANSITION).
+  *
+  * @author Donato Meoli
   */
 final case class LetterBigramModel(initial: Map[Char, Double], transition: Map[Char, Map[Char, Double]])
 

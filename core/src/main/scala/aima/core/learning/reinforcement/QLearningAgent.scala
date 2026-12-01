@@ -33,6 +33,8 @@ import scala.util.Random
   * u otherwise. The ties of the argmax, frequent while every action still has the optimistic value R+, are broken
   * at random: always trying the actions in the same order would explore the first ones only in the early trials,
   * when their Q-values still reflect the initial zeros, and the agent could stay with a worse action.
+  *
+  * @author Donato Meoli
   */
 final class QLearningAgent[S, A](
     actions: S => List[A],

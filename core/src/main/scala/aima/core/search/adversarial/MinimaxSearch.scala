@@ -22,6 +22,7 @@ package aima.core.search.adversarial
   *
   * Figure 5.3 (3rd edition; 5.3 in the 4th edition as MINIMAX-SEARCH).
   *
+  * @author Donato Meoli
   * @author Aditya Lahiri
   * @author Shawn Garner
   */

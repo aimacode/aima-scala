@@ -16,6 +16,8 @@ import scala.util.Random
   * value of the policy it follows, exploration included, rather than that of the greedy policy. As for the
   * Q-learning agent, the reward is that of the state, the only action of a terminal state is None, with
   * Q[s&prime;, None] its reward, and after a terminal state the agent returns None and forgets s, a and r.
+  *
+  * @author Donato Meoli
   */
 final class SARSAAgent[S, A](
     actions: S => List[A],

@@ -34,6 +34,8 @@ import scala.collection.immutable.Queue
   * e<sub>t&minus;d:t</sub>: then f becomes f<sub>1:t&minus;d</sub> and B becomes B<sub>t&minus;d+1:t</sub>, the
   * product of the T O<sub>i</sub> for i from t &minus; d + 1 to t (the 3rd edition writes FORWARD(f, e<sub>t</sub>),
   * which is corrected in the 4th). T and the O<sub>i</sub> must be invertible.
+  *
+  * @author Donato Meoli
   */
 final case class FixedLagSmoothing[E](
     hmm: HiddenMarkovModel[E],

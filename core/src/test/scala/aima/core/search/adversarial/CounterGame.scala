@@ -2,6 +2,8 @@ package aima.core.search.adversarial
 
 /** A game whose result depends on the state: a counter that each player raises by 1 or 2,
   * and the player who brings it to 4 or more loses (utility for MAX).
+  *
+  * @author Donato Meoli
   */
 object CounterGame extends Game[String, (Int, String), Int] {
   def initialState: (Int, String)                              = (0, "MAX")

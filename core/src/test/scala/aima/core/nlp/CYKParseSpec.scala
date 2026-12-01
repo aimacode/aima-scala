@@ -2,6 +2,9 @@ package aima.core.nlp
 
 import org.specs2.mutable.Specification
 
+/**
+ * @author Donato Meoli
+ */
 class CYKParseSpec extends Specification {
 
   def words(sentence: String): List[String] = sentence.split(" ").toList

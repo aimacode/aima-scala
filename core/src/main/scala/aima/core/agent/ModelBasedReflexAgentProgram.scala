@@ -1,6 +1,7 @@
 package aima.core.agent
 
 /**
+  * @author Damien Favre
   * @author Shawn Garner
   */
 trait ModelBasedReflexAgentProgram[PERCEPT, ACTION, STATE] extends AgentProgram[PERCEPT, ACTION] {

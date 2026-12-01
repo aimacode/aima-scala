@@ -24,6 +24,8 @@ import scala.annotation.tailrec
   *
   * The constraint graph of the CSP must be a tree, or a forest: the topological sort starts a new tree from each
   * variable that the previous trees do not reach, and the root of each tree has no parent.
+  *
+  * @author Donato Meoli
   */
 object TreeCSPSolver {
 

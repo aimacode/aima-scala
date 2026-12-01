@@ -3,6 +3,7 @@ package aima.core.environment.vacuum
 import aima.core.agent._
 
 /**
+  * @author Damien Favre
   * @author Shawn Garner
   */
 class TableDrivenVacuumAgentProgram extends TableDrivenAgentProgram[VacuumPercept, VacuumAction] {

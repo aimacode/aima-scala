@@ -6,6 +6,8 @@ import aima.data.AimaData
   * read from the restaurant.csv of aima-data.
   *
   * Figure 18.3 (3rd edition; 19.2 in the 4th edition).
+  *
+  * @author Donato Meoli
   */
 object Restaurant {
 

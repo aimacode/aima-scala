@@ -9,6 +9,8 @@ import aima.core.agent.StatelessAgent
   * the average of all the samples of s observed so far. As for the other passive agents, the reward is that of the
   * state, as in the 3rd edition. (aima-python averages the estimate of each trial with the previous estimate,
   * which weighs the last trials more; here every sample has the same weight, as in the book.)
+  *
+  * @author Donato Meoli
   */
 final class PassiveDUEAgent[S, A](pi: Map[S, A], isTerminal: S => Boolean, gamma: Double)
     extends StatelessAgent[StateReward[S], Option[A], PassiveDUEAgentState[S]] {

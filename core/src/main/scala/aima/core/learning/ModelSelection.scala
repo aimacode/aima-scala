@@ -6,7 +6,11 @@ import scala.annotation.tailrec
 import scala.math.Ordering.Double.TotalOrdering
 import scala.util.Random
 
-/** The hypothesis chosen by [[ModelSelection]], the size it was learned with, and its error rate on the test set. */
+/**
+ * The hypothesis chosen by [[ModelSelection]], the size it was learned with, and its error rate on the test set.
+ *
+ * @author Donato Meoli
+ */
 final case class SelectedModel(hypothesis: Hypothesis, size: Int, errorRate: Double)
 
 /**

@@ -40,6 +40,8 @@ import scala.util.Random
   * would forget what each pass learned), and the stopping criterion is a number of epochs, i.e., of passes over the
   * examples in their order. After `BackPropagationLearner`, `NeuralNetLearner` and `PerceptronLearner` of
   * aima-python's learning.py; the units here have a bias weight, the weight of a dummy input fixed to 1.
+  *
+  * @author Donato Meoli
   */
 object BackPropLearning {
 

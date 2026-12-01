@@ -29,6 +29,8 @@ import scala.collection.immutable.Queue
   * failure), and removing the inferences and {var = value} amounts to going on with the previous CSP and assignment.
   * The functions below give the heuristics of section 6.3.1 (minimum remaining values, degree, least constraining
   * value) and the inferences of section 6.3.2 (forward checking, maintaining arc consistency).
+  *
+  * @author Donato Meoli
   */
 object BacktrackingSearch {
 

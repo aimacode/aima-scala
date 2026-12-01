@@ -11,6 +11,8 @@ import scala.collection.mutable.ListBuffer
   * or `table x1, x2, ...;` for a variable without parents. The values of a row follow the order of the domain. Line
   * comments starting with // are skipped. The nodes are put in topological order, since the order of the BIF file
   * need not be one.
+  *
+  * @author Donato Meoli
   */
 object ReadBIF {
 

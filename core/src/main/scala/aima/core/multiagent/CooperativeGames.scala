@@ -4,6 +4,8 @@ package aima.core.multiagent
   *
   * A cooperative game is given by its players N and its characteristic function v, which maps each coalition (a set
   * of players) to the value that its members can obtain together; v of the empty coalition is 0.
+  *
+  * @author Donato Meoli
   */
 object CooperativeGames {
 

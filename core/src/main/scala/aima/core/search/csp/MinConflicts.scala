@@ -22,6 +22,8 @@ import scala.util.Random
   *
   * The initial assignment is the greedy one, which gives each variable in turn a value with the fewest conflicts
   * with the variables before it; ties between values are broken at random.
+  *
+  * @author Donato Meoli
   */
 object MinConflicts {
 

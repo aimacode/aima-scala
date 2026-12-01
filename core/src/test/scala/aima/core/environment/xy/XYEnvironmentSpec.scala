@@ -3,6 +3,9 @@ package aima.core.environment.xy
 import aima.core.agent.{AgentProgram, EnvironmentSimulator}
 import org.specs2.mutable.Specification
 
+/**
+ * @author Donato Meoli
+ */
 class XYEnvironmentSpec extends Specification {
 
   case object Gold extends Thing {

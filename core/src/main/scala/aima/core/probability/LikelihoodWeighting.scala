@@ -27,6 +27,8 @@ import scala.util.Random
   * </pre>
   *
   * Figure 14.15 (3rd edition; 13.18 in the 4th edition).
+  *
+  * @author Donato Meoli
   */
 object LikelihoodWeighting {
 

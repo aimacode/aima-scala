@@ -33,6 +33,7 @@ final case class CutOff[Action](actions: List[Action])   extends DLSResult[Actio
   * Figure 3.17 (3rd edition; 3.12 in the 4th edition, as an iterative tree-like search).
   *
   * @author Shawn Garner
+  * @author Donato Meoli
   */
 trait DepthLimitedTreeSearch[State, Action] extends ProblemSearch[State, Action, StateNode[State, Action]] {
 

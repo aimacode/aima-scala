@@ -4,6 +4,9 @@ import org.specs2.mutable.Specification
 
 import scala.util.Random
 
+/**
+ * @author Donato Meoli
+ */
 class LearningFromExamplesSpec extends Specification {
 
   def accuracy[T](h: Vector[Double] => T, examples: List[(Vector[Double], T)]): Double =

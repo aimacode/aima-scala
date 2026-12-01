@@ -3,8 +3,8 @@ package aima.core.agent
 import aima.core.random.{DefaultRandomness, Randomness}
 
 /**
-  * @author Shawn Garner
   * @author Damien Favre
+  * @author Shawn Garner
   */
 trait Actuator[ENVIRONMENT, ACTION] {
   def act(action: ACTION, e: ENVIRONMENT): ENVIRONMENT

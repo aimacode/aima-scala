@@ -2,6 +2,9 @@ package aima.core.mdp
 
 import org.specs2.mutable.Specification
 
+/**
+ * @author Donato Meoli
+ */
 class DynamicDecisionNetworkSpec extends Specification {
 
   // two states; the actions 0 and 1 pay off in the states 0 and 1 and scramble the state, the action 2 keeps the

@@ -2,6 +2,9 @@ package aima.core.nlp
 
 import org.specs2.mutable.Specification
 
+/**
+ * @author Donato Meoli
+ */
 class InformationRetrievalSpec extends Specification {
 
   // five short manual pages, in place of the Unix manual pages of aima-data

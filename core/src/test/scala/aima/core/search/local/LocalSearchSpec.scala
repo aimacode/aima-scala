@@ -5,6 +5,9 @@ import org.specs2.mutable.Specification
 
 import scala.util.Random
 
+/**
+ * @author Donato Meoli
+ */
 class LocalSearchSpec extends Specification {
 
   val unimodal: List[List[Int]] = List(List(1, 2, 3), List(2, 3, 4), List(3, 4, 5))

@@ -6,6 +6,9 @@ import org.specs2.mutable.Specification
 
 import scala.reflect.{ClassTag, classTag}
 
+/**
+ * @author Donato Meoli
+ */
 class TravelingSalesmanSpec extends Specification {
 
   val tourTag: ClassTag[CostNode[List[Int], Int]] = classTag[CostNode[List[Int], Int]]

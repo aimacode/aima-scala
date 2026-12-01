@@ -3,6 +3,9 @@ package aima.core.multiagent
 import aima.core.multiagent.StrategicGames.Payoff
 import org.specs2.mutable.Specification
 
+/**
+ * @author Donato Meoli
+ */
 class GameTheorySpec extends Specification {
 
   def matrix(rows: Vector[Int]*): Payoff = rows.toVector.map(_.map(_.toDouble))

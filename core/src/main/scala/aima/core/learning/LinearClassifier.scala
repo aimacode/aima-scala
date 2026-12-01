@@ -10,6 +10,8 @@ import scala.annotation.tailrec
   * Sections 18.6.3 and 18.6.4 (3rd edition; 19.6.3 and 19.6.5 in the 4th edition), after `LinearLearner` and
   * `LogisticLinearLeaner` of aima-python. As in [[LinearRegression]], the weights have the weight of the dummy input
   * x<sub>0</sub> = 1 first.
+  *
+  * @author Donato Meoli
   */
 object LinearClassifier {
   import LinearRegression.withDummy

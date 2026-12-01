@@ -5,7 +5,11 @@ import aima.core.probability.Distribution
 import scala.annotation.tailrec
 import scala.util.Random
 
-/** The elementary distributions that the generative programs of chapter 15 (4th edition) draw from. */
+/**
+ * The elementary distributions that the generative programs of chapter 15 (4th edition) draw from.
+ *
+ * @author Donato Meoli
+ */
 object RandomDistributions {
 
   def boolean(p: Double, random: Random): Boolean = random.nextDouble() < p

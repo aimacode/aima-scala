@@ -5,6 +5,8 @@ import scala.math.Ordering.Double.TotalOrdering
 /** Edge detection and the histogram of oriented gradients (sections 24.2.1 and 24.3 of the 3rd edition; 25.2.1
   * and 25.3 in the 4th edition), after `array_normalization`, `gradient_edge_detector`,
   * `gaussian_derivative_edge_detector`, `laplacian_edge_detector` and `hog` of aima-python.
+  *
+  * @author Donato Meoli
   */
 object EdgeDetection {
 

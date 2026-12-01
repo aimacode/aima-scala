@@ -7,6 +7,9 @@ import org.specs2.mutable.Specification
 
 import scala.reflect.ClassTag
 
+/**
+ * @author Donato Meoli
+ */
 class SimpleProblemSolvingAgentProgramSpec extends Specification {
 
   object bfs extends BreadthFirstSearch[RomaniaState, RomaniaAction] {

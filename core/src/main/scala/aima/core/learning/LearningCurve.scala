@@ -8,6 +8,8 @@ import scala.util.Random
   * 4th edition), after `learning_curve` of aima-python: for each training set size, the mean accuracy on the test
   * set of the hypotheses learned over a number of trials, each trial shuffling the examples, training on the first
   * size of them and testing on the rest.
+  *
+  * @author Donato Meoli
   */
 object LearningCurve {
 

@@ -5,7 +5,11 @@ import aima.core.agent.StatelessAgent
 import scala.annotation.tailrec
 import scala.util.Random
 
-/** The percept of a reinforcement learning agent: the current state and the reward signal. */
+/**
+ * The percept of a reinforcement learning agent: the current state and the reward signal.
+ *
+ * @author Donato Meoli
+ */
 final case class StateReward[S](state: S, reward: Double)
 
 /** A minimal fully observable stochastic environment for the reinforcement learning agents, standing in for a

@@ -8,6 +8,8 @@ import scala.math.Ordering.Double.TotalOrdering
   * nodes form the Bayesian network, and the utility of an action depends on the values of the utility parents,
   * which it reads from the event it is given (the evidence extended with an assignment of those variables).
   * Inference is by enumeration.
+  *
+  * @author Donato Meoli
   */
 final case class DecisionNetwork[V, A](
     chance: BayesNet[V],

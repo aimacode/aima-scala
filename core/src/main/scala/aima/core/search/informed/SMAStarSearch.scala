@@ -8,6 +8,8 @@ import scala.annotation.tailrec
 /** A node of the SMA* tree: the search node, the depth, the backed-up f-value, the actions not tried yet, the
   * backed-up f-values of the successors dropped from memory, and the identifiers of the successors in memory.
   * The identifiers grow with the time of creation, so they also tell the newest node from the oldest.
+  *
+  * @author Donato Meoli
   */
 final case class SMAStarEntry[State, Action](
     node: HeuristicsNode[State, Action],

@@ -7,6 +7,9 @@ import org.specs2.mutable.Specification
 
 import scala.reflect.ClassTag
 
+/**
+ * @author Donato Meoli
+ */
 class SearchNodeSpec extends Specification {
 
   object costSearch extends BestFirstSearch[RomaniaState, RomaniaAction] {

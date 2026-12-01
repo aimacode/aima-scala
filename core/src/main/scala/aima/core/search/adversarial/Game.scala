@@ -23,8 +23,8 @@ object UtilityValue {
 }
 
 /**
-  * @author Aditya Lahiri
   * @author Shawn Garner
+  * @author Aditya Lahiri
   */
 trait Game[PLAYER, STATE, ACTION] {
   def initialState: STATE

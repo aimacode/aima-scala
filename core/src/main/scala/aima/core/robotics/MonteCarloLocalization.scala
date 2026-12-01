@@ -5,6 +5,8 @@ import scala.util.Random
 
 /** A map for localization: it samples a pose from the prior P(X<sub>0</sub>) and casts the ray of the j-th range
   * sensor from a pose, returning the range the sensor would read without noise.
+  *
+  * @author Donato Meoli
   */
 trait LocalizationMap[X] {
   def sample(random: Random): X

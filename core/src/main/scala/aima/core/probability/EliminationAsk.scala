@@ -2,6 +2,8 @@ package aima.core.probability
 
 /** A factor of variable elimination: a table from the values of its variables (in the order of `variables`) to a
   * number.
+  *
+  * @author Donato Meoli
   */
 final case class Factor[V](variables: List[RandomVariable[V]], table: Map[List[V], Double]) {
 

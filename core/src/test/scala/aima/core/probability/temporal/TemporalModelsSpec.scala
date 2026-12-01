@@ -2,6 +2,9 @@ package aima.core.probability.temporal
 
 import org.specs2.mutable.Specification
 
+/**
+ * @author Donato Meoli
+ */
 class TemporalModelsSpec extends Specification {
   import HiddenMarkovModel.umbrella
 

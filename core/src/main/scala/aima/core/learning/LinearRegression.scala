@@ -8,6 +8,8 @@ import aima.core.probability.temporal.Matrix
   * Sections 18.6.1 and 18.6.2 (3rd edition; 19.6.1 and 19.6.2 in the 4th edition), after `LinearLearner` of
   * aima-python. The weights are a vector whose first element is the intercept w<sub>0</sub>, the weight of the dummy
   * input x<sub>0</sub> = 1.
+  *
+  * @author Donato Meoli
   */
 object LinearRegression {
 

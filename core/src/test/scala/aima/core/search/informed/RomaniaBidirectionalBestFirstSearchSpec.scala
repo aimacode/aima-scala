@@ -8,6 +8,9 @@ import org.specs2.specification.Scope
 
 import scala.reflect.ClassTag
 
+/**
+ * @author Donato Meoli
+ */
 class RomaniaBidirectionalBestFirstSearchSpec extends Specification {
 
   object ucs extends UniformCostSearch[RomaniaState, RomaniaAction] {

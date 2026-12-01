@@ -34,6 +34,7 @@ final case class SearchFailure(updatedFCost: Double)     extends RBFSearchResult
   * Figure 3.26 (3rd edition; 3.22 in the 4th edition).
   *
   * @author Shawn Garner
+  * @author Donato Meoli
   */
 trait RecursiveBestFirstSearch[State, Action] extends ProblemSearch[State, Action, HeuristicsNode[State, Action]] {
   implicit val sCT: ClassTag[State]

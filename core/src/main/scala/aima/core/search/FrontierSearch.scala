@@ -2,6 +2,9 @@ package aima.core.search
 
 import scala.collection.immutable.Iterable
 
+/**
+ * @author Shawn Garner
+ */
 trait Frontier[State, Action, Node <: SearchNode[State, Action]] {
   def replaceByState(childNode: Node): Frontier[State, Action, Node]
   def getNode(state: State): Option[Node]

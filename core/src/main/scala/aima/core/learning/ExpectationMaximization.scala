@@ -8,6 +8,8 @@ import scala.util.Random
 
 /** A mixture of Gaussians: the weight P(C = i), the mean and the covariance matrix of each component, and the
   * responsibilities p<sub>ij</sub> = P(C = i | x<sub>j</sub>) of the components for the points it was fitted to.
+  *
+  * @author Donato Meoli
   */
 final case class GaussianMixture(
     weights: Vector[Double],
