@@ -13,7 +13,9 @@ package aima.core.probability.temporal
   * &sum;<sub>t &ge; 1, e<sub>t</sub> = e</sub> &gamma;<sub>t</sub>(i) / &sum;<sub>t &ge; 1</sub>
   * &gamma;<sub>t</sub>(i). As in the models of this package, the prior is the distribution of X<sub>0</sub> and the
   * first observation is that of X<sub>1</sub>. Every observation must be a key of the sensor model, whose keys the
-  * learned model keeps. EM never decreases the likelihood of the observations ([[logLikelihood]]).
+  * learned model keeps. EM never decreases the likelihood of the observations ([[logLikelihood]]). Without
+  * observations there are no expected counts to re-estimate from (the transition model would be 0 / 0), and the
+  * model is returned as it is.
   *
   * @author Donato Meoli
   */
@@ -24,7 +26,10 @@ object BaumWelch {
     (1 to iterations).foldLeft(hmm)((model, _) => iterate(model, observations))
 
   /** One iteration of EM. */
-  def iterate[E](hmm: HiddenMarkovModel[E], observations: List[E]): HiddenMarkovModel[E] = {
+  def iterate[E](hmm: HiddenMarkovModel[E], observations: List[E]): HiddenMarkovModel[E] =
+    if (observations.isEmpty) hmm else reestimate(hmm, observations)
+
+  private def reestimate[E](hmm: HiddenMarkovModel[E], observations: List[E]): HiddenMarkovModel[E] = {
     val n = hmm.numberOfStates
     // the forward messages f(0), ..., f(T) and the normalized backward messages b(0), ..., b(T)
     val f = observations.scanLeft(hmm.prior)(hmm.forward).toVector
