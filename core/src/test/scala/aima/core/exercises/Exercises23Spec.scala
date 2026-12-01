@@ -322,6 +322,38 @@ class Exercises23Spec extends Specification {
     expected must beCloseTo(1.33358e-5, 1.33358e-10)
     // Viterbi gives the probability of the best path divided by P(C1) = 0.5
     probabilities.last * 0.5 must beCloseTo(expected, expected * 1e-9)
+    // as in the community answer: the Viterbi messages, the 5 possible paths, the second best, the total probability,
+    // and the best path ending in Final
+    probabilities.map(m => math.round(m * 0.5 * 1e9)) must
+      beEqualTo(List(500000000L, 30000000L, 4200000L, 2646000L, 1666980L, 83349L, 13336L))
+    val paths = List.fill(ev.size)((0 until 5).toList).foldRight(List(List.empty[Int]))((xs, rest) => for { x <- xs; r <- rest } yield x :: r)
+      .map(joint).filter(_ > 0).sorted.reverse
+    paths.size must beEqualTo(5)
+    math.round(paths(1) * 1e8) must beEqualTo(667L)
+    math.round(paths.sum * 1e7) must beEqualTo(213L)
+    math.round(best * 0.6 * 1e8) must beEqualTo(800L)
+  }
+
+  // 23-Natural-Language-For-Communication/ex_19
+  "ch23_ex19: the distortions of the phrases of a translation sum to END(f_n) - N" in {
+    // d_i = START(f_i) - END(f_{i-1}) - 1, for the French spans (start, end) of the phrases listed in the English order
+    def distortions(spans: List[(Int, Int)]): List[Int] = {
+      val ends = 0 :: spans.map(_._2)
+      spans.zipWithIndex.map { case ((start, _), i) => start - ends(i) - 1 }
+    }
+    // Figure 23.13: Il y a un (1-4), malodorant (6), wumpus (5), qui dort (7-8), a 2 2 (9-11)
+    val figure = List((1, 4), (6, 6), (5, 5), (7, 8), (9, 11))
+    (distortions(figure), distortions(figure).sum) must beEqualTo((List(0, 1, -2, 1, 0), 0))
+    // "the red car" -> "la voiture rouge": la (1), rouge (3), voiture (2)
+    val redCar = List((1, 1), (3, 3), (2, 2))
+    (distortions(redCar), distortions(redCar).sum) must beEqualTo((List(0, 1, -2), -1)) // as in the community answer
+    // in general the sum is END(f_n) - N
+    val lengths = List(1, 2, 1, 3)
+    (0 until 4).toList.permutations.forall { order =>
+      val starts = order.foldLeft((Map.empty[Int, Int], 1)) { case ((m, pos), k) => (m + (k -> pos), pos + lengths(k)) }._1
+      val spans  = (0 until 4).toList.map(k => (starts(k), starts(k) + lengths(k) - 1))
+      distortions(spans).sum == spans.last._2 - lengths.sum // as in the community answer
+    } must beTrue
   }
 }
 
