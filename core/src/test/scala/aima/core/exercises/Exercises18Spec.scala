@@ -40,6 +40,22 @@ class Exercises18Spec extends Specification {
     val best = gains.maxBy(_._2)._1
     best must beEqualTo("A2")
     tree must beLike { case DecisionFork(attribute, _, _) => attribute must beEqualTo(best) }
+    // as in the community answer: the gains at the root and at the node A2 = 1, and y = A1 and A2
+    gains.map { case (_, g) => math.round(g * 1000) } must beEqualTo(List(171L, 420L, 20L))
+    val below = data.examples.filter(_("A2") == "1")
+    def gainIn(exs: List[Example], a: String): Double =
+      entropy(exs) - List("0", "1").map { v =>
+        val part = exs.filter(_(a) == v)
+        if (part.isEmpty) 0.0 else part.size.toDouble / exs.size * entropy(part)
+      }.sum
+    List("A1", "A3").map(a => math.round(gainIn(below, a) * 1000)) must beEqualTo(List(918L, 252L))
+    tree must beLike {
+      case DecisionFork("A2", branches, _) =>
+        branches("0") must beEqualTo(DecisionLeaf("0"))
+        branches("1") must beLike {
+          case DecisionFork("A1", sub, _) => (sub("0"), sub("1")) must beEqualTo((DecisionLeaf("0"), DecisionLeaf("1")))
+        }
+    }
   }
 
   // 18-Learning-From-Examples/ex_14
@@ -145,6 +161,18 @@ class Exercises18Spec extends Specification {
     val w       = LinearClassifier.perceptron(numeric, 0.1, 2000)
     val perfect = numeric.forall { case (x, y) => LinearClassifier.threshold(w, x) == y }
     perfect must beEqualTo(separable(numeric))
+    // as in the community answer: the information gains at the root
+    def entropyOf(exs: List[List[Int]]): Double = {
+      val p = exs.count(_.last == 1).toDouble / exs.size
+      if (p == 0.0 || p == 1.0) 0.0 else -(p * math.log(p) + (1 - p) * math.log(1 - p)) / math.log(2.0)
+    }
+    (0 until 6).toList.map { a =>
+      val remainder = List(0, 1).map { v =>
+        val part = rows.filter(_(a) == v)
+        if (part.isEmpty) 0.0 else part.size.toDouble / rows.size * entropyOf(part)
+      }.sum
+      math.round((entropyOf(rows) - remainder) * 1000)
+    } must beEqualTo(List(408L, 15L, 61L, 15L, 15L, 15L))
   }
 
   // 18-Learning-From-Examples/ex_30
@@ -276,6 +304,15 @@ class Exercises18Spec extends Specification {
     val four = for { a <- List(0.0, 1.0); b <- List(0.0, 1.0) } yield (Vector(a, b), if (a != b) 1 else 0)
     val w    = LinearClassifier.perceptron(four, 0.1, 500)
     four.forall { case (x, y) => LinearClassifier.threshold(w, x) == y } must beFalse
+    // as in the community answer: 4 non-coplanar points in space are always separable, while the bipyramid with the
+    // apexes positive and the middle triangle negative is not
+    val tetrahedron = List(Vector(0.0, 0.0, 0.0), Vector(1.0, 0.0, 0.0), Vector(0.0, 1.0, 0.0), Vector(0.0, 0.0, 1.0))
+    (0 until 16).forall(bits => separable(tetrahedron.zipWithIndex.map { case (x, i) => (x, bits >> i & 1) })) must beTrue
+    val bipyramid = List(Vector(0.0, 0.0, 1.0), Vector(0.0, 0.0, -1.0), Vector(1.0, 0.0, 0.0), Vector(-1.0, 1.0, 0.0),
+      Vector(-1.0, -1.0, 0.0))
+    separable(bipyramid.zip(List(1, 1, 0, 0, 0))) must beFalse
+    // and a point inside the triangle of the other three, labelled differently from them
+    separable(List(Vector(0.0, 0.0), Vector(3.0, 0.0), Vector(0.0, 3.0), Vector(1.0, 1.0)).zip(List(0, 0, 0, 1))) must beFalse
   }
 
   // 18-Learning-From-Examples/ex_11
@@ -315,6 +352,110 @@ class Exercises18Spec extends Specification {
     val attributes = (0 to data.attributes.size).toList
     id3(examples, attributes, gainOf) must beLike { case Fork(0, _) => ok }
     id3(examples, attributes, gainRatio) must beLike { case Fork(a, _) => a must not(beEqualTo(0)) }
+  }
+
+  // 18-Learning-From-Examples/ex_5
+  "ch18_ex5: on F = (A and B) or (not A and C) the greedy tree splits on B or C and has 6 leaves" in {
+    val rows = (for { a <- List(0, 1); b <- List(0, 1); c <- List(0, 1) } yield List(a, b, c, if ((a == 1 && b == 1) || (a == 0 && c == 1)) 1 else 0))
+    val data = binaryDataSet(List("A", "B", "C"), List.fill(4)(rows).flatten)
+    val tree = DecisionTreeLearning(data, new Random(5L))
+    tree must beLike { case DecisionFork(attribute, _, _) => List("B", "C") must contain(attribute) } // as in the community answer: A has gain 0
+    leaves(tree) must beEqualTo(6) // as in the community answer, against 4 for the tree rooted at A
+    data.examples.forall(e => tree.classify(e) == e("y")) must beTrue
+  }
+
+  // 18-Learning-From-Examples/ex_6
+  "ch18_ex6: the constant prediction of least absolute error is the majority, of least squared error the mean" in {
+    List((3, 1), (1, 4), (2, 2), (7, 3)).forall {
+      case (p, n) =>
+        val grid     = (0 to 10000).map(_ / 10000.0)
+        val absolute = grid.map(x => p * (1 - x) + n * x)
+        val squared  = grid.map(x => p * (1 - x) * (1 - x) + n * x * x)
+        math.abs(absolute.min - math.min(p, n)) < 1e-9 && // as in the community answer
+        math.abs(grid(squared.indexOf(squared.min)) - p.toDouble / (p + n)) < 1e-4 && // as in the community answer
+        math.abs(squared.min - p * n.toDouble / (p + n)) < 1e-6 * p * n / (p + n) // as in the community answer
+    } must beTrue
+  }
+
+  // 18-Learning-From-Examples/ex_15
+  "ch18_ex15: the number of random examples that makes a contradiction more likely than not grows as 2^(n/2)" in {
+    // the smallest m with P(contradiction among m random examples) >= 1/2, tracking the distribution of the number of
+    // distinct inputs seen without contradiction
+    def examplesToContradiction(n: Int): Int = {
+      val size = math.pow(2, n.toDouble)
+      @scala.annotation.tailrec
+      def loop(dist: Map[Int, Double], m: Int): Int =
+        if (1 - dist.values.sum >= 0.5) m
+        else
+          loop(dist.toList.flatMap { case (k, p) => List((k + 1) -> p * (size - k) / size, k -> p * k / size / 2) }
+            .groupMapReduce(_._1)(_._2)(_ + _), m + 1)
+      loop(Map(0 -> 1.0), 0)
+    }
+    List(4 -> ((8, 6.7)), 6 -> ((14, 13.3)), 8 -> ((28, 26.6)), 10 -> ((54, 53.3)), 12 -> ((108, 106.6)), 16 -> ((427, 426.3)),
+      20 -> ((1706, 1705.1))).forall {
+      case (n, (exact, approx)) =>
+        examplesToContradiction(n) == exact && // as in the community answer
+        math.round(math.sqrt(math.pow(2, n + 2.0) * math.log(2)) * 10) / 10.0 == approx // as in the community answer
+    } must beTrue
+  }
+
+  // 18-Learning-From-Examples/ex_17
+  "ch18_ex17: the tree of A or B has 3 leaves, and a decision list of 2 tests represents it" in {
+    val data = binaryDataSet(List("A", "B"), for { a <- List(0, 1); b <- List(0, 1) } yield List(a, b, a | b))
+    leaves(DecisionTreeLearning(data, new Random(17L))) must beEqualTo(3) // as in the community answer
+    val decisionList: List[(Map[String, String] => Boolean, String)] =
+      List((e => e("A") == "0" && e("B") == "0", "0"), (_ => true, "1"))
+    data.examples.forall(e => decisionList.find(_._1(e)).map(_._2).contains(e("y"))) must beTrue // as in the community answer
+  }
+
+  /** The median, the least total absolute error over a grid of step 0.001, its minimizer, the sum and the mean. */
+  def absoluteLoss(ys: List[Int]): (Int, Double, Double, Int, Double) = {
+    val grid   = (0 to 120000).map(_ / 1000.0)
+    val losses = grid.map(c => ys.map(y => math.abs(y - c)).sum)
+    val best   = losses.indexOf(losses.min)
+    (ys.sorted.apply(ys.size / 2), grid(best), losses(best), ys.sum, math.round(ys.sum.toDouble / ys.size * 100) / 100.0)
+  }
+
+  // 18-Learning-From-Examples/ex_19
+  "ch18_ex19: the median 7 minimizes the absolute loss of 7, 6, 8, 4, 7, 11, 100, while the mean is 20.43" in {
+    val (median, minimizer, loss, sum, mean) = absoluteLoss(List(7, 6, 8, 4, 7, 11, 100))
+    (median, minimizer, math.round(loss)) must beEqualTo((7, 7.0, 102L)) // as in the community answer
+    (sum, mean) must beEqualTo((143, 20.43)) // as in the community answer
+  }
+
+  // 18-Learning-From-Examples/ex_20
+  "ch18_ex20: the median 8 minimizes the absolute loss of 4, 2, 8, 4, 9, 11, 100, while the mean is 19.71" in {
+    val (median, minimizer, loss, sum, mean) = absoluteLoss(List(4, 2, 8, 4, 9, 11, 100))
+    (median, minimizer, math.round(loss)) must beEqualTo((8, 8.0, 110L)) // as in the community answer
+    (sum, mean) must beEqualTo((138, 19.71)) // as in the community answer
+  }
+
+  // 18-Learning-From-Examples/ex_26
+  "ch18_ex26: there are 4, 14 and 104 threshold functions of 1, 2 and 3 Boolean inputs" in {
+    def thresholdFunctions(n: Int): Int = {
+      val inputs = (0 until (1 << n)).toList.map(i => Vector.tabulate(n)(k => ((i >> k) & 1).toDouble))
+      (0 until (1 << (1 << n))).count(f => separable(inputs.zipWithIndex.map { case (x, i) => (x, (f >> i) & 1) }))
+    }
+    List(1, 2, 3).map(thresholdFunctions) must beEqualTo(List(4, 14, 104)) // as in the community answer
+  }
+
+  // 18-Learning-From-Examples/ex_28
+  "ch18_ex28: the derivatives of log p and log(1 - p) for the logistic output are (1 - p) x and -p x" in {
+    val random = new Random(28L)
+    def sigmoid(z: Double): Double = 1.0 / (1.0 + math.exp(-z))
+    List.fill(20) {
+      val w                         = Vector.fill(4)(random.nextGaussian())
+      val x                         = 1.0 +: Vector.fill(3)(random.nextGaussian())
+      def p(v: Vector[Double]): Double = sigmoid(v.zip(x).map { case (a, b) => a * b }.sum)
+      val h                         = 1e-6
+      (0 until 4).forall { i =>
+        val (plus, minus) = (w.updated(i, w(i) + h), w.updated(i, w(i) - h))
+        val dLogP         = (math.log(p(plus)) - math.log(p(minus))) / (2 * h)
+        val dLog1MinusP   = (math.log(1 - p(plus)) - math.log(1 - p(minus))) / (2 * h)
+        def close(a: Double, b: Double): Boolean = math.abs(a - b) <= math.max(1e-5 * math.abs(b), 1e-8)
+        close(dLogP, (1 - p(w)) * x(i)) && close(dLog1MinusP, -p(w) * x(i)) // as in the community answer
+      }
+    }.forall(identity) must beTrue
   }
 }
 
