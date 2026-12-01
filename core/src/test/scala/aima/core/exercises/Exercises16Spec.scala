@@ -54,6 +54,10 @@ class Exercises16Spec extends Specification {
   // 16-Making-Simple-Decisions/ex_7
   "ch16_ex7: P(red wrapper) and P(strawberry | round, red) on the candy network are the sums and ratios of its CPTs" in {
     candy(0.7, 0.8, 0.8, 0.1, 0.1) must beTrue
+    // as in the community answer
+    val bn = candyNet(0.7, 0.8, 0.8, 0.1, 0.1)
+    EnumerationAsk(wrapper, Map.empty[RandomVariable[Boolean], Boolean], bn)(true) must beCloseTo(0.59, 1e-12)
+    EnumerationAsk(flavor, Map(shape -> true, wrapper -> true), bn)(true) must beCloseTo(0.448 / 0.451, 1e-12)
   }
 
   /** The integral of f over [a, b] by Simpson's rule on n intervals. */
@@ -230,6 +234,20 @@ class Exercises16Spec extends Specification {
     eus(true) must beCloseTo(0.3 * 70.0 + 0.7 * 20.0, 1e-9)
     dn.bestAction(e) must beEqualTo(false)
     List(weather, forecast, traffic).forall(v => dn.vpi(v, e) >= -1e-9) must beTrue
+    // as in the community answer, on its oil field: drill (true) or pass, with a survey
+    val (oil, survey) = (RandomVariable.boolean("Oil"), RandomVariable.boolean("Survey"))
+    val field = BayesNet(List(
+      BayesNode.boolean(oil, Nil, Map(List.empty[Boolean] -> 0.4)),
+      BayesNode.boolean(survey, List(oil), Map(List(true) -> 0.9, List(false) -> 0.2))
+    ))
+    val drilling = DecisionNetwork[Boolean, Boolean](field, List(true, false), List(oil),
+      (drill, w) => if (drill) { if (w(oil)) 30.0 else -20.0 } else 0.0)
+    drilling.expectedUtility(true, e) must beCloseTo(0.0, 1e-12)
+    drilling.expectedUtility(false, e) must beEqualTo(0.0)
+    drilling.vpi(survey, e) must beCloseTo(8.4, 1e-9)
+    drilling.vpi(oil, e) must beCloseTo(12.0, 1e-9)
+    (drilling.bestAction(Map(survey -> true)), drilling.bestAction(Map(survey -> false))) must beEqualTo((true, false))
+    EnumerationAsk(oil, Map(survey -> true), field)(true) must beCloseTo(0.75, 1e-12)
     dn.vpi(weather, e) must beGreaterThan(dn.vpi(traffic, e))
     // the agent asks for the forecast when it costs less than its value, and decides when it costs more
     val cheap  = new InformationGatheringAgent[Boolean, Boolean](dn, List(forecast), _ => 1.0)
@@ -263,6 +281,11 @@ class Exercises16Spec extends Specification {
     eu(true) must beCloseTo(-100 + 2000 * (0.9 * 0.9 + 0.1 * 0.5), 1e-9)
     eu(false) must beCloseTo(2000 * (0.7 * 0.8 + 0.3 * 0.3), 1e-9)
     List(true, false).maxBy(eu) must beEqualTo(true)
+    // as in the community answer
+    eu(true) must beCloseTo(1620.0, 1e-9)
+    eu(false) must beCloseTo(1300.0, 1e-9)
+    EnumerationAsk(passed, Map(buy -> true), bn)(true) must beCloseTo(0.86, 1e-12)
+    EnumerationAsk(passed, Map(buy -> false), bn)(true) must beCloseTo(0.65, 1e-12)
   }
 
   // 16-Making-Simple-Decisions/ex_23
@@ -289,6 +312,13 @@ class Exercises16Spec extends Specification {
     dn.vpi(pass, none) must beCloseTo(withTest - dn.meu(none), 1e-9)
     // the car is worth buying after either outcome, so the test is worth nothing
     dn.vpi(pass, none) must beCloseTo(0.0, 1e-9)
+    // as in the community answer
+    pPass must beCloseTo(0.665, 1e-12)
+    (math.round(EnumerationAsk(good, Map(pass -> true), bn)(true) * 10000), math.round(EnumerationAsk(good, Map(pass -> false), bn)(true) * 10000)) must
+      beEqualTo((8421L, 4179L))
+    dn.expectedUtility(true, Map(pass -> true)) must beCloseTo(259 / 0.665, 1e-9)
+    dn.expectedUtility(true, Map(pass -> false)) must beCloseTo(31 / 0.335, 1e-9)
+    (math.round(259 / 0.665 * 100), math.round(31 / 0.335 * 100)) must beEqualTo((38947L, 9254L))
   }
 
   import Exercises16Partial._
@@ -303,6 +333,27 @@ class Exercises16Spec extends Specification {
     val byOutcome       = siteEUs(baseParams, weights, noEvidence)
     sites.forall(s => math.abs(byActionUtility(s) - byOutcome(s)) < 1e-9) must beTrue
     bestSite(byActionUtility) must beEqualTo(bestSite(byOutcome))
+    // as in the community answer, on its diagram: the expected utilities of S1, S2, S3 and the VPIs of the traffic, the
+    // litigation and the construction
+    List(
+      (AnswerAirport(), List(-2704.0, -2744.5, -3020.0), List(37.0, 50.85, 0.0)),
+      (AnswerAirport(noiseScale = 0.5), List(-2419.0, -2668.5, -3010.5), List(0.0, 0.0, 0.0)),
+      (AnswerAirport(noiseWeight = 30), List(-3844.0, -3048.5, -3058.0), List(46.0, 39.15, 104.4))
+    ).forall {
+      case (model, eus, vpis) =>
+        AnswerAirport.sites.zip(eus).forall { case (site, u) => math.abs(AnswerAirport.eu(model, site) - u) < 1e-9 } &&
+        (0 to 2).zip(vpis).forall { case (i, v) => math.abs(AnswerAirport.vpi(model, i) - v) < 1e-9 }
+    } must beTrue
+    val model = AnswerAirport()
+    model.utility("S1", 300, litigated = true, constructed = true) must beCloseTo(-3680.0, 1e-9)
+    AnswerAirport.eu(model, "S1", _._1 == 300) must beCloseTo(-3100.0, 1e-9)
+    AnswerAirport.eu(model, "S2", _._1 == 300) must beCloseTo(-2915.0, 1e-9)
+    // the traffic coefficients a = 15 r + 0.1 n of the table
+    AnswerAirport.sites.zip(List(3.6, 1.55, 1.0)).forall {
+      case (site, a) =>
+        math.abs(model.utility(site, 200, litigated = false, constructed = false) -
+          model.utility(site, 100, litigated = false, constructed = false) + 100 * a) < 1e-9
+    } must beTrue
   }
 
   // 16-Making-Simple-Decisions/ex_19
@@ -318,6 +369,31 @@ class Exercises16Spec extends Specification {
     val top = changes.maxBy(c => math.abs(c._2))
     math.abs(top._2) must beGreaterThan(0.0)
     List("AirTraffic", s"$best.Deaths.T", s"$best.Deaths.F") must contain(top._1)
+    // as in the community answer: derivatives of MEU = EU(S1) with respect to the CPT entries, on the diagram of the
+    // answer
+    val h   = 1e-6
+    val meu = AnswerAirport.meu(AnswerAirport())
+    meu must beCloseTo(-2704.0, 1e-9)
+    def slope(model: AnswerAirport): Double = (AnswerAirport.meu(model) - meu) / h
+    def close(a: Double, b: Double): Boolean = math.abs(a - b) <= 1e-5 * math.abs(b)
+    close(slope(AnswerAirport(litigation = 0.3 + h)), -600) must beTrue
+    close(slope(AnswerAirport(construction = 0.2 + h)), -200) must beTrue
+    close(slope(AnswerAirport(traffic = Map(100 -> (0.3 - h), 200 -> 0.5, 300 -> (0.2 + h)))), -720) must beTrue
+    close(slope(AnswerAirport(traffic = Map(100 -> (0.3 - h), 200 -> (0.5 + h), 300 -> 0.2))), -360) must beTrue
+    close(slope(AnswerAirport(traffic = Map(100 -> 0.3, 200 -> (0.5 - h), 300 -> (0.2 + h)))), -360) must beTrue
+    List(100 -> -450.0, 200 -> -750.0, 300 -> -300.0).forall {
+      case (t, derivative) =>
+        close(slope(AnswerAirport(deaths = Map(("S1", t) -> (0.04 * t / 100 + h)))), derivative) &&
+        math.abs(slope(AnswerAirport(deaths = Map(("S2", t) -> (0.05 * t / 100 + h))))) < 1e-6
+    } must beTrue
+    // how far each entry must move before S2 becomes the best site
+    def bestOf(model: AnswerAirport): String = AnswerAirport.sites.maxBy(s => AnswerAirport.eu(model, s))
+    (bestOf(AnswerAirport(litigation = 0.434)), bestOf(AnswerAirport(litigation = 0.436))) must beEqualTo(("S1", "S2"))
+    (bestOf(AnswerAirport(deaths = Map(("S1", 200) -> 0.134))), bestOf(AnswerAirport(deaths = Map(("S1", 200) -> 0.135)))) must
+      beEqualTo(("S1", "S2"))
+    bestOf(AnswerAirport(traffic = Map(100 -> 0.202, 200 -> 0.5, 300 -> 0.298))) must beEqualTo("S1")
+    bestOf(AnswerAirport(traffic = Map(100 -> 0.2, 200 -> 0.5, 300 -> 0.3))) must beEqualTo("S2")
+    List(0.0, 0.5, 1.0).forall(pc => bestOf(AnswerAirport(construction = pc)) == "S1") must beTrue
   }
 
   // 16-Making-Simple-Decisions/ex_22
@@ -367,11 +443,64 @@ class Exercises16Spec extends Specification {
     val (gainAlone, gainAfterY) = (f(List(x)) - f(Nil), f(List(x, y)) - f(List(y)))
     gainAlone must beCloseTo(0.0, 1e-12)
     gainAfterY must beCloseTo(0.5, 1e-12)
+    // as in the community answer
+    def xorMeu(ev: Event[Boolean]): Double =
+      List(true, false).map(a => EnumerationAsk.jointAsk(List(z), ev + (d -> a), xor).map { case (o, p) => p * guess(a, o(z)) }.sum).max
+    xorMeu(noEvidence) must beCloseTo(0.5, 1e-12)
+    xorMeu(Map(x -> true)) must beCloseTo(0.5, 1e-12)
+    f(List(x)) must beCloseTo(0.0, 1e-12)
+    f(List(y)) must beCloseTo(0.0, 1e-12)
+    f(List(x, y)) must beCloseTo(0.5, 1e-12)
   }
 }
 
 /** The airport-siting model and the values of information of the exercises of chapter 16. */
 object Exercises16Partial {
+
+  /** The airport diagram of the community answer of exercises 16.18 and 16.19, with the Deaths node summed out: the
+    * distribution of the traffic, P(litigation), P(construction), the weight and the scale of the noise, and P(deaths)
+    * for some (site, traffic), the others being r(site) traffic / 100.
+    */
+  final case class AnswerAirport(
+      traffic: Map[Int, Double] = Map(100 -> 0.3, 200 -> 0.5, 300 -> 0.2),
+      litigation: Double = 0.3,
+      construction: Double = 0.2,
+      noiseWeight: Double = 10,
+      noiseScale: Double = 1.0,
+      deaths: Map[(String, Int), Double] = Map.empty
+  ) {
+    def utility(site: String, t: Int, litigated: Boolean, constructed: Boolean): Double = {
+      val base = Map("S1" -> 1800.0, "S2" -> 2300.0, "S3" -> 2600.0)
+      val lit  = Map("S1" -> 600.0, "S2" -> 300.0, "S3" -> 100.0)
+      val con  = Map("S1" -> 200.0, "S2" -> 300.0, "S3" -> 1000.0)
+      val (r, n) = (Map("S1" -> 0.04, "S2" -> 0.05, "S3" -> 0.06), Map("S1" -> 30.0, "S2" -> 8.0, "S3" -> 1.0))
+      val dead  = 150 * deaths.getOrElse((site, t), r(site) * t / 100)
+      val noise = noiseScale * n(site) * t / 100
+      -(base(site) + lit(site) * (if (litigated) 1 else 0) + con(site) * (if (constructed) 1 else 0) + 10 * dead + noiseWeight * noise)
+    }
+    /** The worlds (traffic, litigation, construction) with their probabilities. */
+    val worlds: List[((Int, Boolean, Boolean), Double)] = for {
+      (t, pt) <- traffic.toList
+      lit     <- List(true, false)
+      con     <- List(true, false)
+    } yield ((t, lit, con), pt * (if (lit) litigation else 1 - litigation) * (if (con) construction else 1 - construction))
+  }
+
+  object AnswerAirport {
+    val sites: List[String] = List("S1", "S2", "S3")
+    def eu(m: AnswerAirport, site: String, given: ((Int, Boolean, Boolean)) => Boolean = _ => true): Double = {
+      val weighted = m.worlds.filter(w => given(w._1))
+      weighted.map { case ((t, l, c), p) => p * m.utility(site, t, l, c) }.sum / weighted.map(_._2).sum
+    }
+    def meu(m: AnswerAirport, given: ((Int, Boolean, Boolean)) => Boolean = _ => true): Double = sites.map(eu(m, _, given)).max
+    /** The VPI of the chance node at position index (0 traffic, 1 litigation, 2 construction). */
+    def vpi(m: AnswerAirport, index: Int): Double = {
+      def component(w: (Int, Boolean, Boolean)): Any = w.productElement(index)
+      m.worlds.map(w => component(w._1)).distinct.map { x =>
+        m.worlds.filter(w => component(w._1) == x).map(_._2).sum * meu(m, w => component(w) == x)
+      }.sum - meu(m)
+    }
+  }
   val noEvidence: Event[Boolean] = Map.empty
 
   val List(airTraffic, litigation, construction, noise, deaths, cost) =
