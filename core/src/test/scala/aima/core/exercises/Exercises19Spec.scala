@@ -33,6 +33,24 @@ class Exercises19Spec extends Specification {
     )
     FOLResolution(clauses, List(Predicate("Language", List(fernando, portuguese)))) must beTrue
     FOLResolution(clauses, List(Predicate("Language", List(fernando, brazil)))) must beFalse
+    // as in the community answer: Fernando speaks Portuguese, S is the Skolem constant of the negated conclusion, and the
+    // refutation takes four binary resolution steps
+    val sk = FOLConstant("S")
+    def lit(name: String, args: aima.core.logic.fol.Term*)(positive: Boolean): FOLLiteral = FOLLiteral(Predicate(name, args.toList), positive)
+    val rule  = CNFConverter(determination).head
+    val withS = CNFConverter(List(determination, atom("Nationality", fernando, brazil), atom("Language", fernando, portuguese),
+      atom("Nationality", sk, brazil)))
+    FOLResolution(withS, List(Predicate("Language", List(sk, portuguese)))) must beTrue
+    FOLResolution(withS, List(Predicate("Language", List(sk, FOLConstant("Spanish"))))) must beFalse
+    val step1 = FOLResolution.resolvents(List(lit("Language", sk, portuguese)(false)), rule, "1")
+    step1.map(FOLResolution.canonical) must beEqualTo(List(FOLResolution.canonical(
+      List(lit("Nationality", x, n)(false), lit("Nationality", sk, n)(false), lit("Language", x, portuguese)(false)))))
+    val step2 = FOLResolution.resolvents(step1.head, List(lit("Nationality", sk, brazil)(true)), "2")
+    val second = List(lit("Nationality", x, brazil)(false), lit("Language", x, portuguese)(false))
+    step2.map(FOLResolution.canonical) must contain(FOLResolution.canonical(second))
+    val step3 = FOLResolution.resolvents(second, List(lit("Nationality", fernando, brazil)(true)), "3")
+    step3 must beEqualTo(List(List(lit("Language", fernando, portuguese)(false))))
+    FOLResolution.resolvents(step3.head, List(lit("Language", fernando, portuguese)(true)), "4") must beEqualTo(List(Nil))
   }
 
   // 19-Knowledge-In-Learning/ex_8
@@ -66,6 +84,27 @@ class Exercises19Spec extends Specification {
       if (next == derived) derived else derive(next)
     }
     derive(Set.empty) must beEqualTo(ancestors)
+    // as in the community answer, with the pairs of a person and himself among the negative ones: 20 positive and 80
+    // negative pairs, Parent(x, y) first (gain 27.86); in the second clause four literals tie at 7.00, and after
+    // Parent(x, z) the gain prefers Parent(z, w) (25.36) to Parent(z, y) (20.68)
+    val pairs     = for { a <- people; b <- people } yield (a, b)
+    val answerPos = pairs.filter(ancestors.contains).map(binding)
+    val answerNeg = pairs.filterNot(ancestors.contains).map(binding)
+    (people.size, answerPos.size, answerNeg.size) must beEqualTo((10, 20, 80))
+    val (answerClauses, _) = kb.foil(answerPos, answerNeg, Literal("Ancestor", List(x, y)))
+    answerClauses.head must beEqualTo(HornClause(Literal("Ancestor", List(x, y)), List(Literal("Parent", List(x, y)))))
+    val (z, w) = (Variable("z"), Variable("w"))
+    def log2(v: Double): Double = math.log(v) / math.log(2)
+    kb.gain(Literal("Parent", List(x, y)), answerPos, answerNeg) must beCloseTo(12 * -log2(0.2), 1e-9)
+    kb.gain(Literal("Parent", List(x, z)), answerPos, answerNeg) must beCloseTo(14.7393, 14.7393 * 1e-4)
+    val told  = parents.foldLeft(kb) { case (k, (a, b)) => k.tell(Literal("Ancestor", List(Constant(a), Constant(b)))) }
+    val grand = pairs.filter(pair => ancestors.contains(pair) && !parents.contains(pair)).map(binding)
+    List(Literal("Parent", List(x, z)), Literal("Parent", List(z, y)), Literal("Ancestor", List(x, z)), Literal("Ancestor", List(z, y)))
+      .forall(l => math.abs(told.gain(l, grand, answerNeg) - 6.9963) < 6.9963 * 1e-4) must beTrue
+    val parentXZ = Literal("Parent", List(x, z))
+    val (extPos, extNeg) = (grand.flatMap(told.extendExample(_, parentXZ)), answerNeg.flatMap(told.extendExample(_, parentXZ)))
+    told.gain(Literal("Parent", List(z, y)), extPos, extNeg) must beCloseTo(8 * log2(6), 1e-9)
+    told.gain(Literal("Parent", List(z, w)), extPos, extNeg) must beCloseTo(16 * (log2(6) - 1), 1e-9)
   }
 
   // 19-Knowledge-In-Learning/ex_5
@@ -86,6 +125,34 @@ class Exercises19Spec extends Specification {
       List(lit("Q", List(u, v), positive = false), lit("P", List(u, v))),
       List(lit("P", List(x, y), positive = false), lit("P", List(x, f(y))))
     ) must beTrue
+    // as in the community answer: a. no C2 exists for C1 = P(x, y) => Q(x, y), since a literal of C1 always survives
+    val c1 = List(lit("P", List(x, y), positive = false), lit("Q", List(x, y)))
+    List(
+      List(lit("P", List(a, b))), List(lit("Q", List(a, b), positive = false)),
+      List(lit("Q", List(u, v), positive = false), lit("P", List(u, v))), List(lit("Q", List(a, b)), lit("P", List(a, b))),
+      List(lit("P", List(u, v)), lit("Q", List(u, v), positive = false))
+    ).forall { c2 =>
+      FOLResolution.resolvents(c1, c2, "1").forall { r =>
+        r.nonEmpty && FOLResolution.canonical(r) != FOLResolution.canonical(List(lit("P", List(a, b)))) &&
+        r.exists(l => (l.atom.name == "Q" && l.positive) || (l.atom.name == "P" && !l.positive))
+      }
+    } must beTrue
+    // with the implication reversed, C2 = Q(A, B) works; b. and c.: one example of each kind
+    List(
+      (List(lit("Q", List(x, y), positive = false), lit("P", List(x, y))), List(lit("Q", List(a, b))), List(lit("P", List(a, b)))),
+      (List(lit("Q", List(z), positive = false), lit("P", List(a, b))), List(lit("Q", List(w))), List(lit("P", List(a, b)))),
+      (List(lit("P", List(a, b)), lit("Q", List(z))), List(lit("Q", List(w), positive = false)), List(lit("P", List(a, b)))),
+      (List(lit("Q", List(z), positive = false), lit("P", List(a, b))), List(lit("Q", List(w)), lit("P", List(a, b))),
+        List(lit("P", List(a, b)))),
+      (List(lit("P", List(x, y), positive = false), lit("Q", List(x, y))),
+        List(lit("Q", List(u, v), positive = false), lit("P", List(u, f(v)))),
+        List(lit("P", List(x, y), positive = false), lit("P", List(x, f(y))))),
+      (List(lit("P", List(x, y), positive = false), lit("Q", List(x, f(y)))),
+        List(lit("Q", List(u, v), positive = false), lit("P", List(u, v))),
+        List(lit("P", List(x, y), positive = false), lit("P", List(x, f(y))))),
+      (List(lit("P", List(x, y), positive = false), lit("Q", List(z), positive = false), lit("P", List(x, f(y)))),
+        List(lit("Q", List(w))), List(lit("P", List(x, y), positive = false), lit("P", List(x, f(y)))))
+    ).forall { case (one, two, result) => resolvesTo(one, two, result) } must beTrue
   }
 
   // 19-Knowledge-In-Learning/ex_7
@@ -95,5 +162,10 @@ class Exercises19Spec extends Specification {
     val literals = kb.newLiterals(HornClause(head, Nil))
     literals.size must beEqualTo(35)
     literals.forall(_.args.exists(t => head.args.contains(t))) must beTrue
+    // as in the community answer: the sum over k < r of C(r, k) n^(r-k) B_k, with B_k the Bell numbers
+    val bell = List(1, 1, 2, 5)
+    def choose(r: Int, k: Int): Int = (1 to k).foldLeft(1)((acc, i) => acc * (r - k + i) / i)
+    def count(n: Int, r: Int): Int  = (0 until r).map(k => choose(r, k) * math.pow(n, (r - k).toDouble).toInt * bell(k)).sum
+    (count(5, 2), count(5, 3)) must beEqualTo((35, 230))
   }
 }
