@@ -257,7 +257,7 @@ class Exercises07Spec extends Specification {
     CNF(clausalFormKB).size must beEqualTo(8)
     TTEntails(clausalFormKB, !a & !b & !e) must beTrue
     DPLLSatisfiable.satisfyingModel(clausalFormKB).map(m => List(a, b, e).map(s => m.getOrElse(s, false))) must
-      beSome(List(false, false, false))
+      beEqualTo(Some(List(false, false, false)))
   }
 
   // 7-Logical-Agents/ex_26
