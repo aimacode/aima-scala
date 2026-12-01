@@ -43,7 +43,7 @@ class PropositionalEdgeCasesSpec extends Specification {
       WalkSAT(CNF(A), 0.5, 0, new Random(1L)) must beNone
     }
     "make the only symbol of a unit clause true" in {
-      WalkSAT(CNF(A), 0.5, 10, new Random(2L)) must beSome(Map(A -> true))
+      WalkSAT(CNF(A), 0.5, 10, new Random(2L)) must_== Some(Map(A -> true))
     }
   }
 
@@ -75,7 +75,7 @@ class PropositionalEdgeCasesSpec extends Specification {
 
   "CDCL" should {
     "satisfy the empty set of clauses with the empty model" in {
-      CDCLSatisfiable.solve(Set.empty[Clause]) must beSome(noModel)
+      CDCLSatisfiable.solve(Set.empty[Clause]) must_== Some(noModel)
     }
   }
 

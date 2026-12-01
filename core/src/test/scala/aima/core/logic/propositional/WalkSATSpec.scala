@@ -37,7 +37,7 @@ class WalkSATSpec extends Specification {
       WalkSAT(CNF(B11 & !B11), 0.5, 100, new Random(1L)) must beNone
     }
     "satisfy the empty set of clauses" in {
-      WalkSAT(Set.empty[Clause], 0.5, 10, new Random(1L)) must beSome(Map.empty[Symbol, Boolean])
+      WalkSAT(Set.empty[Clause], 0.5, 10, new Random(1L)) must_== Some(Map.empty[Symbol, Boolean])
     }
   }
 }
