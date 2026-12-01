@@ -10,12 +10,14 @@ import scala.math.Ordering.Double.TotalOrdering
   */
 object EdgeDetection {
 
-  /** The values shifted and scaled linearly so that their minimum is rangeMin and their maximum rangeMax. */
+  /** The values shifted and scaled linearly so that their minimum is rangeMin and their maximum rangeMax; constant
+    * values, which have no range to scale, all become rangeMin (the scale would be 0 / 0).
+    */
   def arrayNormalization(values: Vector[Double], rangeMin: Double, rangeMax: Double): Vector[Double] = {
     val low     = values.min
     val shifted = values.map(_ - low)
     val high    = shifted.max
-    shifted.map(v => v * (rangeMax - rangeMin) / high + rangeMin)
+    if (high == 0.0) shifted.map(_ => rangeMin) else shifted.map(v => v * (rangeMax - rangeMin) / high + rangeMin)
   }
 
   /** The image normalized as a whole by [[arrayNormalization]]. */

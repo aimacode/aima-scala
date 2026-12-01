@@ -74,6 +74,11 @@ class HybridWumpusAgentSpec extends Specification {
       actions.count(_ == Grab) must_== 1
       actions.contains(Shoot) must beFalse
     }
+    "grab the gold in the start square and climb out at once" in {
+      val goldHere            = cave.copy(gold = Room(1, 1))
+      val (world, actions, _) = run(goldHere, 10)
+      (actions must_== List(Grab, Climb)) and ((world.hasGold, world.climbedOut) must_== ((true, true)))
+    }
     "start by moving to [2,1], the first safe square it finds" in {
       val (_, actions, state) = run(cave, 1)
       (actions, state.current, state.safe) must_== ((List(Forward), Room(2, 1), Set(Room(1, 1), Room(1, 2), Room(2, 1))))

@@ -53,4 +53,30 @@ class FrontierSpec extends Specification {
       (drainCost(frontier) must_== List(("B", 1), ("A", 2), ("C", 3))) and
       (frontier.contains("A") must beFalse)
   }
+
+  "a frontier of a single node must give it and be left empty" in {
+    val fifo     = new FIFOQueueFrontier[String, Int, SNode](stateNode("A"))
+    val lifo     = new LIFOStackFrontier[String, Int, SNode](stateNode("A"))
+    val priority = new PriorityQueueHashSetFrontier[String, Int, CNode](costNode("A", 1), cheapestFirst)
+    (drain(fifo) must_== List("A")) and (drain(lifo) must_== List("A")) and
+      (drainCost(priority) must_== List(("A", 1))) and (priority.removeLeaf must beNone)
+  }
+
+  "the FIFO queue and the LIFO stack must keep the order of nodes of the same state" in {
+    val twins = List(StateNode("A", 1, None), StateNode("A", 2, None))
+    val fifo  = new FIFOQueueFrontier[String, Int, SNode](stateNode("S")).addAll(twins)
+    val lifo  = new LIFOStackFrontier[String, Int, SNode](stateNode("S")).addAll(twins)
+    def actions(frontier: Frontier[String, Int, SNode]): List[Int] = frontier.removeLeaf match {
+      case None               => Nil
+      case Some((leaf, rest)) => leaf.action :: actions(rest)
+    }
+    (actions(fifo) must_== List(0, 1, 2)) and (actions(lifo) must_== List(2, 1, 0))
+  }
+
+  "the priority queue must give the nodes of the same cost before the more expensive ones" in {
+    val frontier = new PriorityQueueHashSetFrontier[String, Int, CNode](costNode("A", 1), cheapestFirst)
+      .addAll(List(costNode("C", 2), costNode("B", 1)))
+    val drained = drainCost(frontier)
+    (drained.map(_._2) must_== List(1, 1, 2)) and (drained.take(2).map(_._1).toSet must_== Set("A", "B"))
+  }
 }
