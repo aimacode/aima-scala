@@ -285,7 +285,8 @@ class Exercises17Spec extends Specification {
   "ch17_ex21: in the repeated prisoner's dilemma refusing and testifying are worth the same at X = 0.2" in {
     def refuse(x: Double): Double  = -1 / (1 - x)
     def testify(x: Double): Double = -5 * x / (1 - x)
-    (refuse(0.2), testify(0.2)) must beEqualTo((-1.25, -1.25)) // as in the community answer
+    refuse(0.2) must beCloseTo(-1.25, 1e-12) // as in the community answer
+    testify(0.2) must beCloseTo(-1.25, 1e-12) // as in the community answer
     (math.round(refuse(0.05) * 1000), math.round(testify(0.05) * 1000)) must beEqualTo((-1053L, -263L)) // as in the community answer
     // the same values by summing the discounted streams of payoffs
     List(0.05, 0.2, 0.5).forall { x =>
