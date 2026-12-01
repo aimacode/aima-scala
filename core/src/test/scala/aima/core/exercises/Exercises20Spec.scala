@@ -3,6 +3,7 @@ package aima.core.exercises
 import aima.core.learning.{DataSet, ExpectationMaximization, HiddenClassNaiveBayes, LinearRegression, NaiveBayes}
 import org.specs2.mutable.Specification
 
+import scala.math.Ordering.Double.TotalOrdering
 import scala.util.Random
 
 /**
