@@ -66,6 +66,9 @@ class Exercises11Spec extends Specification {
     plan.map(_.size) must beSome(3)
     plan.exists(problem.isSolution) must beTrue
     plan.exists(_.exists(_.args.headOption.contains(t))) must beTrue
+    // as in the community answer: no plan with only the two registers
+    val withoutTemporary = problem.copy(initial = problem.initial -- Set(atom("Value", t, vz), atom("Register", t)))
+    ForwardPlanner(withoutTemporary) must beNone
   }
 
   import Exercises11Parity._
@@ -78,6 +81,10 @@ class Exercises11Spec extends Specification {
       StripsStep(Set("AtSFO", "HaveCash"), Set("HaveTicket"), Set("HaveCash"))
     )
     val hla     = summarise(steps)
+    // as in the community answer: Pre collects the preconditions no earlier step supplies, Eff the net effect
+    hla must beEqualTo(
+      StripsStep(Set("AtHome", "HaveCar", "HaveCash"), Set("AtSFO", "HaveTicket"), Set("AtHome", "AtParking", "HaveCash"))
+    )
     val fluents = steps.flatMap(s => s.pre ++ s.add ++ s.delete).distinct.sorted
     (0 to fluents.size).forall { r =>
       fluents.combinations(r).forall { chosen =>
@@ -104,6 +111,8 @@ class Exercises11Spec extends Specification {
         val target     = goal.map(l => (l.atom.name :: l.atom.args.map(_.toString)).mkString(" ")).toSet
         twoSchemas == conditionalPlanLength(start, target, names)
     } must beTrue
+    problems.map { case (initial, goal, blocks) => ForwardPlanner(PlanningProblems.blocksWorldOf(initial, goal, blocks)).map(_.size) } must
+      beEqualTo(List(Some(3), Some(2))) // as in the community answer
   }
 
   // 11-Planning-And-Acting-In-The-Real-World/ex_14
@@ -112,6 +121,10 @@ class Exercises11Spec extends Specification {
     cured(belief.map(drink).map(medicate)) must beTrue
     // medicating first gives the dehydrated patient the side effect
     cured(belief.map(medicate).map(drink)) must beFalse
+    // as in the community answer: Drink gives the two worlds (~Dehydrated, ~Disease) and (~Dehydrated, Disease), and
+    // neither action alone cures
+    belief.map(drink) must beEqualTo(Set((false, false, false), (false, true, false)))
+    (cured(belief.map(drink)), cured(belief.map(medicate))) must beEqualTo((false, false))
   }
 
   // 11-Planning-And-Acting-In-The-Real-World/ex_15
@@ -127,6 +140,29 @@ class Exercises11Spec extends Specification {
     val (disease, dehydration) = (branches.head, branches(1))
     disease must contain("Medicate")
     dehydration must not(contain("Medicate"))
+    // as in the community answer: Test, then Medicate or Drink
+    branches.toSet must beEqualTo(Set(List("Test", "Medicate"), List("Test", "Drink")))
+  }
+
+  // 11-Planning-And-Acting-In-The-Real-World/ex_9
+  "ch11_ex9: Flip maps a 1-CNF belief state to a 1-CNF one" in {
+    import aima.core.logic.propositional.{Sentence, Symbol => P, TTEntails}
+    // as in the community answer: Flip (when L: ~L, when ~L: L) maps a 1-CNF belief state to a 1-CNF one, with L
+    // negated if it is known and the belief state unchanged if it is not
+    val List(l0, m0, l1, m1) = List("L0", "M0", "L1", "M1").map(P(_))
+    val flip                 = (l1 <=> !l0) & (m1 <=> m0)
+    def literal(s: P, v: Boolean): Sentence = if (v) s else !s
+    def possibleAfter(belief: Sentence): Set[(Boolean, Boolean)] =
+      (for { l <- List(true, false); m <- List(true, false) } yield (l, m)).filterNot {
+        case (l, m) => TTEntails(flip & belief, !(literal(l1, l) & literal(m1, m)))
+      }.toSet
+    List[(Sentence, Sentence)]((l0 & m0, !l1 & m1), (!l0 & m0, l1 & m1), (m0, m1), (!m0, !m1)).forall {
+      case (belief, after) =>
+        val expected = (for { l <- List(true, false); m <- List(true, false) } yield (l, m)).filter {
+          case (l, m) => after.isTrueIn(Map(l1 -> l, m1 -> m)).contains(true)
+        }.toSet
+        possibleAfter(belief) == expected
+    } must beTrue
   }
 }
 
