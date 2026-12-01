@@ -264,10 +264,13 @@ object Exercises21Partial {
       RLEnvironment(states, initialState, actions, transition, s => if (s == goal) 1.0 else -0.04, isTerminal)
   }
 
-  /** The residual sum of squares of the least-squares fit of ys on the rows of features. */
+  /** The residual sum of squares of the least-squares fit of ys on the rows of features, by Gauss-Jordan elimination
+    * on the normal equations with a tiny ridge, so that features that depend on each other (the distance to a goal
+    * in the corner is linear in x and y) leave them solvable.
+    */
   def leastSquaresResidual(rows: List[Vector[Double]], ys: List[Double]): Double = {
     val n = rows.head.size
-    val a = Array.tabulate(n, n)((i, j) => rows.map(r => r(i) * r(j)).sum)
+    val a = Array.tabulate(n, n)((i, j) => rows.map(r => r(i) * r(j)).sum + (if (i == j) 1e-9 else 0.0))
     val b = Array.tabulate(n)(i => rows.zip(ys).map { case (r, y) => r(i) * y }.sum)
     for (c <- 0 until n) {
       val pivot = (c until n).maxBy(r => math.abs(a(r)(c)))
