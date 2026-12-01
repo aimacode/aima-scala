@@ -109,6 +109,36 @@ class Exercises17Spec extends Specification {
         val inside = (1 to 3).map(i => low + (high - low) * i / 4.0).map(policy)
         inside.distinct.size == 1
     } must beTrue
+    // as in the community answer: the policy in (1,1), (2,1), (3,1), (4,1), (3,2) inside each range of R (thresholds
+    // -1.6497, -1.5643, -0.7311, -0.4526, -0.0850, -0.0448, -0.0274, -0.0221), with gamma ~ 1
+    def bookPolicy(r: Double): Map[(Int, Int), GridAction] = {
+      val world = FourByThreeWorld(stepReward = r, gamma = 0.999999)
+      MDP.bestPolicy(world, ValueIteration(world, 1e-6))
+    }
+    val table = List(
+      -1.8   -> "Right Right Right Up Right",
+      -1.6   -> "Right Right Right Up Up",
+      -1.1   -> "Right Right Up Up Up",
+      -0.6   -> "Up Right Up Up Up",
+      -0.27  -> "Up Right Up Left Up",
+      -0.065 -> "Up Left Up Left Up",
+      -0.036 -> "Up Left Left Left Up",
+      -0.025 -> "Up Left Left Left Left",
+      -0.012 -> "Up Left Left Down Left"
+    )
+    table.map { case (r, _) => List((1, 1), (2, 1), (3, 1), (4, 1), (3, 2)).map(bookPolicy(r)).mkString(" ") } must
+      beEqualTo(table.map(_._2))
+    table.forall {
+      case (r, _) =>
+        val pi = bookPolicy(r)
+        pi((1, 2)) == Up && List((1, 3), (2, 3), (3, 3)).forall(pi(_) == Right)
+    } must beTrue
+    // the expected utility of Up and Left from (3,1) at R = -0.06, with the terminal rewards as utilities
+    val world   = FourByThreeWorld(stepReward = -0.06, gamma = 0.999999)
+    val utility = ValueIteration(world, 1e-6)
+    List[GridAction](Up, Left).map { a =>
+      math.round(world.transition((3, 1), a).map { case (t, p) => p * (utility(t) + world.terminals.getOrElse(t, 0.0)) }.sum * 1000)
+    } must beEqualTo(List(568L, 509L))
   }
 
   // 17-Making-Complex-Decision/ex_10
@@ -122,6 +152,25 @@ class Exercises17Spec extends Specification {
         val best = MDP.qValue(world, s, greedy(s), u)
         math.abs(MDP.qValue(world, s, pi(s), u) - best) < 1e-3
       }
+    } must beTrue
+    // as in the community answer: policies (top row first) and utilities
+    val arrows = Map("Up" -> "^", "Down" -> "v", "Left" -> "<", "Right" -> ">")
+    val cells  = for { y <- List(3, 2, 1); x <- List(1, 2, 3) } yield (x, y)
+    val table = List(
+      -100.0 -> (("> > . v > ^ > > ^", List(-103.16, 8.46, 10, 3.51, 7.11, 8.46, 4.37, 5.79, 6.97))),
+      -3.0   -> (("> > . > > ^ > > ^", List(4.72, 8.46, 10, 5.56, 7.11, 8.46, 4.59, 5.79, 6.97))),
+      0.0    -> (("> > . ^ ^ ^ ^ ^ ^", List(8.21, 8.48, 10, 6.90, 7.23, 8.48, 5.61, 5.98, 7.00))),
+      3.0    -> (("^ < . ^ < v ^ < <", List(251.36, 246.45, 10, 246.45, 242.14, 230.64, 241.67, 237.93, 233.38)))
+    )
+    table.forall {
+      case (r, (policy, utilities)) =>
+        val world = new ThreeByThree(r)
+        val u     = ValueIteration(world, 1e-8)
+        // Up and Left into the corner tie for r = 3
+        val pi = MDP.bestPolicy(world, u).map { case (c, a) => c -> (if (r == 3.0 && c == ((1, 3)) && a == "Left") "Up" else a) }
+        val values = cells.map(c => if (world.isTerminal(c)) 10.0 else u(c))
+        cells.map(c => pi.get(c).map(arrows).getOrElse(".")).mkString(" ") == policy &&
+        values.map(v => math.round(v * 100)) == utilities.map(v => math.round(v * 100))
     } must beTrue
   }
 
@@ -148,6 +197,14 @@ class Exercises17Spec extends Specification {
     val (upAfter, downAfter)   = utilities(gammaStar + 1e-3)
     upBefore must beGreaterThan(downBefore)
     upAfter must beLessThan(downAfter)
+    // as in the community answer, with the reward of a square received in it, i.e., on leaving it
+    gammaStar must beCloseTo(0.98440, 1e-5)
+    List(0.9 -> 36.900, 0.98 -> 7.348, 0.99 -> -12.635).forall {
+      case (gamma, up) =>
+        val world = new HundredOneByThree(gamma, rewardOnLeaving = true)
+        val u     = ValueIteration(world, 1e-9)
+        math.abs(MDP.qValue(world, "start", "Up", u) - up) < 1e-3 && math.abs(MDP.qValue(world, "start", "Down", u) + up) < 1e-3
+    } must beTrue
   }
 
   // 17-Making-Complex-Decision/ex_12
@@ -162,6 +219,20 @@ class Exercises17Spec extends Specification {
     MDP.bestPolicy(discounted, u) must beEqualTo(Map(1 -> "b", 2 -> "a"))
     u(1) must beCloseTo(-10.0, 0.2)
     u(2) must beCloseTo(-12.5, 0.2)
+    // as in the community answer: the steps of policy iteration, with the policies evaluated to convergence
+    def steps(gamma: Double, start: Map[Int, String]): List[(String, List[Double])] = {
+      val world = new ThreeStates(gamma)
+      @tailrec def loop(pi: Map[Int, String], acc: List[(String, List[Double])]): List[(String, List[Double])] = {
+        val v    = PolicyIteration.policyEvaluation(pi, Map(1 -> 0.0, 2 -> 0.0, 3 -> 0.0), world, 5000)
+        val step = (pi(1) + pi(2), List(v(1), v(2)).map(x => math.round(x * 100) / 100.0))
+        val next = MDP.bestPolicy(world, v)
+        if (next == pi) (step :: acc).reverse else loop(next, step :: acc)
+      }
+      loop(start, Nil)
+    }
+    steps(1.0, Map(1 -> "b", 2 -> "b")) must beEqualTo(List(("bb", List(-10.0, -20.0)), ("ba", List(-10.0, -12.5))))
+    steps(0.9, Map(1 -> "a", 2 -> "a")) must
+      beEqualTo(List(("aa", List(-14.68, -15.32)), ("bb", List(-5.26, -10.53)), ("ba", List(-5.26, -7.06))))
   }
 
   // 17-Making-Complex-Decision/ex_13
@@ -358,6 +429,11 @@ class Exercises17Spec extends Specification {
       val best  = lineMoves(n, start).maxBy(u)
       u(start) == (if (n % 2 == 0) 1 else -1) && u(best) == u(start)
     } must beTrue
+    // as in the community answer: the final U_A / U_B of the nonterminal states for n = 4
+    val u = lineGameValues(4)
+    val expected = Map((1, 4) -> ((1, -1)), (2, 4) -> ((1, 1)), (3, 4) -> ((1, 1)), (1, 3) -> ((-1, -1)), (2, 3) -> ((1, -1)),
+      (1, 2) -> ((-1, -1)), (3, 2) -> ((1, -1)))
+    expected.map { case ((a, b), _) => (a, b) -> ((u((a, b, true)), u((a, b, false)))) } must beEqualTo(expected)
   }
 
   // 17-Making-Complex-Decision/ex_15
@@ -491,16 +567,18 @@ object Exercises17Spec {
     def transition(s: (Int, Int), a: String): List[((Int, Int), Double)] =
       ((a, 0.8) :: sides(a).map(d => (d, 0.1))).map { case (d, p) => (go(s, d), p) }.groupMapReduce(_._1)(_._2)(_ + _).toList
     def stateReward(s: (Int, Int)): Double = if (s == ((1, 3))) r else if (s == ((3, 3))) 10.0 else -1.0
+    // the reward of the state, received on leaving it, and the utility 10 of the terminal state, discounted as the
+    // utility of the next state
     def reward(s: (Int, Int), a: String, sPrime: (Int, Int)): Double =
-      stateReward(s) + (if (sPrime == ((3, 3))) stateReward(sPrime) else 0.0)
+      stateReward(s) + (if (sPrime == ((3, 3))) gamma * stateReward(sPrime) else 0.0)
   }
 
   /**
    * The 101x3 world of exercise 17.11: from the start, Up leads to a row of rewards +50, -1, ..., -1 and Down to
    * one of -50, +1, ..., +1, each of 101 squares, then to a terminal state; the reward of a square is received when
-   * entering it.
+   * entering it, or when leaving it as with the reward R(s) of the book.
    */
-  final class HundredOneByThree(val gamma: Double) extends MDP[String, String] {
+  final class HundredOneByThree(val gamma: Double, rewardOnLeaving: Boolean = false) extends MDP[String, String] {
     val states: List[String] = "start" :: "end" :: (1 to 101).toList.flatMap(i => List(s"up$i", s"down$i"))
     val initialState: String = "start"
     def actions(s: String): List[String] =
@@ -511,7 +589,9 @@ object Exercises17Spec {
       case row if row.startsWith("up")     => List((s"up${row.drop(2).toInt + 1}", 1.0))
       case row                             => List((s"down${row.drop(4).toInt + 1}", 1.0))
     }
-    def reward(s: String, a: String, sPrime: String): Double = sPrime match {
+    def reward(s: String, a: String, sPrime: String): Double = squareReward(if (rewardOnLeaving) s else sPrime)
+    private def squareReward(square: String): Double = square match {
+      case "start"                       => 0.0
       case "up1"                         => 50.0
       case "down1"                       => -50.0
       case "end"                         => 0.0
