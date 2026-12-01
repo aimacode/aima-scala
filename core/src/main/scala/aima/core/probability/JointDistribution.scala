@@ -26,11 +26,14 @@ final case class JointDistribution[V](variables: List[RandomVariable[V]], table:
   }
 
   /** P(X | e) = &alpha; P(X, e) = &alpha; &sum;<sub>y</sub> P(X, e, y), the sum over the values y of the hidden
-    * variables Y (equation 13.9 of the 3rd edition; 12.9 in the 4th edition). The query variable must not be in e.
+    * variables Y (equation 13.9 of the 3rd edition; 12.9 in the 4th edition). When X is in e, the event e
+    * extended with any other value of X is contradictory, so the answer is the point mass on the observed value.
     */
   def ask(x: RandomVariable[V], e: Event[V]): Distribution[V] = {
     val hidden = variables.filterNot(v => v == x || e.contains(v))
-    Distribution.normalize(x.domain.map(xi => (xi, enumerateJoint(hidden, e.updated(x, xi)))).toMap)
+    Distribution.normalize(x.domain.map { xi =>
+      (xi, if (e.get(x).exists(_ != xi)) 0.0 else enumerateJoint(hidden, e.updated(x, xi)))
+    }.toMap)
   }
 
   /** Whether every variable of the list is independent of the others, i.e., P(X | e) = P(X) for every
