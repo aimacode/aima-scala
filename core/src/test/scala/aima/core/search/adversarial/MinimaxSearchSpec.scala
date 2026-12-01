@@ -3,6 +3,9 @@ package aima.core.search.adversarial
 import aima.core.search.problems.TwoPlayerGame
 import org.specs2.mutable.Specification
 
+/**
+ * @author Aditya Lahiri
+ */
 class MinimaxSearchSpec extends Specification {
   import TwoPlayerGame.{Action, State, Player, impl}
   import impl._

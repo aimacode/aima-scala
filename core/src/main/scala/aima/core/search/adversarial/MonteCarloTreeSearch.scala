@@ -7,6 +7,8 @@ import scala.util.Random
 
 /** A node of the Monte Carlo search tree: the number of playouts through it, the sum of their utilities (for the
   * player to move at the root), and its children, with the actions that lead to them (empty until it is expanded).
+  *
+  * @author Donato Meoli
   */
 final case class MCTSNode[STATE, ACTION](
     state: STATE,

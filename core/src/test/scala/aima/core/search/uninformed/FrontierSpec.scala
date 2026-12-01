@@ -3,6 +3,9 @@ package aima.core.search.uninformed
 import aima.core.search.{CostNode, Frontier, StateNode}
 import org.specs2.mutable.Specification
 
+/**
+ * @author Donato Meoli
+ */
 class FrontierSpec extends Specification {
 
   type SNode = StateNode[String, Int]

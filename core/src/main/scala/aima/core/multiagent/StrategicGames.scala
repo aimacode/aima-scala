@@ -4,6 +4,8 @@ import scala.annotation.tailrec
 
 /** The solution of a two-player zero-sum game: its value for the row player and the optimal mixed strategies of the
   * row (maximizing) and the column (minimizing) player.
+  *
+  * @author Donato Meoli
   */
 final case class ZeroSumSolution(value: Double, rowStrategy: Vector[Double], columnStrategy: Vector[Double])
 

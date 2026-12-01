@@ -7,6 +7,8 @@ import scala.math.Ordering.Double.TotalOrdering
   *
   * Section 18.8.1 (3rd edition; 19.7.1 in the 4th edition), after `NearestNeighborLearner` of aima-python. The
   * distance defaults to the Euclidean one, the Minkowski distance L<sup>2</sup>.
+  *
+  * @author Donato Meoli
   */
 object NearestNeighbors {
 

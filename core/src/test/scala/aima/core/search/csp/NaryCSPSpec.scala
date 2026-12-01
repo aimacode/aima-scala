@@ -3,7 +3,11 @@ package aima.core.search.csp
 import aima.core.search.problems.{Crossword, Cryptarithmetic, Kakuro}
 import org.specs2.mutable.Specification
 
-/** The tests of NaryCSP, ACSolver, ACSearchSolver, Crossword and Kakuro in aima-python's tests/test_csp.py. */
+/**
+ * The tests of NaryCSP, ACSolver, ACSearchSolver, Crossword and Kakuro in aima-python's tests/test_csp.py.
+ *
+ * @author Donato Meoli
+ */
 class NaryCSPSpec extends Specification {
   import ACSolver._
 

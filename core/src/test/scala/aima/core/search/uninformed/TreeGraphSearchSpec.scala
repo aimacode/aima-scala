@@ -5,7 +5,11 @@ import org.specs2.mutable.Specification
 
 import scala.reflect.{ClassTag, classTag}
 
-/** TREE-SEARCH and GRAPH-SEARCH of figure 3.7 (3rd edition), each with a FIFO frontier. */
+/**
+ * TREE-SEARCH and GRAPH-SEARCH of figure 3.7 (3rd edition), each with a FIFO frontier.
+ *
+ * @author Donato Meoli
+ */
 class TreeGraphSearchSpec extends Specification {
 
   // from a number below 20, add one or double it

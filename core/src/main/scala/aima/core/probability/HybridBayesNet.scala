@@ -4,6 +4,8 @@ package aima.core.probability
   * edition), after `gaussian_probability`, `logistic_probability` and `ContinuousBayesNode` of aima-python. The
   * parameters of a node are chosen by the values of its discrete parents, and the values of its continuous parents
   * h<sub>i</sub> enter the distribution.
+  *
+  * @author Donato Meoli
   */
 sealed trait HybridDistribution
 

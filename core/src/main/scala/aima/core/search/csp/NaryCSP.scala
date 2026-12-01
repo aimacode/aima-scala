@@ -4,6 +4,8 @@ package aima.core.search.csp
   *
   * Section 6.1 (3rd edition; 6.1 in the 4th edition), with the n-ary constraints of aima-python's csp.py
   * (Constraint), taken from Poole and Mackworth, Artificial Intelligence: Foundations of Computational Agents.
+  *
+  * @author Donato Meoli
   */
 final case class Constraint[Var, Value](scope: List[Var], condition: List[Value] => Boolean, name: String) {
 

@@ -8,6 +8,8 @@ import scala.annotation.tailrec
   * In the notation, a phrase is written (LABEL constituent ...), where a constituent is a word or another phrase.
   * A label may end with an index, as NP-2, and a trace *-2 is an empty constituent that stands for the phrase with
   * that index, moved elsewhere in the tree. Labels with a function tag, such as SBAR-ADV, have no index.
+  *
+  * @author Donato Meoli
   */
 object Treebank {
 

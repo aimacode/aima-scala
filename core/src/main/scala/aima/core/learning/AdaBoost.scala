@@ -34,6 +34,8 @@ import scala.annotation.tailrec
   * The returned hypothesis is the weighted majority of the caption: the target value with the largest sum of the
   * weights z of the hypotheses that predict it (the sum of the pseudocode when the values are -1 and 1). The error
   * is kept in [&epsilon;, 1 &minus; &epsilon;], so that a hypothesis with no error gets a large but finite weight.
+  *
+  * @author Donato Meoli
   */
 object AdaBoost {
 

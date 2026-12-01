@@ -5,6 +5,8 @@ package aima.core.learning
   * it predicts.
   *
   * Section 18.3 (3rd edition; 19.3 in the 4th edition).
+  *
+  * @author Donato Meoli
   */
 final case class DataSet(examples: List[DataSet.Example], attributes: List[String], target: String) {
 

@@ -5,6 +5,8 @@ import scala.util.Random
 /** The decision tree for deciding whether to wait for a table of figure 18.2 (3rd edition; 19.3 in the 4th
   * edition), and the synthetic data sets of aima-python: restaurant examples labeled by that tree, and the
   * majority, parity and xor problems on random bits.
+  *
+  * @author Donato Meoli
   */
 object SyntheticData {
 

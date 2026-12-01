@@ -7,6 +7,8 @@ import scala.math.Ordering.Double.TotalOrdering
   * model P(s&prime; | s, a) as the list of the successors s&prime; with nonzero probability, the reward of each
   * transition and the discount factor &gamma;. The utility of a terminal state is 0, so a reward collected on
   * reaching a terminal state belongs to the transition into it.
+  *
+  * @author Donato Meoli
   */
 trait MDP[S, A] {
   def states: List[S]

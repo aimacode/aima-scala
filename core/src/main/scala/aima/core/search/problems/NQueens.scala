@@ -4,6 +4,8 @@ import aima.core.search.csp.CSP
 
 /** The n-queens problem as a CSP: variable i is the queen in column i, its value is the row of the queen, and no
   * two queens share a row or a diagonal.
+  *
+  * @author Donato Meoli
   */
 object NQueens {
 

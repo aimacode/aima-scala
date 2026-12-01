@@ -5,6 +5,8 @@ import org.specs2.mutable.Specification
 /**
   * The agent programs of chapter 2 on the two-square vacuum world, with percepts (location, status) and the actions
   * Left, Right and Suck, written against the generic traits rather than the vacuum agents of the environment.
+  *
+  * @author Donato Meoli
   */
 class AgentProgramsSpec extends Specification {
 

@@ -8,6 +8,8 @@ import scala.collection.immutable.TreeSet
 
 /** One direction of a bidirectional search: its frontier, ordered by f-value and then by insertion, and its table
   * of reached states.
+  *
+  * @author Donato Meoli
   */
 final case class BiBFHalf[State, Action](
     problem: Problem[State, Action],

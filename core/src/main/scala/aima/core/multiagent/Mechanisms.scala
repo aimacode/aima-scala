@@ -2,6 +2,8 @@ package aima.core.multiagent
 
 /** Mechanisms for collective decisions (section 18.4 of the 4th edition), after aima-python's game_theory.py: the
   * Vickrey auction, the contract net protocol and the alternating offers bargaining.
+  *
+  * @author Donato Meoli
   */
 object Mechanisms {
 

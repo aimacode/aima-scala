@@ -5,6 +5,8 @@ import scala.math.Ordering.Double.TotalOrdering
 /** A partially observable decision process as a dynamic decision network unrolls it: states, actions, percepts, the
   * transition model P(s&prime; | s, a), a sensor model P(e | s&prime;, a) that may depend on the action (an action
   * may be a sensing action), the expected reward R(s, a) of doing a in s and the discount factor &gamma;.
+  *
+  * @author Donato Meoli
   */
 final case class DecisionProcess[S, A, E](
     states: List[S],

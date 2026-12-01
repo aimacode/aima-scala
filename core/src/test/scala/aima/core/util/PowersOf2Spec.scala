@@ -2,6 +2,9 @@ package aima.core.util
 
 import org.specs2.mutable.Specification
 
+/**
+ * @author Donato Meoli
+ */
 class PowersOf2Spec extends Specification {
 
   "POWERS-OF-2 must yield 1, 2, 4, 8, 16, 32 to begin with" in {

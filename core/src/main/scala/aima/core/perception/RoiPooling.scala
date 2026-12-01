@@ -6,6 +6,8 @@ import scala.math.Ordering.Double.TotalOrdering
   * the 3rd edition), after `pool_roi` and `pool_rois` of aima-python. A feature map is indexed by row, column and
   * channel, and a region of interest is given by the fractions (row min, column min, row max, column max) of the
   * height and width of the map.
+  *
+  * @author Donato Meoli
   */
 object RoiPooling {
 

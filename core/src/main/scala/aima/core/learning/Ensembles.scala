@@ -8,6 +8,8 @@ import scala.util.Random
 /** The plurality learner and the ensembles of section 18.10 (3rd edition; 19.8 in the 4th edition), after
   * `PluralityLearner`, `EnsembleLearner`, `weighted_mode`, `weighted_replicate`, `WeightedLearner` and
   * `RandomForest` of aima-python.
+  *
+  * @author Donato Meoli
   */
 object Ensembles {
 

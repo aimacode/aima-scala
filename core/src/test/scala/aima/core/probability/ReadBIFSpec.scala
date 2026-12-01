@@ -3,6 +3,9 @@ package aima.core.probability
 import org.specs2.mutable.Specification
 
 // outside the specification, whose implicit conversions make StringOps calls on literals ambiguous
+/**
+ * @author Donato Meoli
+ */
 object BurglaryBIF {
   // the burglary network of figure 13.2 (4th edition), with the tables of the children before those of the parents
   val text: String =

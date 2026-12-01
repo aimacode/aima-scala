@@ -3,8 +3,8 @@ package aima.core.search.problems
 import aima.core.search.adversarial._
 
 /**
-  * @author Aditya Lahiri
   * @author Shawn Garner
+  * @author Aditya Lahiri
   */
 object TwoPlayerGame {
 

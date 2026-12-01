@@ -6,6 +6,9 @@ import org.specs2.mutable.Specification
 
 import scala.reflect.{ClassTag, classTag}
 
+/**
+ * @author Donato Meoli
+ */
 class GridProblemSpec extends Specification {
 
   val cellTag: ClassTag[CostNode[(Int, Int), String]] = classTag[CostNode[(Int, Int), String]]

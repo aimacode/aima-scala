@@ -2,6 +2,9 @@ package aima.core.probability
 
 import org.specs2.mutable.Specification
 
+/**
+ * @author Donato Meoli
+ */
 class HybridBayesNetSpec extends Specification {
 
   "The linear Gaussian distribution" should {

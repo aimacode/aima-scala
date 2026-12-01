@@ -1,5 +1,8 @@
 package aima.core.mdp
 
+/**
+ * @author Donato Meoli
+ */
 sealed trait GridAction
 
 object GridAction {

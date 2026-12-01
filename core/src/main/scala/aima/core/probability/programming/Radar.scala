@@ -7,6 +7,8 @@ import scala.util.Random
 
 /** An aircraft, with the time step at which it enters the scene and its state (x, y, v<sub>x</sub>, v<sub>y</sub>) at
   * each time step in which it is in flight.
+  *
+  * @author Donato Meoli
   */
 final case class Aircraft(entryTime: Int, track: Map[Int, Vector[Double]])
 

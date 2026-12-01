@@ -31,6 +31,8 @@ import aima.core.planning.PlanningProblems.{atom, neg, pos}
   * when all its actions are, and its result applies all their effects, the deletions before the additions; a
   * joint plan is a sequence of joint actions. Each problem is also a single-agent planning problem over all the
   * actions, which [[ForwardPlanner]] solves.
+  *
+  * @author Donato Meoli
   */
 object DoublesTennis {
 

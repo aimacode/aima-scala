@@ -3,6 +3,9 @@ package aima.core.search.problems
 import aima.core.search.problems.EightPuzzle._
 import org.specs2.mutable.Specification
 
+/**
+ * @author Donato Meoli
+ */
 class EightPuzzleSpec extends Specification {
 
   val puzzle = new EightPuzzleProblem(Vector(1, 2, 3, 4, 5, 7, 8, 6, 0))

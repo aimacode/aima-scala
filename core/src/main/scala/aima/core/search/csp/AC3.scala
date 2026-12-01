@@ -29,6 +29,8 @@ import scala.collection.immutable.Queue
   *
   * The CSP is immutable, so AC-3 returns the CSP with the revised domains in place of true, and None in place of
   * false; REVISE returns the CSP with the revised domain of X<sub>i</sub>, or None if it deletes no value.
+  *
+  * @author Donato Meoli
   */
 object AC3 {
 

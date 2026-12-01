@@ -2,6 +2,8 @@ package aima.core.nlp
 
 /** A probabilistic context-free grammar in Chomsky normal form: lexical rules X &rarr; word [p] and grammar rules
   * X &rarr; Y Z [p].
+  *
+  * @author Donato Meoli
   */
 final case class ProbCNFGrammar(lexical: List[(String, String, Double)], grammar: List[(String, String, String, Double)]) {
 

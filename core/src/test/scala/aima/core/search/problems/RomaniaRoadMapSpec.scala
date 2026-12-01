@@ -5,6 +5,7 @@ import Romania._
 
 /**
   * @author Shawn Garner
+  * @author Donato Meoli
   */
 class RomaniaRoadMapSpec extends Specification {
 

@@ -9,6 +9,7 @@ import scala.annotation.tailrec
 
 /**
   * @author Shawn Garner
+  * @author Damien Favre
   */
 class ReflexVacuumAgentProgramSpec extends Specification with ScalaCheck {
 

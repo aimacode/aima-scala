@@ -2,6 +2,8 @@ package aima.core.perception
 
 /** Optical flow by the sum of squared differences (section 24.4.1 of the 3rd edition; 25.4.1 in the 4th edition),
   * after `sum_squared_difference` of aima-python.
+  *
+  * @author Donato Meoli
   */
 object OpticalFlow {
 

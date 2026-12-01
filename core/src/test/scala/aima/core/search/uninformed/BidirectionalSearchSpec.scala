@@ -4,6 +4,9 @@ import aima.core.search.Problem
 import aima.core.search.problems.Romania._
 import org.specs2.mutable.Specification
 
+/**
+ * @author Donato Meoli
+ */
 class BidirectionalSearchSpec extends Specification {
 
   /** The integers from 0 to 9, where an action adds 1 or 2, and its backward problem, which subtracts them. */

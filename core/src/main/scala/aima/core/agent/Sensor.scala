@@ -2,6 +2,10 @@ package aima.core.agent
 
 import aima.core.random.{DefaultRandomness, Randomness}
 
+/**
+ * @author Damien Favre
+ * @author Shawn Garner
+ */
 trait Sensor[ENVIRONMENT, PERCEPT] {
   def perceive(e: ENVIRONMENT): Option[PERCEPT]
 }

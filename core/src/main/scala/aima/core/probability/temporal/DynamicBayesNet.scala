@@ -4,6 +4,8 @@ import aima.core.probability.{BayesNet, BayesNode, Distribution, EliminationAsk,
 
 /** A parent of a node of a slice of a dynamic Bayesian network: a variable of the same slice, or of the previous
   * slice if previous is true.
+  *
+  * @author Donato Meoli
   */
 final case class SliceParent(name: String, previous: Boolean = false)
 

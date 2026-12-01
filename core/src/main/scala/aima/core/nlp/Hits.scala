@@ -4,6 +4,8 @@ import scala.annotation.tailrec
 
 /** A web page for HITS: its address, the addresses of the pages that link to it and of those it links to, and its
   * hub and authority scores.
+  *
+  * @author Donato Meoli
   */
 final case class Page(
     address: String,

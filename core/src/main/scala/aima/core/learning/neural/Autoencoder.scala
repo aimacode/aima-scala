@@ -9,6 +9,8 @@ import scala.util.Random
   * reconstruct its input, so that z is a compressed representation of x. It stands in for `AutoencoderLearner` of
   * aima-python, which builds the same network with Keras; here the gradient of the loss &frac12;
   * |x&#770; &minus; x|<sup>2</sup> is computed by hand with back-propagation.
+  *
+  * @author Donato Meoli
   */
 final case class Autoencoder(
     w1: Vector[Vector[Double]],

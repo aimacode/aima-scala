@@ -5,6 +5,8 @@ import scala.annotation.tailrec
 /** An optimal solution of a linear program max c<sup>T</sup> x subject to A x &le; b, x &ge; 0: the optimal value,
   * an optimal x and an optimal solution y of the dual program min b<sup>T</sup> y subject to A<sup>T</sup> y &ge; c,
   * y &ge; 0.
+  *
+  * @author Donato Meoli
   */
 final case class LinearProgramSolution(value: Double, x: Vector[Double], dual: Vector[Double])
 

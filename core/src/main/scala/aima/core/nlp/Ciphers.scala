@@ -5,6 +5,8 @@ import scala.math.Ordering.Double.TotalOrdering
 
 /** Substitution ciphers, the example application of the language models in aima-python (not in the book): a code
   * is a permutation of the alphabet, and a shift cipher rotates the alphabet by n letters (rot13 by 13).
+  *
+  * @author Donato Meoli
   */
 object ShiftCipher {
   val alphabet: String = "abcdefghijklmnopqrstuvwxyz"

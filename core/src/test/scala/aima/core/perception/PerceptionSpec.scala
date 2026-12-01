@@ -5,6 +5,9 @@ import org.specs2.mutable.Specification
 import scala.math.Ordering.Double.TotalOrdering
 import scala.util.Random
 
+/**
+ * @author Donato Meoli
+ */
 class PerceptionSpec extends Specification {
 
   def close(a: Image, b: Image, tolerance: Double): Boolean =

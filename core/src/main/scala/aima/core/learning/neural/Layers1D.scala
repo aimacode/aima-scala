@@ -5,6 +5,8 @@ import scala.math.Ordering.Double.TotalOrdering
 /** The forward computations of the one-dimensional convolutional, pooling and batch normalization layers of
   * sections 21.3 and 21.4.2 of the 4th edition, after `ConvLayer1D`, `MaxPoolingLayer1D` and
   * `BatchNormalizationLayer` of aima-python's deep_learning.py (where they are not trained either).
+  *
+  * @author Donato Meoli
   */
 object Layers1D {
 

@@ -18,6 +18,8 @@ import scala.math.Ordering.Double.TotalOrdering
   *
   * As in [[PassiveADPAgent]], the reward is that of the state, and the update of U<sup>+</sup> is k sweeps of the
   * equation over the states seen so far, starting from the current utilities.
+  *
+  * @author Donato Meoli
   */
 final class ExploratoryADPAgent[S, A](
     actions: S => List[A],

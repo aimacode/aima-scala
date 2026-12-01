@@ -7,6 +7,8 @@ import scala.math.Ordering.Double.TotalOrdering
 
 /** An action of the information-gathering agent: a request for the value of an observable variable, or an action
   * of the decision network.
+  *
+  * @author Donato Meoli
   */
 sealed trait InformationGatheringAction[V, A]
 final case class Request[V, A](variable: RandomVariable[V]) extends InformationGatheringAction[V, A]

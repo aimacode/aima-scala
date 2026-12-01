@@ -14,6 +14,8 @@ import scala.math.Ordering.Double.TotalOrdering
   *
   * The result is the most likely path, as states of the hidden Markov model, and the message m<sub>1:i</sub> of
   * each state of the path, as in `viterbi` of aima-python.
+  *
+  * @author Donato Meoli
   */
 object Viterbi {
 

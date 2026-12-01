@@ -25,6 +25,8 @@ package aima.core.probability
   * Figure 14.9 (3rd edition; 13.11 in the 4th edition).
   *
   * The variables are enumerated in the topological order of the nodes of the network.
+  *
+  * @author Donato Meoli
   */
 object EnumerationAsk {
 

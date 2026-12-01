@@ -22,6 +22,8 @@ import scala.util.Random
   * Figure 14.14 (3rd edition; 13.17 in the 4th edition).
   *
   * If no sample is consistent with e, the counts are all zero and the estimate is undefined (NaN).
+  *
+  * @author Donato Meoli
   */
 object RejectionSampling {
 

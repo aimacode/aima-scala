@@ -28,6 +28,8 @@ import scala.util.Random
   * approximate one of modified policy iteration: k simplified Bellman updates U[s] &larr; Q-VALUE(mdp, s, &pi;[s], U),
   * starting from the utilities of the previous iteration; unlike solving the linear equations exactly, this also
   * works with &gamma; = 1 and a policy that never reaches a terminal state.
+  *
+  * @author Donato Meoli
   */
 object PolicyIteration {
 

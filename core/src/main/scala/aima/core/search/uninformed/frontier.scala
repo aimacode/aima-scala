@@ -6,6 +6,9 @@ import scala.collection.immutable.{Queue, Iterable}
 import scala.collection.mutable
 import scala.util.Try
 
+/**
+ * @author Shawn Garner
+ */
 class FIFOQueueFrontier[State, Action, Node <: SearchNode[State, Action]](queue: Queue[Node], stateSet: Set[State])
     extends Frontier[State, Action, Node] { self =>
   def this(n: Node) = this(Queue(n), Set(n.state))

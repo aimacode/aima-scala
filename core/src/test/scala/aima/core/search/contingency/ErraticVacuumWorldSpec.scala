@@ -5,6 +5,9 @@ import org.specs2.mutable.Specification
 
 import scala.reflect.{ClassTag, classTag}
 
+/**
+ * @author Donato Meoli
+ */
 class ErraticVacuumWorldSpec extends Specification {
 
   // outside the search object, so that classTag does not find the implicit tags being defined

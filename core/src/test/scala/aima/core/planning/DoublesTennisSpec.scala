@@ -2,6 +2,9 @@ package aima.core.planning
 
 import org.specs2.mutable.Specification
 
+/**
+ * @author Donato Meoli
+ */
 class DoublesTennisSpec extends Specification {
   "The doubles tennis problem" should {
     "ground Go for each actor and pair of distinct locations, Hit only at the right baseline, and NoOp" in {

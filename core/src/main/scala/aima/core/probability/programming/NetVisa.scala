@@ -4,7 +4,11 @@ import aima.core.probability.programming.RandomDistributions._
 
 import scala.util.Random
 
-/** A seismic event, with its location as (latitude, longitude) in degrees, its depth in km and its magnitude. */
+/**
+ * A seismic event, with its location as (latitude, longitude) in degrees, its depth in km and its magnitude.
+ *
+ * @author Donato Meoli
+ */
 final case class SeismicEvent(
     time: Double,
     earthquake: Boolean,

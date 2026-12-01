@@ -7,6 +7,9 @@ import org.specs2.mutable.Specification
 
 import scala.reflect.{ClassTag, classTag}
 
+/**
+ * @author Donato Meoli
+ */
 class DepthFirstSearchSpec extends Specification {
 
   // outside the object, so that classTag does not find the implicit nCT being defined

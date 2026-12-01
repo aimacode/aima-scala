@@ -4,6 +4,7 @@ import aima.core.agent.{Agent, Sensor}
 
 /**
   * @author Shawn Garner
+  * @author Damien Favre
   */
 class AgentLocationSensor(val agent: Agent[VacuumEnvironment, VacuumPercept, VacuumAction])
     extends Sensor[VacuumEnvironment, VacuumPercept] {

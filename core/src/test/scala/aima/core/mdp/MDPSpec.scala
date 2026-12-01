@@ -5,6 +5,9 @@ import org.specs2.mutable.Specification
 
 import scala.util.Random
 
+/**
+ * @author Donato Meoli
+ */
 class MDPSpec extends Specification {
   val world: FourByThreeWorld = FourByThreeWorld()
 

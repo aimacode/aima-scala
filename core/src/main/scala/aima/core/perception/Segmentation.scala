@@ -10,6 +10,8 @@ import scala.util.Random
   * the image as a graph whose minimum cut separates regions. After `gen_gray_scale_picture`, `gen_discs`,
   * `probability_contour_detection`, `group_contour_detection`, `image_to_graph`, `generate_edge_weight` and `Graph`
   * of aima-python.
+  *
+  * @author Donato Meoli
   */
 object Segmentation {
 

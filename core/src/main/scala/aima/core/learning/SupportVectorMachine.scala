@@ -9,6 +9,8 @@ import scala.util.Random
   * multipliers &alpha;<sub>j</sub> of the dual problem, the kernel and the intercept b. The classifier is
   * h(x) = sign(&sum;<sub>j</sub> &alpha;<sub>j</sub> y<sub>j</sub> K(x<sub>j</sub>, x) + b), the support vectors
   * being the examples with &alpha;<sub>j</sub> &gt; 0.
+  *
+  * @author Donato Meoli
   */
 final case class SupportVectorMachine(
     examples: Vector[Vector[Double]],

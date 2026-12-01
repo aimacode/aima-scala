@@ -5,6 +5,9 @@ import org.specs2.mutable.Specification
 import scala.math.Ordering.Implicits.seqOrdering
 import scala.util.Random
 
+/**
+ * @author Donato Meoli
+ */
 class NgramModelsSpec extends Specification {
 
   val wordSeq: List[String] = Text.words(FlatlandExcerpt.text)

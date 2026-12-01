@@ -24,6 +24,8 @@ import aima.core.agent.StatelessAgent
   * As for [[PassiveADPAgent]], the reward is that of the state, as in the 3rd edition (the 4th edition uses the
   * reward of the transition from s to s' and starts the utility of a new state at 0). The step size &alpha;(n)
   * defaults to 60 / (59 + n), which decreases as the state is visited more often, as convergence requires.
+  *
+  * @author Donato Meoli
   */
 final class PassiveTDAgent[S, A](
     pi: Map[S, A],

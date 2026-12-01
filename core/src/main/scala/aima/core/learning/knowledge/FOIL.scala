@@ -3,7 +3,11 @@ package aima.core.learning.knowledge
 import scala.annotation.tailrec
 import scala.math.Ordering.Double.TotalOrdering
 
-/** A term of a first-order literal of FOIL: a variable or a constant (there are no function symbols). */
+/**
+ * A term of a first-order literal of FOIL: a variable or a constant (there are no function symbols).
+ *
+ * @author Donato Meoli
+ */
 sealed trait Term extends Product with Serializable
 
 final case class Variable(name: String) extends Term

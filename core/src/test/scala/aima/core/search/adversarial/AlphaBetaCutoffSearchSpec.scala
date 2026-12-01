@@ -3,6 +3,9 @@ package aima.core.search.adversarial
 import aima.core.search.problems.{TicTacToe, TicTacToeState, TwoPlayerGame}
 import org.specs2.mutable.Specification
 
+/**
+ * @author Donato Meoli
+ */
 class AlphaBetaCutoffSearchSpec extends Specification {
   import TwoPlayerGame.{Action, State, Player, impl}
 

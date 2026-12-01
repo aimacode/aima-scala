@@ -10,6 +10,8 @@ import scala.util.Random
   * z<sub>T</sub> + b<sub>y</sub>) read after the last input of the sequence, e.g., the probability that a sequence
   * belongs to a class. It stands in for `SimpleRNNLearner` of aima-python, which trains a Keras network on movie
   * reviews; here the gradient of the cross-entropy loss is computed by hand with back-propagation through time.
+  *
+  * @author Donato Meoli
   */
 final case class RecurrentNeuralNetwork(
     wxz: Vector[Vector[Double]],

@@ -7,7 +7,11 @@ import org.specs2.specification.Scope
 
 import scala.reflect.ClassTag
 
-/** Failure and an empty solution are different results. */
+/**
+ * Failure and an empty solution are different results.
+ *
+ * @author Donato Meoli
+ */
 class UnreachableGoalSearchSpec extends Specification {
 
   // Romania without any road out of Arad

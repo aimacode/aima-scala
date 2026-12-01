@@ -5,7 +5,11 @@ import org.specs2.mutable.Specification
 
 import scala.collection.immutable.Queue
 
-/** The tests of AC3, AC3b and AC4 in aima-python's tests/test_csp.py, and the Sudoku and Zebra puzzles. */
+/**
+ * The tests of AC3, AC3b and AC4 in aima-python's tests/test_csp.py, and the Sudoku and Zebra puzzles.
+ *
+ * @author Donato Meoli
+ */
 class ArcConsistencySpec extends Specification {
   import BacktrackingSearch._
 

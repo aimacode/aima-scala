@@ -2,6 +2,8 @@ package aima.core.nlp
 
 /** A parse tree: a phrase has a category label (a nonterminal, or a lexical category above a word) and the
   * subtrees of its constituents, and a word is a leaf.
+  *
+  * @author Donato Meoli
   */
 sealed trait Tree {
 

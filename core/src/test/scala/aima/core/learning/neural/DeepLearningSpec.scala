@@ -5,6 +5,9 @@ import org.specs2.mutable.Specification
 import scala.math.Ordering.Double.TotalOrdering
 import scala.util.Random
 
+/**
+ * @author Donato Meoli
+ */
 class DeepLearningSpec extends Specification {
 
   // the largest difference between the gradient and the central differences of the loss, over all the weights

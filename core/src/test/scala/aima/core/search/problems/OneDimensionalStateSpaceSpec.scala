@@ -6,6 +6,9 @@ import org.specs2.mutable.Specification
 
 import scala.annotation.tailrec
 
+/**
+ * @author Donato Meoli
+ */
 class OneDimensionalStateSpaceSpec extends Specification {
 
   def lrtaActions(start: Int, goal: Int, maxSteps: Int): List[D.OneDimAction] = {

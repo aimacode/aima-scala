@@ -14,6 +14,8 @@ import scala.util.Random
   * </pre>
   *
   * Figure 14.13 (3rd edition; 13.16 in the 4th edition).
+  *
+  * @author Donato Meoli
   */
 object PriorSample {
 

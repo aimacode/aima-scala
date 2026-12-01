@@ -11,6 +11,8 @@ import scala.util.Random
   * default / (nObs + default), the one it would have if it were added to the dictionary.
   *
   * Section 22.1 (3rd edition; 23.1 in the 4th edition).
+  *
+  * @author Donato Meoli
   */
 final case class CountingProbDist[A](dictionary: Map[A, Int], nObs: Int, default: Int) {
 

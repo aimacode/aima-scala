@@ -4,6 +4,9 @@ import org.specs2.mutable.Specification
 
 import scala.util.Random
 
+/**
+ * @author Donato Meoli
+ */
 class MonteCarloTreeSearchSpec extends Specification {
 
   def mcts(seed: Long): ((Int, String)) => Int =

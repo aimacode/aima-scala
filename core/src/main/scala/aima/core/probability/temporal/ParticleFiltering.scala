@@ -26,6 +26,8 @@ import scala.util.Random
   * The DBN is a hidden Markov model, i.e., a DBN with a single discrete state variable, and a sample is a state.
   * The persistent S is passed in and returned: [[initialSamples]] generates it from the prior. The weighted sampling
   * with replacement takes O(N log N) time, by binary search on the cumulative weights.
+  *
+  * @author Donato Meoli
   */
 object ParticleFiltering {
 

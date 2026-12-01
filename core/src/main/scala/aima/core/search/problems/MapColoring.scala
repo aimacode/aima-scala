@@ -3,6 +3,8 @@ package aima.core.search.problems
 import aima.core.search.csp.CSP
 
 /** Map coloring as a CSP: each region takes a color different from those of the regions it borders on.
+ *
+ * @author Donato Meoli
   */
 object MapColoring {
 

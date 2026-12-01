@@ -2,7 +2,11 @@ package aima.core.probability.temporal
 
 import scala.math.Ordering.Double.TotalOrdering
 
-/** The few operations on vectors and matrices (as rows) that the matrix algorithms of hidden Markov models need. */
+/**
+ * The few operations on vectors and matrices (as rows) that the matrix algorithms of hidden Markov models need.
+ *
+ * @author Donato Meoli
+ */
 object Matrix {
 
   def identity(n: Int): Vector[Vector[Double]] = Vector.tabulate(n, n)((i, j) => if (i == j) 1.0 else 0.0)

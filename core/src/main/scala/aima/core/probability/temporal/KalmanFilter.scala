@@ -16,6 +16,8 @@ package aima.core.probability.temporal
   * with the Kalman gain K<sub>t+1</sub> = (F &Sigma;<sub>t</sub> F<sup>T</sup> + &Sigma;<sub>x</sub>)
   * H<sup>T</sup>(H(F &Sigma;<sub>t</sub> F<sup>T</sup> + &Sigma;<sub>x</sub>)H<sup>T</sup> +
   * &Sigma;<sub>z</sub>)<sup>&minus;1</sup>. Matrices are vectors of rows.
+  *
+  * @author Donato Meoli
   */
 final case class KalmanFilter(
     f: Vector[Vector[Double]],

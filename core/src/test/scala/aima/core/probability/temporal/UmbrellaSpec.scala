@@ -5,6 +5,9 @@ import org.specs2.mutable.Specification
 import scala.annotation.tailrec
 import scala.util.Random
 
+/**
+ * @author Donato Meoli
+ */
 class UmbrellaSpec extends Specification {
   import HiddenMarkovModel.umbrella
 

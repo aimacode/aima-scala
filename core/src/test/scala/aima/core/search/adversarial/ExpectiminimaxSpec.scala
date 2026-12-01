@@ -5,6 +5,8 @@ import org.specs2.mutable.Specification
 /** A game tree with chance nodes, as in figure 5.11 of the 3rd edition (5.13 of the 4th): MAX moves L or R to a
   * chance node, where a low roll comes with probability 0.75 and a high roll with probability 0.25, then MIN moves
   * x or y to a leaf (utilities for MAX).
+  *
+  * @author Donato Meoli
   */
 object ChanceTreeGame extends StochasticGame[String, String, String, String] {
   val leaves: Map[String, Double] = Map(

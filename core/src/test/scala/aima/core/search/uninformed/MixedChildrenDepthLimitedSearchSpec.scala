@@ -9,6 +9,8 @@ import scala.reflect.{ClassTag, classTag}
 /**
   * A tree where the first child of the root is cut off and the last one fails:
   * A -> {B, C}, B -> {D}, D -> {G}, and C has no actions; G is the goal, at depth 3.
+  *
+  * @author Donato Meoli
   */
 class MixedChildrenDepthLimitedSearchSpec extends Specification {
 

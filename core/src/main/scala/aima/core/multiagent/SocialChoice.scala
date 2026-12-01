@@ -5,6 +5,8 @@ package aima.core.multiagent
   *
   * The preferences are a list of ballots, each ranking the same candidates from the most to the least preferred.
   * Ties between candidates go to the one that appears first in the ballots.
+  *
+  * @author Donato Meoli
   */
 object SocialChoice {
 

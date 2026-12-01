@@ -6,6 +6,9 @@ import org.specs2.mutable.Specification
 import scala.annotation.tailrec
 import scala.util.Random
 
+/**
+ * @author Donato Meoli
+ */
 class RandomVacuumAgentSpec extends Specification {
 
   def randomAgent(seed: Long): Agent[VacuumEnvironment, VacuumPercept, VacuumAction] =

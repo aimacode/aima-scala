@@ -2,6 +2,9 @@ package aima.core.learning
 
 import org.specs2.mutable.Specification
 
+/**
+ * @author Donato Meoli
+ */
 class AdaBoostSpec extends Specification {
 
   val restaurant: DataSet = Restaurant.dataSet

@@ -6,6 +6,9 @@ import org.specs2.mutable.Specification
 import scala.math.Ordering.Double.TotalOrdering
 import scala.util.Random
 
+/**
+ * @author Donato Meoli
+ */
 class NeuralNetworkSpec extends Specification {
 
   val tests: List[(Vector[Double], String)] = List(

@@ -7,6 +7,8 @@ import scala.util.Random
   *
   * Section 18.7.1 (3rd edition; 21.1 in the 4th edition), after the activations of aima-python's learning.py and
   * deep_learning.py.
+  *
+  * @author Donato Meoli
   */
 final case class Activation(name: String, g: Double => Double, derivative: (Double, Double) => Double) {
   def apply(in: Double): Double = g(in)

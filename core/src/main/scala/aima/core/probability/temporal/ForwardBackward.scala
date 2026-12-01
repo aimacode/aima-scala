@@ -22,6 +22,8 @@ package aima.core.probability.temporal
   *
   * The prior and the FORWARD and BACKWARD operators are those of the hidden Markov model; the result has the
   * smoothed estimates for steps 1, ..., t in this order.
+  *
+  * @author Donato Meoli
   */
 object ForwardBackward {
 

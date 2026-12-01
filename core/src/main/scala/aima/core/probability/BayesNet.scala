@@ -5,6 +5,8 @@ import scala.util.Random
 
 /** A random variable with a name and a finite domain; the order of the domain is the order in which the algorithms
   * enumerate and sample its values.
+  *
+  * @author Donato Meoli
   */
 final case class RandomVariable[V](name: String, domain: List[V])
 

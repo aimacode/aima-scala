@@ -2,6 +2,9 @@ package aima.core.probability
 
 import org.specs2.mutable.Specification
 
+/**
+ * @author Donato Meoli
+ */
 class JointDistributionSpec extends Specification {
   val x: RandomVariable[Int] = RandomVariable("X", List(0, 1, 2))
   val y: RandomVariable[Int] = RandomVariable("Y", List(0, 1))

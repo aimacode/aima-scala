@@ -2,7 +2,11 @@ package aima.core.nlp
 
 import scala.math.Ordering.Double.TotalOrdering
 
-/** The metadata of an indexed document: its title (the first line), its url and its number of words. */
+/**
+ * The metadata of an indexed document: its title (the first line), its url and its number of words.
+ *
+ * @author Donato Meoli
+ */
 final case class Document(title: String, url: String, nWords: Int)
 
 /** A very simple information retrieval system: the index maps each word, stopwords excluded, to the number of its

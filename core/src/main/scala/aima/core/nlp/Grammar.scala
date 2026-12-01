@@ -8,6 +8,8 @@ import scala.util.Random
   * lexical category to its words.
   *
   * Section 23.1 (3rd edition; 23.2 in the 4th edition), following the Grammar of aima-python.
+  *
+  * @author Donato Meoli
   */
 final case class Grammar(name: String, rules: Map[String, List[List[String]]], lexicon: Map[String, List[String]]) {
 

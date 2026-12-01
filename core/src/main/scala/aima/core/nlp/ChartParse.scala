@@ -1,6 +1,10 @@
 package aima.core.nlp
 
-/** A constituent found by the chart parser: a word with its lexical category, or an edge. */
+/**
+ * A constituent found by the chart parser: a word with its lexical category, or an edge.
+ *
+ * @author Donato Meoli
+ */
 sealed trait Constituent {
 
   /** The parse tree of the constituent. */

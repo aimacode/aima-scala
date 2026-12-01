@@ -32,6 +32,8 @@ import aima.core.agent.StatelessAgent
   * policy iteration), k sweeps of U(s) &larr; R(s) + &gamma; &sum;<sub>t</sub> P(t | s, &pi;(s)) U(t) over the
   * states seen so far, starting from the current U. A state whose action has no observed outcome yet keeps U(s) =
   * R(s), and so does a terminal state. The action is None in a terminal state and in a state outside the policy.
+  *
+  * @author Donato Meoli
   */
 final class PassiveADPAgent[S, A](pi: Map[S, A], isTerminal: S => Boolean, gamma: Double, k: Int = 20)
     extends StatelessAgent[StateReward[S], Option[A], PassiveADPAgentState[S, A]] {

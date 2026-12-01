@@ -26,6 +26,8 @@ package aima.core.learning.knowledge
   *
   * An example maps every attribute, the target included, to its value; the target may take any number of values.
   * The result is None when even all the attributes do not determine the target.
+  *
+  * @author Donato Meoli
   */
 object MinimalConsistentDet {
 

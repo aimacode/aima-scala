@@ -2,6 +2,9 @@ package aima.core.multiagent
 
 import org.specs2.mutable.Specification
 
+/**
+ * @author Donato Meoli
+ */
 class CollectiveDecisionsSpec extends Specification {
 
   // the glove market: players 1 and 2 hold a left glove, player 3 a right glove, and a coalition is worth the number

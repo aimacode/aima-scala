@@ -9,6 +9,8 @@ import scala.collection.mutable
   * the successors replace one such word by one of its categories; afterwards they replace a span of the state that
   * is the right-hand side of a rule by the category on its left. The cost of a state is its length, and the
   * heuristic is its length again, since every reduction shortens the state by at most its length minus one.
+  *
+  * @author Donato Meoli
   */
 object ParsingAsSearch {
 
