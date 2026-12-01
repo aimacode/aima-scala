@@ -1,5 +1,7 @@
 package aima.core.environment.wumpus
 
+import scala.util.Random
+
 /**
   * A square of the wumpus cave, [x, y] with [1, 1] the lower-left corner.
   *
@@ -64,6 +66,20 @@ final case class WumpusPercept(stench: Boolean, breeze: Boolean, glitter: Boolea
   * The content of a cave: where the wumpus, the pits and the gold are.
   */
 final case class WumpusCave(grid: Grid, wumpus: Room, pits: Set[Room], gold: Room)
+
+object WumpusCave {
+
+  /** A random cave as in section 7.2: a pit in each square but [1,1] with the given probability, and the wumpus and
+    * the gold in squares other than [1,1] chosen uniformly at random (the gold may share its square).
+    */
+  def random(grid: Grid, random: Random, pitProbability: Double = 0.2): WumpusCave = {
+    val start = Room(1, 1)
+    val pits  = grid.rooms.filter(r => r != start && random.nextDouble() < pitProbability).toSet
+    def anywhere(): Room = Iterator.continually(grid.rooms(random.nextInt(grid.rooms.size))).filter(_ != start).next()
+    val wumpus = anywhere()
+    WumpusCave(grid, wumpus, pits, anywhere())
+  }
+}
 
 /**
   * The state of the wumpus world of section 7.2: the cave, the agent and the outcome of its last action.

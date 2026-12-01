@@ -3,6 +3,8 @@ package aima.core.exercises
 import aima.core.agent.basic.{OnlineDFSAgent, OnlineDFSAgentState}
 import aima.core.robotics.{GridMap, LocalizationMap, MonteCarloLocalization, Pose, Velocity}
 import aima.core.search.api.OnlineSearchProblem
+import aima.core.search.local.HillClimbing
+import aima.core.search.problems.SlidingManipulators
 import org.specs2.mutable.Specification
 
 import scala.util.Random
@@ -69,6 +71,20 @@ class Exercises25Spec extends Specification {
       MonteCarloLocalization[Int, Int](0, Vector(1.0), 2, (x, _, _) => x, (_, ray) => pz(ray.toInt), corridor, Vector.empty, random).head
     }.groupMapReduce(identity)(_ => 1)(_ + _)
     (0 until 4).forall(x => math.abs(counts.getOrElse(x, 0) / runs.toDouble - dists(1)(x)) < 0.03) must beTrue
+  }
+
+  // 25-Robotics/ex_4
+  "ch25_ex4: hill climbing on the potential field gets stuck with B above A, and a term moving A aside solves it" in {
+    val (start, goal) = ((-0.5, 7.0), (-0.5, -7.0))
+    val plain         = SlidingManipulators(start, goal)
+    // rewards A for leaving the path of B (|x| >= 2.5) while B has not gone past A
+    def outOfTheWay(state: (Double, Double)): Double =
+      plain.defaultPotential(state) + (if (state._2 > -2) 10.0 * math.max(0.0, 2.5 - math.abs(state._1)) else 0.0)
+    val helped = plain.copy(potential = Some(outOfTheWay _))
+    val stuck  = HillClimbing(plain.value)(plain)
+    (stuck != goal && stuck._2 > 2) must beTrue // B stops above A
+    plain.actions(stuck).forall(a => plain.value(plain.result(stuck, a)) < plain.value(stuck)) must beTrue
+    HillClimbing(helped.value)(helped) must_== goal
   }
 
   // 25-Robotics/ex_7
