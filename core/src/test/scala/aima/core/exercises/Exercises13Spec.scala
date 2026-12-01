@@ -1,8 +1,11 @@
 package aima.core.exercises
 
 import aima.core.probability.DentistDomain.{catchVariable, cavity, joint, toothache}
+import aima.core.learning.{DataSet, NaiveBayes}
 import aima.core.probability._
 import org.specs2.mutable.Specification
+
+import scala.util.Random
 
 /**
  * Tests of the exercises of chapter 13 (Quantifying Uncertainty) of aima-exercises.
@@ -170,6 +173,84 @@ class Exercises13Spec extends Specification {
     EnumerationAsk(p13, breezes, bn)(true) must beCloseTo(marginal(0), 1e-12)
     EnumerationAsk(p22, breezes, bn)(true) must beCloseTo(marginal(1), 1e-12)
     EnumerationAsk(p22, breezes, bn)(true) must beGreaterThan(0.98)
+  }
+
+  // 13-Quantifying-Uncertainity/ex_3
+  "ch13_ex3: P(a | b, c) P(b | c) = P(b | a, c) P(a | c) on random joints, and the other two claims fail" in {
+    val List(va, vb, vc) = List("A", "B", "C").map(RandomVariable.boolean)
+    val rows             = for { x <- List(true, false); y <- List(true, false); z <- List(true, false) } yield List(x, y, z)
+    def joint(weight: List[Boolean] => Double): JointDistribution[Boolean] = {
+      val total = rows.map(weight).sum
+      JointDistribution(List(va, vb, vc), rows.map(r => r -> weight(r) / total).toMap)
+    }
+    def cond(p: JointDistribution[Boolean], x: RandomVariable[Boolean], e: Event[Boolean]): Double =
+      p.p(e.updated(x, true)) / p.p(e)
+    val random = new Random(133L)
+    List.fill(20) {
+      val weights = rows.map(r => r -> (random.nextDouble() + 0.01)).toMap
+      val p       = joint(weights)
+      val left    = cond(p, va, Map(vb -> true, vc -> true)) * cond(p, vb, Map(vc -> true))
+      val right   = cond(p, vb, Map(va -> true, vc -> true)) * cond(p, va, Map(vc -> true))
+      math.abs(left - right) < 1e-12
+    }.forall(b => b) must beTrue
+    // A independent of B and C, but B = C
+    val p2 = joint(r => if (r(1) == r(2)) 1.0 else 0.0)
+    cond(p2, va, Map(vb -> true, vc -> true)) must beCloseTo(cond(p2, va, Map.empty[RandomVariable[Boolean], Boolean]), 1e-12)
+    cond(p2, vb, Map(vc -> true)) must not(beCloseTo(cond(p2, vb, Map.empty[RandomVariable[Boolean], Boolean]), 1e-6))
+    // A and B independent fair coins, and C = A xor B
+    val p3 = joint(r => if (r(2) == (r(0) != r(1))) 1.0 else 0.0)
+    cond(p3, va, Map(vb -> true)) must beCloseTo(cond(p3, va, Map.empty[RandomVariable[Boolean], Boolean]), 1e-12)
+    cond(p3, va, Map(vb -> true, vc -> true)) must not(beCloseTo(cond(p3, va, Map(vc -> true)), 1e-6))
+  }
+
+  // 13-Quantifying-Uncertainity/ex_28
+  "ch13_ex28: naive Bayes categorizes the documents of a toy bag of words" in {
+    val words = List("ball", "goal", "team", "vote", "law", "party")
+    val docs = List(
+      (List(1, 1, 0, 0, 0, 0), "sport"), (List(1, 0, 1, 0, 0, 0), "sport"), (List(0, 1, 1, 0, 0, 1), "sport"),
+      (List(1, 1, 1, 0, 0, 0), "sport"), (List(0, 0, 0, 1, 1, 0), "politics"), (List(0, 0, 0, 1, 0, 1), "politics"),
+      (List(1, 0, 0, 0, 1, 1), "politics"), (List(0, 0, 0, 1, 1, 1), "politics")
+    )
+    def example(bits: List[Int]): Map[String, String] = words.zip(bits.map(_.toString)).toMap
+    val h = NaiveBayes.discrete(DataSet(docs.map { case (bits, topic) => example(bits) + ("topic" -> topic) }, words, "topic"))
+    List(List(1, 1, 0, 0, 0, 0), List(0, 0, 1, 0, 0, 0), List(0, 0, 0, 1, 1, 0), List(0, 0, 0, 0, 0, 1))
+      .map(bits => h(example(bits))) must beEqualTo(List("sport", "sport", "politics", "politics"))
+  }
+
+  // 13-Quantifying-Uncertainity/ex_29
+  "ch13_ex29: with exactly 3 pits among the 15 squares the pits are no longer independent" in {
+    val squares = (for { x <- 1 to 4; y <- 1 to 4 if !Set((1, 1), (1, 2), (2, 1)).contains((x, y)) } yield s"P$x$y").toList
+    val pits    = squares.map(RandomVariable.boolean)
+    val (b12, b21) = (RandomVariable.boolean("B12"), RandomVariable.boolean("B21"))
+    def has(row: List[Boolean], name: String): Boolean = row(squares.indexOf(name))
+    // only the rows with three pits have weight, each 1 / C(15, 3)
+    val rows = (0 until 15).toList.combinations(3).map { chosen =>
+      val row = (0 until 15).toList.map(chosen.contains)
+      (row ++ List(has(row, "P13") || has(row, "P22"), has(row, "P22") || has(row, "P31"))) -> 1.0 / 455
+    }.toMap
+    val joint = JointDistribution(pits ++ List(b12, b21), rows)
+    def variable(name: String): RandomVariable[Boolean] = pits(squares.indexOf(name))
+    def cond(x: String, e: Event[Boolean]): Double = joint.p(e.updated(variable(x), true)) / joint.p(e)
+    val breezes: Event[Boolean] = Map(b12 -> true, b21 -> true)
+    // the same by counting the models consistent with the breezes
+    val consistent = rows.keys.filter(r => r(15) && r(16)).toList
+    def counted(name: String): Double = consistent.count(has(_, name)).toDouble / consistent.size
+    cond("P13", breezes) must beCloseTo(counted("P13"), 1e-12)
+    cond("P22", breezes) must beCloseTo(counted("P22"), 1e-12)
+    cond("P31", breezes) must beCloseTo(cond("P13", breezes), 1e-12)
+    val none: Event[Boolean] = Map.empty
+    math.abs(cond("P13", Map(variable("P22") -> true)) * cond("P22", none) - cond("P13", none) * cond("P22", none)) must
+      beGreaterThan(1e-3)
+    // and the answers differ from those of independent pits with prior 0.2, 0.31 and 0.86
+    def independent(name: String): Double = {
+      val models = for { p13 <- List(true, false); p22 <- List(true, false); p31 <- List(true, false) if (p13 || p22) && (p22 || p31) } yield
+        (Map("P13" -> p13, "P22" -> p22, "P31" -> p31), List(p13, p22, p31).map(b => if (b) 0.2 else 0.8).product)
+      models.collect { case (m, w) if m(name) => w }.sum / models.map(_._2).sum
+    }
+    independent("P13") must beCloseTo(0.31, 0.005)
+    independent("P22") must beCloseTo(0.86, 0.005)
+    math.abs(cond("P13", breezes) - independent("P13")) must beGreaterThan(1e-3)
+    math.abs(cond("P22", breezes) - independent("P22")) must beGreaterThan(1e-3)
   }
 }
 

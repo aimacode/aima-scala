@@ -1,8 +1,9 @@
 package aima.core.exercises
 
 import aima.core.planning.GoToSFO._
-import aima.core.planning.PlanningProblems.atom
-import aima.core.planning.{AngelicDescription, AngelicHierarchy, AngelicSearch, PlanStep}
+import aima.core.logic.fol.{Constant, Variable}
+import aima.core.planning.PlanningProblems.{atom, neg, pos}
+import aima.core.planning.{ActionSchema, AngelicDescription, AngelicHierarchy, AngelicSearch, ForwardPlanner, PlanStep, PlanningProblem}
 import org.specs2.mutable.Specification
 
 /**
@@ -36,5 +37,25 @@ class Exercises11Spec extends Specification {
     }).forall(identity) must beTrue
     AngelicSearch.reachMinus(angelic, withoutCar, List(go, fly)) must beEqualTo(Set(Set(atom("At", HNL))))
     AngelicSearch.reachPlus(angelic, withoutCar, List(go)).size must beEqualTo(4)
+  }
+
+  // 11-Planning-And-Acting-In-The-Real-World/ex_7
+  "ch11_ex7: swapping two registers takes three assignments through a temporary one" in {
+    val List(r1, r2, t, va, vb, vz) = List("R1", "R2", "T", "Va", "Vb", "Vz").map(Constant(_))
+    val List(x, y, v, w)            = List("x", "y", "v", "w").map(Variable(_))
+    val problem = PlanningProblem(
+      Set(atom("Value", r1, va), atom("Value", r2, vb), atom("Value", t, vz)) ++
+        List(r1, r2, t).map(atom("Register", _)) ++ List(va, vb, vz).map(atom("Val", _)),
+      List(pos("Value", r1, vb), pos("Value", r2, va)),
+      List(
+        ActionSchema("Assign", List(x, y, v, w),
+          List(pos("Value", y, v), pos("Value", x, w), pos("Register", x), pos("Register", y), pos("Val", v), pos("Val", w)),
+          List(pos("Value", x, v), neg("Value", x, w)))
+      )
+    )
+    val plan = ForwardPlanner(problem)
+    plan.map(_.size) must beSome(3)
+    plan.exists(problem.isSolution) must beTrue
+    plan.exists(_.exists(_.args.headOption.contains(t))) must beTrue
   }
 }

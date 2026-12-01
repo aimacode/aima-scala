@@ -1,7 +1,7 @@
 package aima.core.exercises
 
-import aima.core.logic.fol.{Constant, Term}
-import aima.core.planning.PlanningProblems.{atom, pos}
+import aima.core.logic.fol.{Constant, Predicate, Term, Variable}
+import aima.core.planning.PlanningProblems.{atom, neg, pos}
 import aima.core.planning._
 import org.specs2.mutable.Specification
 
@@ -67,5 +67,126 @@ class Exercises10Spec extends Specification {
       ls.forall(l1 => ls.forall(l2 => graph.isMutex(level, l1, l2) == graph.isMutex(level, l2, l1)))
     } must beTrue
     graph.literals(3).contains(pos("At", Constant("C1"), Constant("JFK"))) must beTrue
+  }
+
+  import Exercises10Partial._
+
+  // 10-Classical-Planning/ex_1
+  "ch10_ex1: with EmptyHand the robot never holds two objects, and its plan carries both of them" in {
+    val (robot, r1, r2, o1, o2) = (c("Robot"), c("R1"), c("R2"), c("O1"), c("O2"))
+    val (x, y, o)               = (Variable("x"), Variable("y"), Variable("o"))
+    val problem = PlanningProblem(
+      Set(atom("At", robot, r1), atom("At", o1, r1), atom("At", o2, r1), atom("EmptyHand"), atom("Room", r1),
+        atom("Room", r2), atom("Obj", o1), atom("Obj", o2)),
+      List(pos("At", o1, r2), pos("At", o2, r2)),
+      List(
+        ActionSchema("Go", List(x, y), List(pos("At", robot, x), pos("Room", x), pos("Room", y)),
+          List(neg("At", robot, x), pos("At", robot, y))),
+        ActionSchema("Pick", List(o, x), List(pos("At", robot, x), pos("At", o, x), pos("EmptyHand"), pos("Obj", o), pos("Room", x)),
+          List(neg("At", o, x), pos("Holding", o), neg("EmptyHand"))),
+        ActionSchema("Drop", List(o, x), List(pos("At", robot, x), pos("Holding", o), pos("Obj", o), pos("Room", x)),
+          List(pos("At", o, x), neg("Holding", o), pos("EmptyHand")))
+      )
+    )
+    val plan   = ForwardPlanner(problem)
+    val states = plan.toList.flatMap(p => p.scanLeft(problem.initial)((s, a) => a.result(s)))
+    plan.exists(problem.isSolution) must beTrue
+    states.forall(s => s.count(_.name == "Holding") <= 1) must beTrue
+  }
+
+  // 10-Classical-Planning/ex_4
+  "ch10_ex4: the monkey pushes the box under the bananas, climbs and grasps them" in {
+    val (monkey, bananas, box) = (c("Monkey"), c("Bananas"), c("Box"))
+    val places                 = List("A", "B", "C").map(c)
+    val (x, y, b, o)           = (Variable("x"), Variable("y"), Variable("b"), Variable("o"))
+    val problem = PlanningProblem(
+      Set(atom("At", monkey, places(0)), atom("At", bananas, places(1)), atom("At", box, places(2)), atom("Low"),
+        atom("Box", box), atom("Banana", bananas)) ++ places.map(atom("Place", _)),
+      List(pos("Have", bananas)),
+      List(
+        ActionSchema("Go", List(x, y), List(pos("At", monkey, x), pos("Low"), pos("Place", x), pos("Place", y)),
+          List(pos("At", monkey, y), neg("At", monkey, x))),
+        ActionSchema("Push", List(b, x, y),
+          List(pos("At", monkey, x), pos("At", b, x), pos("Low"), pos("Box", b), pos("Place", x), pos("Place", y)),
+          List(pos("At", monkey, y), pos("At", b, y), neg("At", monkey, x), neg("At", b, x))),
+        ActionSchema("ClimbUp", List(b, x), List(pos("At", monkey, x), pos("At", b, x), pos("Low"), pos("Box", b), pos("Place", x)),
+          List(pos("High"), neg("Low"))),
+        ActionSchema("ClimbDown", List(b, x), List(pos("At", monkey, x), pos("At", b, x), pos("High"), pos("Box", b), pos("Place", x)),
+          List(pos("Low"), neg("High"))),
+        ActionSchema("Grasp", List(o, x), List(pos("At", monkey, x), pos("At", o, x), pos("High"), pos("Banana", o), pos("Place", x)),
+          List(pos("Have", o)))
+      )
+    )
+    val plan = ForwardPlanner(problem)
+    plan.exists(problem.isSolution) must beTrue
+    plan.map(_.map(_.name)) must beSome(List("Go", "Push", "ClimbUp", "Grasp"))
+  }
+
+  // 10-Classical-Planning/ex_5
+  "ch10_ex5: Shakey puts Box2 in Room2, every action applicable when it is taken" in {
+    val (shakey, floor, corridor) = (c("Shakey"), c("Floor"), c("Corridor"))
+    val rooms                     = (1 to 4).toList.map(i => c(s"Room$i"))
+    val boxes                     = (1 to 3).toList.map(i => c(s"Box$i"))
+    val (x, y, b, s)              = (Variable("x"), Variable("y"), Variable("b"), Variable("s"))
+    val initial = Set(atom("At", shakey, rooms(2)), atom("On", shakey, floor), atom("At", boxes(0), rooms(0)),
+      atom("At", boxes(1), rooms(0)), atom("At", boxes(2), rooms(3)), atom("Switch", c("S2"), rooms(1))) ++
+      boxes.map(atom("Box", _)) ++ rooms.flatMap(r => List(atom("Connected", r, corridor), atom("Connected", corridor, r)))
+    val problem = PlanningProblem(
+      initial,
+      List(pos("At", boxes(1), rooms(1))),
+      List(
+        ActionSchema("Go", List(x, y), List(pos("At", shakey, x), pos("Connected", x, y), pos("On", shakey, floor)),
+          List(pos("At", shakey, y), neg("At", shakey, x))),
+        ActionSchema("Push", List(b, x, y),
+          List(pos("At", shakey, x), pos("At", b, x), pos("Box", b), pos("Connected", x, y), pos("On", shakey, floor)),
+          List(pos("At", b, y), pos("At", shakey, y), neg("At", b, x), neg("At", shakey, x))),
+        ActionSchema("ClimbUp", List(b, x), List(pos("At", shakey, x), pos("At", b, x), pos("Box", b), pos("On", shakey, floor)),
+          List(pos("On", shakey, b), neg("On", shakey, floor))),
+        ActionSchema("ClimbDown", List(b), List(pos("On", shakey, b), pos("Box", b)),
+          List(pos("On", shakey, floor), neg("On", shakey, b))),
+        ActionSchema("TurnOn", List(s, b, x),
+          List(pos("On", shakey, b), pos("Box", b), pos("At", b, x), pos("Switch", s, x), neg("LightOn", s)),
+          List(pos("LightOn", s)))
+      )
+    )
+    val plan = ForwardPlanner(problem)
+    plan.isDefined must beTrue
+    val applicable = plan.toList.flatten.foldLeft(Option(problem.initial)) { (state, a) =>
+      state.filter(a.isApplicable).map(a.result)
+    }
+    applicable.exists(_.contains(atom("At", boxes(1), rooms(1)))) must beTrue
+  }
+
+  // 10-Classical-Planning/ex_11
+  "ch10_ex11: literals missing from the leveled-off planning graph are unreachable, and levels bound plan lengths" in {
+    List(PlanningProblems.spareTire, PlanningProblems.haveCakeAndEatCakeToo, PlanningProblems.simpleBlocksWorld,
+      PlanningProblems.threeBlockTower).forall { problem =>
+      val graph = Iterator.iterate(PlanningGraph(problem))(_.expand).dropWhile(g => !g.leveledOff).next()
+      def levelOf(l: Literal): Int = graph.literals.indexWhere(_.contains(l))
+      bfsDepths(problem).forall { case (atom, depth) => levelOf(Literal(atom)) >= 0 && levelOf(Literal(atom)) <= depth }
+    } must beTrue
+  }
+}
+
+/** Helpers of the exercises of chapter 10. */
+object Exercises10Partial {
+  def c(name: String): Constant = Constant(name)
+
+  /** The depth at which breadth-first search over the states first reaches each fluent atom. */
+  def bfsDepths(problem: PlanningProblem): Map[Predicate, Int] = {
+    @scala.annotation.tailrec
+    def loop(frontier: List[State], seen: Set[State], depth: Int, found: Map[Predicate, Int]): Map[Predicate, Int] =
+      if (frontier.isEmpty) found
+      else {
+        val reached = frontier.foldLeft(found) { (acc, s) =>
+          s.filter(problem.isFluent).foldLeft(acc)((m, p) => if (m.contains(p)) m else m.updated(p, depth))
+        }
+        val next = frontier
+          .flatMap(s => problem.groundActions.filter(_.isApplicable(s)).map(_.result(s)))
+          .distinct
+          .filterNot(seen.contains)
+        loop(next, seen ++ next, depth + 1, reached)
+      }
+    loop(List(problem.initial), Set(problem.initial), 0, Map.empty)
   }
 }
