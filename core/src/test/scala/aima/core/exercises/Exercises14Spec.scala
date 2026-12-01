@@ -19,10 +19,10 @@ class Exercises14Spec extends Specification {
   def close[V](d1: Distribution[V], d2: Distribution[V]): Boolean =
     d1.keySet == d2.keySet && d1.forall { case (v, p) => math.abs(p - d2(v)) < 1e-9 }
 
-  def coinPosterior(): (Distribution[String], Distribution[String]) = {
+  def coinPosterior(bias: List[Double] = List(0.2, 0.6, 0.8)): (Distribution[String], Distribution[String]) = {
     val coin  = RandomVariable("Coin", List("a", "b", "c"))
     val flips = (1 to 3).toList.map(i => RandomVariable(s"X$i", List("H", "T")))
-    val heads = Map("a" -> 0.2, "b" -> 0.6, "c" -> 0.8)
+    val heads = List("a", "b", "c").zip(bias).toMap
     val bn = BayesNet[String](
       BayesNode[String](coin, Nil, Map(List.empty[String] -> Map("a" -> 1.0 / 3, "b" -> 1.0 / 3, "c" -> 1.0 / 3))) ::
         flips.map { x =>
@@ -44,6 +44,8 @@ class Exercises14Spec extends Specification {
     close(enumerated, eliminated) must beTrue
     enumerated.maxBy(_._2)._1 must beEqualTo(mostLikelyCoin())
     mostLikelyCoin() must beEqualTo("b")
+    // as in the community answer
+    List("a", "b", "c").map(c => math.round(enumerated(c) * 1000)) must beEqualTo(List(105L, 474L, 421L))
   }
 
   // 14-Probabilistic-Reasoning/ex_2
@@ -51,6 +53,10 @@ class Exercises14Spec extends Specification {
     val (enumerated, eliminated) = coinPosterior()
     close(enumerated, eliminated) must beTrue
     enumerated.maxBy(_._2)._1 must beEqualTo(mostLikelyCoin())
+    // as in the community answer, with the coins of bias 0.3, 0.6 and 0.75
+    val (other, _) = coinPosterior(List(0.3, 0.6, 0.75))
+    other.maxBy(_._2)._1 must beEqualTo("b")
+    List("a", "b", "c").map(c => math.round(other(c) * 1000)) must beEqualTo(List(181L, 414L, 405L))
   }
 
   // 14-Probabilistic-Reasoning/ex_3
@@ -78,6 +84,11 @@ class Exercises14Spec extends Specification {
     val givenAlarm = EnumerationAsk(burglary, Map(alarm -> true), burglaryNetwork)(true)
     val givenBoth  = EnumerationAsk(burglary, Map(alarm -> true, earthquake -> true), burglaryNetwork)(true)
     math.abs(givenAlarm - givenBoth) must beGreaterThan(0.1)
+    // as in the community answer
+    val quake = EnumerationAsk(earthquake, Map(alarm -> true), burglaryNetwork)(true)
+    List(givenAlarm, quake, givenBoth).map(p => math.round(p * 10000)) must beEqualTo(List(3736L, 2310L, 33L))
+    val all = EnumerationAsk.enumerateAll(burglaryNetwork.nodes, Map(alarm -> true, burglary -> true, earthquake -> true))
+    math.round(all / EnumerationAsk.enumerateAll(burglaryNetwork.nodes, Map(alarm -> true)) * 100000) must beEqualTo(76L)
   }
 
   // 14-Probabilistic-Reasoning/ex_15
@@ -107,6 +118,9 @@ class Exercises14Spec extends Specification {
     close(enumerated, EliminationAsk(n, evidence, bn)) must beTrue
     enumerated.maxBy(_._2)._1 must beEqualTo(2)
     enumerated.values.sum must beCloseTo(1.0, 1e-12)
+    // as in the community answer: <(e/2)^2, (1 - e)^2, (e/2)^2> normalized, with e = 0.1
+    enumerated(2) must beCloseTo(0.81 / (0.81 + 2 * 0.0025), 1e-12)
+    List(1, 2, 3).map(k => math.round(enumerated(k) * 10000)) must beEqualTo(List(31L, 9939L, 31L))
   }
 
   // 14-Probabilistic-Reasoning/ex_16
@@ -117,6 +131,12 @@ class Exercises14Spec extends Specification {
   // 14-Probabilistic-Reasoning/ex_17
   "ch14_ex17: the joint entry of the politics network is the product of its CPT entries, and P(J | b, i, m) agrees" in {
     politics() must beTrue
+    // as in the community answer: 0 and 0.81, and G independent of B and M given ~I
+    val List(b, i, m, g, j) = politicsVariables
+    Exercises14Partial.fullJoint(politicsNet, Map(b -> true, i -> true, m -> true, g -> false, j -> true)) must beEqualTo(0.0)
+    EnumerationAsk(j, Map(b -> true, i -> true, m -> true), politicsNet)(true) must beCloseTo(0.81, 1e-12)
+    (for { bv <- List(true, false); mv <- List(true, false) } yield
+      EnumerationAsk(g, Map(b -> bv, i -> false, m -> mv), politicsNet)(true)).forall(_ == 0.0) must beTrue
   }
 
   // 14-Probabilistic-Reasoning/ex_18
@@ -124,6 +144,7 @@ class Exercises14Spec extends Specification {
     val e: Event[Boolean] = Map(johnCalls -> true, maryCalls -> true)
     close(EliminationAsk(burglary, e, burglaryNetwork), EnumerationAsk(burglary, e, burglaryNetwork)) must beTrue
     EnumerationAsk(burglary, e, burglaryNetwork)(true) must beCloseTo(0.284, 1e-3)
+    math.round(EliminationAsk(burglary, e, burglaryNetwork)(true) * 1000) must beEqualTo(284L) // as in the community answer
     val counts = List(5, 10, 15).map { n =>
       val (bn, first, last, counter) = chain(n)
       val evidence: Event[Boolean]   = Map(last -> true)
@@ -235,6 +256,8 @@ class Exercises14Spec extends Specification {
     val none: Event[Boolean] = Map.empty
     List(0.1, 0.3, 0.5, 0.9).forall(q => math.abs(EnumerationAsk(gc, none, net(q))(true) - map(q)) < 1e-12) must beTrue
     map(0.5) must beCloseTo(0.5, 1e-12)
+    // as in the community answer
+    List(0.1, 0.5, 0.8).map(q => math.round(EnumerationAsk(gc, none, net(q))(true) * 100)) must beEqualTo(List(14L, 50L, 77L))
   }
 
   // 14-Probabilistic-Reasoning/ex_10
@@ -281,6 +304,29 @@ class Exercises14Spec extends Specification {
     cov(xs, xs) must beCloseTo(s1 * s1, 0.15)
     cov(xs, ys) must beCloseTo(a * s1 * s1, 0.1)
     cov(ys, ys) must beCloseTo(a * a * s1 * s1 + s2 * s2, 0.1)
+    // as in the community answer
+    List(List(s1 * s1, a * s1 * s1), List(a * s1 * s1, a * a * s1 * s1 + s2 * s2)) must
+      beEqualTo(List(List(4.0, 2.0), List(2.0, 2.0)))
+  }
+
+  // 14-Probabilistic-Reasoning/ex_9
+  "ch14_ex9: the car network has 8 Boolean variables, 255 joint parameters against 20, and Starts is a noisy-AND" in {
+    val parents = Map(
+      "IcyWeather" -> Nil, "Gas" -> Nil, "Battery" -> List("IcyWeather"), "StarterMotor" -> List("IcyWeather"),
+      "Radio" -> List("Battery"), "Ignition" -> List("Battery"), "Starts" -> List("Ignition", "Gas", "StarterMotor"),
+      "Moves" -> List("Starts")
+    )
+    (parents.size, (1 << parents.size) - 1) must beEqualTo((8, 255)) // as in the community answer
+    parents.values.map(ps => 1 << ps.size).sum must beEqualTo(20) // as in the community answer
+    // Starts is a noisy-AND with r = 0.99, q_Ignition = q_Gas = 0 and q_StarterMotor = 0.1 / 0.99
+    val starts = cptOf(3) {
+      case List(true, true, true)  => 0.99
+      case List(true, true, false) => 0.10
+      case _                       => 0.0
+    }
+    val q = List(0.0, 0.0, 0.1 / 0.99)
+    rows(3).forall(vs => math.abs(starts(vs) - 0.99 * vs.zip(q).collect { case (false, qi) => qi }.product) < 1e-12) must
+      beTrue
   }
 
   // 14-Probabilistic-Reasoning/ex_13
@@ -440,9 +486,12 @@ object Exercises14Spec {
   }
 
   /** The politics network: BrokeElectionLaw, Indicted, PoliticallyMotivatedProsecutor, FoundGuilty, Jailed. */
-  def politics(): Boolean = {
-    val List(b, i, m, g, j) = List("B", "I", "M", "G", "J").map(RandomVariable.boolean)
-    val bn = BayesNet(
+  val politicsVariables: List[RandomVariable[Boolean]] = List("B", "I", "M", "G", "J").map(RandomVariable.boolean)
+
+  /** The network of the politics exercise (14.16 and 14.17). */
+  val politicsNet: BayesNet[Boolean] = {
+    val List(b, i, m, g, j) = politicsVariables
+    BayesNet(
       List(
         BayesNode.boolean(b, Nil, Map(List.empty[Boolean] -> 0.9)),
         BayesNode.boolean(m, Nil, Map(List.empty[Boolean] -> 0.1)),
@@ -461,6 +510,11 @@ object Exercises14Spec {
         BayesNode.boolean(j, List(g), Map(List(true) -> 0.9, List(false) -> 0.0))
       )
     )
+  }
+
+  def politics(): Boolean = {
+    val List(b, i, m, g, j) = politicsVariables
+    val bn                  = politicsNet
     val entry: Event[Boolean] = Map(b -> true, i -> true, m -> false, g -> true, j -> true)
     val product               = bn.nodes.map(node => node.p(entry(node.variable), entry)).product
     val e: Event[Boolean]     = Map(b -> true, i -> true, m -> true)
