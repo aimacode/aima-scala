@@ -126,6 +126,11 @@ class Exercises18Spec extends Specification {
     val norm    = math.sqrt(w.map(v => v * v).sum)
     val margins = mapped.map { case (x, y) => y * svm.score(x) / norm }
     margins.min must beCloseTo(1.0, 0.05)
+    // as in the community answer: the separator is x1 x2 = 0, all four points are support vectors
+    w(0) must beCloseTo(0.0, 0.05)
+    w(1) must beCloseTo(-1.0, 0.05)
+    svm.b must beCloseTo(0.0, 0.05)
+    svm.alphas.count(_ > 1e-9) must beEqualTo(4)
   }
 
   // 18-Learning-From-Examples/ex_24
@@ -138,6 +143,10 @@ class Exercises18Spec extends Specification {
       )
     )
     xorExamples.forall { case (x, y) => handMade.predict(x) == y } must beTrue
+    // as in the community answer: the hidden units compute OR and AND
+    val hidden = NeuralNetwork(handMade.layers.take(1))
+    xorExamples.forall { case (x, _) => hidden.predict(x) == Vector(if (x.sum >= 1) 1.0 else 0.0, if (x.sum >= 2) 1.0 else 0.0) } must
+      beTrue
     val learned = (1 to 5).exists { seed =>
       val network = BackPropLearning(
         xorExamples,
@@ -167,6 +176,19 @@ class Exercises18Spec extends Specification {
     }.take(200).toList
     weights.forall(w => correct(w) < 16) must beTrue
     correct(LinearClassifier.perceptron(parity, 0.1, 1000)) must beLessThan(16)
+    // as in the community answer, with the perceptron of the answer (bias first, output 1 when w.x >= 0, rate 1) from
+    // the weights 0.1 on the examples in their binary order: from the second epoch on, 12 of the 16 examples change the
+    // weights, which come back to the same vector at the end of every epoch, right on half of the examples
+    val ordered = (0 until 16).toList.map { n =>
+      val bits = Vector.tabulate(4)(i => ((n >> (3 - i)) & 1).toDouble)
+      (1.0 +: bits, bits.sum.toInt % 2)
+    }
+    def output(w: Vector[Double], x: Vector[Double]): Int = if (w.zip(x).map { case (a, b) => a * b }.sum >= 0) 1 else 0
+    val epochs = Iterator.iterate(Vector.fill(5)(0.1)) { w =>
+      ordered.foldLeft(w) { case (v, (x, t)) => v.zip(x).map { case (a, b) => a + (t - output(v, x)) * b } }
+    }.drop(1).take(500).toList
+    epochs.map(w => ordered.count { case (x, t) => output(w, x) == t } / 16.0).toSet must beEqualTo(Set(0.5))
+    epochs.last.zip(List(0.1, -0.9, 0.1, 0.1, 0.1)).forall { case (a, b) => math.abs(a - b) < 1e-9 } must beTrue
   }
 
   // 18-Learning-From-Examples/ex_27
@@ -242,6 +264,12 @@ class Exercises18Spec extends Specification {
     List(Vector(0.0, 0.0), Vector(1.0, -1.0), Vector(0.5, 2.0)).forall { x =>
       math.abs(network.predict(x)(0) - layer(w2, layer(w1, x))(0)) < 1e-12
     } must beTrue
+    // as in the community answer, with no biases
+    def unbiased(w: Vector[Vector[Double]], a: Vector[Double]): Vector[Double] =
+      w.map(row => sigmoid(row.zip(a).map { case (wi, ai) => wi * ai }.sum))
+    val (h, o) = (Vector(Vector(1.0, 1.0), Vector(1.0, -1.0)), Vector(Vector(1.0, -1.0)))
+    unbiased(o, unbiased(h, Vector(1.0, 1.0)))(0) must beCloseTo(0.5941, 1e-4)
+    unbiased(o, unbiased(h, Vector(1.0, 0.0))) must beEqualTo(Vector(0.5))
   }
 
   // 18-Learning-From-Examples/ex_31
@@ -250,6 +278,9 @@ class Exercises18Spec extends Specification {
     val examples = (0 until 100).toList.map(i => (input, Vector(if (i % 5 == 4) 0.0 else 1.0)))
     val network  = BackPropLearning(examples, NeuralNetwork(List(1, 1), Activation.sigmoid, new Random(31L)), 0.01, 300)
     network.predict(input)(0) must beCloseTo(0.8, 0.03)
+    // as in the community answer: E(o) = 80 (1 - o)^2 + 20 o^2 has its minimum at o = 0.8
+    val grid = (0 to 1000).map(_ / 1000.0)
+    grid.minBy(o => 80 * (1 - o) * (1 - o) + 20 * o * o) must beCloseTo(0.8, 1e-12)
   }
 
   // 18-Learning-From-Examples/ex_32
@@ -333,6 +364,19 @@ class Exercises18Spec extends Specification {
         val w = LinearClassifier.perceptron(examples, 0.1, 2000)
         examples.forall { case (x, y) => LinearClassifier.threshold(w, x) == y }
     } must beTrue
+    // as in the community answer: a = 1, b = -0.5, r = 1.5 give w = (a^2 + b^2 - r^2, -2a, -2b, 1, 1), and the expanded
+    // ellipse, with the x1 x2 weight 0.8, on points of [-3, 3]^2 away from the curves
+    val random = new Random(21L)
+    val points = List.fill(400)((random.nextDouble() * 6 - 3, random.nextDouble() * 6 - 3))
+    def circle(x1: Double, x2: Double): Double  = math.pow(x1 - 1, 2) + math.pow(x2 + 0.5, 2) - 2.25
+    def ellipse(x1: Double, x2: Double): Double = 0.5 * math.pow(x1 - 0.5, 2) + 2 * math.pow(x2 - 0.2, 2) + 0.8 * x1 * x2 - 2
+    def dot(w: List[Double], x: List[Double]): Double = w.zip(x).map { case (a, b) => a * b }.sum
+    points.filter { case (a, b) => math.abs(circle(a, b)) > 0.3 }.forall {
+      case (a, b) => (dot(List(-1, -2, 1, 1, 1), List(1, a, b, a * a, b * b)) < 0) == (circle(a, b) < 0)
+    } must beTrue
+    points.filter { case (a, b) => math.abs(ellipse(a, b)) > 0.3 }.forall {
+      case (a, b) => (dot(List(-1.795, -0.5, -0.8, 0.5, 2, 0.8), List(1, a, b, a * a, b * b, a * b)) < 0) == (ellipse(a, b) < 0)
+    } must beTrue
   }
 
   // 18-Learning-From-Examples/ex_23
@@ -351,6 +395,9 @@ class Exercises18Spec extends Specification {
       val p = majorityError(k, eps)
       math.abs(wrong.toDouble / trials - p) <= 4 * math.sqrt(p * (1 - p) / trials) + 1e-3 && p < eps
     }).forall(b => b) must beTrue
+    // as in the community answer (for even K a tie is broken by a fair coin)
+    (for { k <- List(5, 10, 20); eps <- List(0.1, 0.2, 0.4) } yield math.round(majorityError(k, eps) * 1e6)) must
+      beEqualTo(List(8560L, 57920L, 317440L, 891L, 19581L, 266568L, 4L, 1579L, 186092L))
   }
 
   // 18-Learning-From-Examples/ex_29
@@ -369,6 +416,24 @@ class Exercises18Spec extends Specification {
     List.fill(5)(Vector.fill(3)(random.nextDouble() * 4 - 2)).forall { x =>
       deep.predict(x).zip(single.predict(x)).forall { case (a, b) => math.abs(a - b) < 1e-12 }
     } must beTrue
+    // as in the community answer: n = 10 inputs and outputs, h = 2 hidden units, 2 n h = 40 weights against n^2 = 100,
+    // and the product of the two layers has rank 2
+    2 * 10 * 2 must beEqualTo(40)
+    val (a1, a2) = (Vector.fill(2, 10)(random.nextGaussian()), Vector.fill(10, 2)(random.nextGaussian()))
+    val product  = a2.map(row => (0 until 10).toVector.map(j => row(0) * a1(0)(j) + row(1) * a1(1)(j)))
+    def rank(m: Vector[Vector[Double]]): Int = {
+      @scala.annotation.tailrec
+      def loop(rows: List[Vector[Double]], col: Int, r: Int): Int =
+        if (rows.isEmpty || col >= m.head.size) r
+        else rows.find(row => math.abs(row(col)) > 1e-9) match {
+          case None => loop(rows, col + 1, r)
+          case Some(pivot) =>
+            val rest = rows.filterNot(_ eq pivot).map(row => row.zip(pivot).map { case (x, p) => x - row(col) / pivot(col) * p })
+            loop(rest, col + 1, r + 1)
+        }
+      loop(m.toList, 0, 0)
+    }
+    (product.flatten.size, rank(product)) must beEqualTo((100, 2))
   }
 
   // 18-Learning-From-Examples/ex_33
