@@ -102,6 +102,9 @@ class Exercises15Spec extends Specification {
     // the later evidence of red eyes and sleep lowers the probability of enough sleep at t = 1 and 2
     smoothed(0) must beLessThan(filtered(0))
     smoothed(1) must beLessThan(filtered(1))
+    // as in the community answer
+    filtered.zip(List(0.8643, 0.5010, 0.1045)).forall { case (a, b) => math.abs(a - b) < 1e-4 } must beTrue
+    smoothed.zip(List(0.7277, 0.2757, 0.1045)).forall { case (a, b) => math.abs(a - b) < 1e-4 } must beTrue
   }
 
   // 15-Probabilistic-Reasoning-Over-Time/ex_18
@@ -159,6 +162,22 @@ class Exercises15Spec extends Specification {
     val best      = (for { x <- 0 until 4; y <- 0 until 4 } yield sequenceProbability(hmm, List(x, y), ev)).max
     sequenceProbability(hmm, path, ev) must beGreaterThan(0.0)
     sequenceProbability(hmm, path, ev) must beCloseTo(best, 1e-12)
+    // as in the community answer, on its chain of states S, A, B, C, D: from S to A (0.4), staying there, or to B (0.6),
+    // which then splits evenly between C and D; the sensor tells nothing
+    val chain = HiddenMarkovModel(
+      Vector(Vector(0.0, 0.4, 0.6, 0.0, 0.0), Vector(0.0, 1.0, 0.0, 0.0, 0.0), Vector(0.0, 0.0, 0.0, 0.5, 0.5),
+        Vector(0.0, 0.0, 0.0, 1.0, 0.0), Vector(0.0, 0.0, 0.0, 0.0, 1.0)),
+      Map("y" -> Vector.fill(5)(1.0)),
+      Vector(1.0, 0.0, 0.0, 0.0, 0.0)
+    )
+    val chainSmoothed = ForwardBackward(ev, chain)
+    chainSmoothed.map(v => v.indices.maxBy(v)) must beEqualTo(List(2, 1)) // B then A
+    chainSmoothed.flatten.zip(List(0.0, 0.4, 0.6, 0.0, 0.0, 0.0, 0.4, 0.0, 0.3, 0.3)).forall { case (a, b) => math.abs(a - b) < 1e-9 } must
+      beTrue
+    sequenceProbability(chain, List(2, 1), ev) must beEqualTo(0.0)
+    val (chainPath, _) = Viterbi(ev, chain)
+    chainPath must beEqualTo(List(1, 1))
+    sequenceProbability(chain, chainPath, ev) must beCloseTo(0.4, 1e-12)
   }
 
   // 15-Probabilistic-Reasoning-Over-Time/ex_5
@@ -174,16 +193,24 @@ class Exercises15Spec extends Specification {
     EnumerationAsk.enumerateAll(dbn.unroll(ev.size).nodes, evidence) must beCloseTo(likelihood, 1e-12)
     val sequences = (0 until 16).map(m => (0 until 4).map(k => (m >> k) & 1).toList)
     sequences.map(xs => sequenceProbability(hmm, xs, ev)).sum must beCloseTo(likelihood, 1e-12)
+    // as in the community answer: L(u1) = 0.55, L(u1, u2) = 0.3515
+    List(List(true), List(true, true)).map { evidence =>
+      evidence.foldLeft(hmm.prior)((m, e) => Matrix.pointwise(hmm.sensor(e), Matrix.times(hmm.transition.transpose, m))).sum
+    }.zip(List(0.55, 0.3515)).forall { case (a, b) => math.abs(a - b) < 1e-12 } must beTrue
   }
 
   // 15-Probabilistic-Reasoning-Over-Time/ex_15
   "ch15_ex15: the sleep DBN and its HMM with a single observation of four values filter alike" in {
     sleepFilterAgrees(0.7, 0.8, 0.3) must beTrue
+    // as in the community answer: symbols (red, class) = TT, TF, FT, FF
+    sleepMatrices(0.8, 0.3) must beEqualTo((List(List(0.8, 0.2), List(0.3, 0.7)), List(List(0.02, 0.18, 0.08, 0.72), List(0.21, 0.49, 0.09, 0.21))))
   }
 
   // 15-Probabilistic-Reasoning-Over-Time/ex_16
   "ch15_ex16: the sleep DBN and its HMM with a single observation of four values filter alike" in {
     sleepFilterAgrees(0.6, 0.8, 0.2) must beTrue
+    // as in the community answer
+    sleepMatrices(0.8, 0.2) must beEqualTo((List(List(0.8, 0.2), List(0.2, 0.8)), List(List(0.02, 0.18, 0.08, 0.72), List(0.21, 0.49, 0.09, 0.21))))
   }
 
   // 15-Probabilistic-Reasoning-Over-Time/ex_20
@@ -200,6 +227,11 @@ class Exercises15Spec extends Specification {
     }
     sizes.forall(_._1) must beTrue
     sizes.forall { case (_, f, b) => f == sizes.head._2 && b == sizes.head._3 && f <= 3 && b <= 3 } must beTrue
+    // as in the community answer: P(r3 | u1, u2, u3) = 0.8945, factors of at most 2 variables
+    val dbn = DynamicBayesNet.umbrella
+    val e3: Event[Boolean] = (1 to 3).map(i => dbn.variable("Umbrella", i) -> true).toMap
+    val (p3, size3) = eliminateInOrder(dbn.variable("Rain", 3), e3, dbn.unroll(3), (0 until 3).toList.map(i => dbn.variable("Rain", i)))
+    (math.round(p3 * 10000), size3) must beEqualTo((8945L, 2))
   }
 
   // 15-Probabilistic-Reasoning-Over-Time/ex_6
@@ -215,6 +247,11 @@ class Exercises15Spec extends Specification {
       val noisy            = observations.foldLeft(noisyHmm.prior)(noisyHmm.forward)
       noisy.indices.maxBy(noisy) == exact.indices.maxBy(exact)
     } must beTrue
+    // as in the community answer: P((2, 3) | e) for epsilon = 0.2, 0.1, 0.01, 0.001
+    List(0.2, 0.1, 0.01, 0.001).map { epsilon =>
+      val (_, noisyHmm, _) = mazeHmm(epsilon)
+      observations.foldLeft(noisyHmm.prior)(noisyHmm.forward)(cells.indexOf((2, 3)))
+    }.zip(List(0.7207, 0.8569, 0.9851, 0.9985)).forall { case (a, b) => math.abs(a - b) < 1e-4 } must beTrue
   }
 
   // 15-Probabilistic-Reasoning-Over-Time/ex_7
@@ -346,6 +383,17 @@ object Exercises15Partial {
     }
 
   /** The sleep DBN as an HMM whose observation is one of the four pairs (red eyes, sleeping in class). */
+  /** The transition matrix and the sensor matrix (states enough and not enough sleep; symbols (red, class) = TT, TF,
+    * FT, FF) of the HMM of the sleep DBN, rounded to 12 digits.
+    */
+  def sleepMatrices(stay: Double, change: Double): (List[List[Double]], List[List[Double]]) = {
+    val (pr, pc) = (Vector(0.2, 0.7), Vector(0.1, 0.3))
+    def r(x: Double): Double = math.round(x * 1e12) / 1e12
+    val symbols = for { red <- List(true, false); cls <- List(true, false) } yield (red, cls)
+    (List(List(stay, 1 - stay), List(change, 1 - change)).map(_.map(r)),
+      (0 to 1).toList.map(s => symbols.map { case (red, cls) => r((if (red) pr(s) else 1 - pr(s)) * (if (cls) pc(s) else 1 - pc(s))) }))
+  }
+
   def sleepFilterAgrees(prior: Double, stay: Double, change: Double): Boolean = {
     val dbn        = Exercises15Spec.sleepDBN(prior, stay, change)
     val (pr, pc)   = (Vector(0.2, 0.7), Vector(0.1, 0.3))
