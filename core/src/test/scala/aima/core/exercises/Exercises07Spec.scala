@@ -258,6 +258,9 @@ class Exercises07Spec extends Specification {
     TTEntails(clausalFormKB, !a & !b & !e) must beTrue
     DPLLSatisfiable.satisfyingModel(clausalFormKB).map(m => List(a, b, e).map(s => m.getOrElse(s, false))) must
       beEqualTo(Some(List(false, false, false)))
+    // and DPLL with the symbols in alphabetical order finds A = B = E = false, D = true
+    val alphabetical = DPLLSatisfiable.dpll(CNF(clausalFormKB), clausalFormKB.symbols.sortBy(_.name), Map.empty)
+    alphabetical.map(m => (List(a, b, e).map(m.getOrElse(_, true)), m.get(d))) must beEqualTo(Some((List(false, false, false), Some(true))))
   }
 
   // 7-Logical-Agents/ex_26
@@ -267,6 +270,33 @@ class Exercises07Spec extends Specification {
     )
     valid(fromClauses(CNF(kb)) <=> kb) must beTrue
     DPLLSatisfiable.satisfyingModel(kb).map(completeAndCheck(kb)) must beSome(true)
+    // as in the community answer: the calls of DPLL, branching on the symbols in alphabetical order; the pure symbols
+    // and the assignments are those of the library, the unit clauses are taken in the order of the clauses of the answer
+    val ordered = List(
+      lits("~A", "C", "E"), lits("~C", "A"), lits("~E", "A"), lits("~E", "D"), lits("~B", "~F", "~C"), lits("~E", "C"),
+      lits("~C", "F"), lits("~C", "B")
+    )
+    ordered.toSet must beEqualTo(CNF(kb))
+    val calls = scala.collection.mutable.ListBuffer.empty[String]
+    def show(model: Model): String = model.toList.sortBy(_._1.name).map { case (s, v) => (if (v) "" else "~") + s.name }.mkString
+    def trace(clauses: List[Clause], symbols: List[Symbol], model: Model): Option[Model] = {
+      calls += show(model)
+      val open = clauses.filterNot(_.exists(_.value(model).contains(true))).map(_.filterNot(_.value(model).contains(false)))
+      if (open.isEmpty) Some(model)
+      else if (open.contains(Set.empty[Literal])) None
+      else
+        DPLLSatisfiable.findPureSymbol(symbols, open.toSet).orElse(open.find(_.size == 1).map(c => (c.head.symbol, c.head.positive))) match {
+          case Some((p, v)) => trace(clauses, symbols.filterNot(_ == p), model + (p -> v))
+          case None =>
+            val p = symbols.head
+            trace(clauses, symbols.tail, model + (p -> true)).orElse(trace(clauses, symbols.tail, model + (p -> false)))
+        }
+    }
+    val found = trace(ordered, List(a, b, c, d, e, f), Map.empty)
+    calls.toList must beEqualTo(List("", "D", "AD", "ABD", "ABCD", "ABCD~F", "AB~CD", "AB~CDE", "A~BD", "A~BDF", "A~B~CDF",
+      "A~B~CDEF", "~AD", "~AD~E", "~A~CD~E"))
+    found must beSome(Map(a -> false, c -> false, d -> true, e -> false))
+    DPLLSatisfiable.dpll(CNF(kb), kb.symbols.sortBy(_.name), Map.empty) must beSome(Map(a -> false, c -> false, d -> true, e -> false))
   }
 
   // 7-Logical-Agents/ex_30
