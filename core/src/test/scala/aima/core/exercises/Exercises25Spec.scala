@@ -105,7 +105,8 @@ class Exercises25Spec extends Specification {
       val (rho, gamma) = (math.hypot(x, z - 60), math.atan2(z - 60, x))
       if (rho > 80) Nil
       else {
-        val e = 2 * math.acos(math.min(1.0, rho / 80))
+        // at full stretch, up to the rounding of the coordinates, the two elbows coincide
+        val e = if (rho > 80 - 1e-9) 0.0 else 2 * math.acos(rho / 80)
         def r(v: Double): Double = math.round(v * 1e12) / 1e12
         List(e, -e).map(v => (r(gamma - v / 2), r(v))).distinct.sorted
       }
