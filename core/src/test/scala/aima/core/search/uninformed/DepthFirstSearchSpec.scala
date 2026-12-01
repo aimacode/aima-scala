@@ -44,6 +44,20 @@ class DepthFirstSearchSpec extends Specification {
     )
   }
 
+  "depth-first tree search must place a single queen at once and find no placement of 3 queens" in {
+    val one   = new NQueensProblem(1)
+    val three = new NQueensProblem(3)
+    (queensSearch.search(one, one.noAction) must beSome(List(0))) and
+      (queensSearch.search(three, three.noAction) must beNone)
+  }
+
+  "depth-first graph search must fail when no road leaves Arad" in {
+    val isolated = new RomaniaRoadProblem(In(Arad), In(Bucharest)) {
+      override def actions(state: RomaniaState): List[RomaniaAction] = Nil
+    }
+    romaniaSearch.search(isolated, NoAction) must beNone
+  }
+
   "depth-first graph search from Arad to Arad must return no actions" in {
     romaniaSearch.search(new RomaniaRoadProblem(In(Arad), In(Arad)), NoAction) must beSome(List.empty[RomaniaAction])
   }

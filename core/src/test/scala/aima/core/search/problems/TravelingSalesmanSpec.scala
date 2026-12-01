@@ -27,6 +27,12 @@ class TravelingSalesmanSpec extends Specification {
     )
   )
 
+  "a tour of a single city must go back to it at no cost" in {
+    val one  = new TravelingSalesmanProblem(Vector(Vector(0)))
+    val tour = tspAStar.search(one, (_: List[Int]) => 0.0, -1)
+    (tour must beSome(List(0))) and (one.tourLength(List(0, 0)) must_== 0)
+  }
+
   "the actions must visit the unvisited cities, and then return to the start" in {
     (tsp.actions(List(0)) must_== List(1, 2, 3)) and
       (tsp.actions(List(0, 2)) must_== List(1, 3)) and

@@ -133,10 +133,13 @@ class BestFirstSearchSpec extends Specification {
       romaniaAStar.search(isolated, straightLine, NoAction) must beNone
       romaniaGreedy.search(isolated, straightLine, NoAction) must beNone
       romaniaAStar.treeSearch(isolated, straightLine, NoAction) must beNone
+      romaniaIDAStar.search(isolated, straightLine, NoAction) must beNone
     }
     "break ties of f in the order the nodes were added" in {
-      romaniaBestFirst.bestFirstSearch(aradToBucharest, (_: RomaniaNode) => 0, NoAction).map(_.state) must
-        beSome(In(Bucharest): RomaniaState)
+      // first in, first out among equal f: Sibiu, Timisoara and Zerind leave Arad in this order, and the route
+      // through Fagaras reaches Bucharest first (the last-in, first-out order would go through Timisoara)
+      romaniaBestFirst.bestFirstSearch(aradToBucharest, (_: RomaniaNode) => 0, NoAction)
+        .map(romaniaBestFirst.solution) must beSome(List(GoTo(Sibiu), GoTo(Fagaras), GoTo(Bucharest)))
     }
   }
 }

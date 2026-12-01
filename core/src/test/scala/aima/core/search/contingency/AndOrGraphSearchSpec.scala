@@ -221,6 +221,20 @@ class AndOrGraphSearchSpec extends Specification with AndOrGraphSearch[Action, V
         case f                  => ko(f.toString)
       }
     }
+
+    "fail when no action can clean the dirty square" in {
+      val dirty = VacuumWorldState(LocationA, Dirty, Clean)
+      val base  = problem(dirty)
+      val noSuck = new NondeterministicProblem[Action, VacuumWorldState] {
+        override def initialState(): VacuumWorldState                                = dirty
+        override def actions(s: VacuumWorldState): List[Action]                      = List(MoveLeft, MoveRight)
+        override def results(s: VacuumWorldState, a: Action): List[VacuumWorldState] = base.results(s, a)
+        override def isGoalState(s: VacuumWorldState): Boolean                       = base.isGoalState(s)
+        override def stepCost(s: VacuumWorldState, a: Action, childPrime: VacuumWorldState): Double =
+          base.stepCost(s, a, childPrime)
+      }
+      andOrGraphSearch(noSuck) must_== ConditionalPlanningFailure
+    }
   }
   override implicit val aCT: ClassTag[Action]           = aCTag
   override implicit val sCT: ClassTag[VacuumWorldState] = sCTag

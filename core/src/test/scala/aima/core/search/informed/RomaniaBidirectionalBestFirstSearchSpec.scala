@@ -43,6 +43,13 @@ class RomaniaBidirectionalBestFirstSearchSpec extends Specification {
     bibf(Arad, Arad, pathCost) must beSome(List.empty[RomaniaAction])
   }
 
+  "with no road at all, no route must be found" in new context {
+    class Isolated(from: City, to: City) extends RomaniaRoadProblem(In(from), In(to)) {
+      override def actions(state: RomaniaState): List[RomaniaAction] = Nil
+    }
+    search(new Isolated(Arad, Bucharest), pathCost, new Isolated(Bucharest, Arad), pathCost, NoAction) must beNone
+  }
+
   "going from Arad to Bucharest must find the optimal route" in new context {
     bibf(Arad, Bucharest, pathCost) must beSome(List(GoTo(Sibiu), GoTo(RimnicuVilcea), GoTo(Pitesti), GoTo(Bucharest)))
   }
