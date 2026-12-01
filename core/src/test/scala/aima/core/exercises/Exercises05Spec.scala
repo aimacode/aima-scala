@@ -73,6 +73,16 @@ class Exercises05Spec extends Specification {
     val twoPlies = (s: TicTacToeState, depth: Int) => depth >= 2 || game.isTerminalState(s)
     val evaluate = (s: TicTacToeState, p: Char) => UtilityValue(evaluation(game, s, p))
     withEvaluation(game, (0, 0), twoPlies, evaluate)(game.initialState) must beEqualTo((2, 2))
+    // the twelve positions at depth 2, as in the community answer
+    val depth2 = List(
+      ((2, 2), (1, 1)) -> 1, ((2, 2), (1, 2)) -> 2,
+      ((1, 1), (1, 2)) -> 1, ((1, 1), (1, 3)) -> 0, ((1, 1), (2, 2)) -> -1, ((1, 1), (2, 3)) -> 1, ((1, 1), (3, 3)) -> 0,
+      ((1, 2), (1, 1)) -> -1, ((1, 2), (2, 2)) -> -2, ((1, 2), (2, 1)) -> 0, ((1, 2), (3, 1)) -> -1, ((1, 2), (3, 2)) -> 0
+    )
+    depth2.map { case ((x, o), _) => evaluation(game, game.state('X', List(x), List(o)), 'X') } must
+      beEqualTo(depth2.map(_._2.toDouble))
+    List((1, 1), (1, 2)).map(a => depthLimitedMinimax(game, game.result(game.initialState, a), 1, 2, 'X')) must
+      beEqualTo(List(-1.0, -2.0))
   }
 
   // 5-Adversarial-Search/ex_20
@@ -105,7 +115,9 @@ class Exercises05Spec extends Specification {
   // 5-Adversarial-Search/ex_3
   "ch05_ex3: in pursuit-evasion minimax and alpha-beta choose moves of the root value, and on a tree P catches E" in {
     val cyclic = new PursuitEvasion(List("a" -> "b", "b" -> "c", "c" -> "d", "d" -> "a", "b" -> "e", "e" -> "d"), "b", "d", 7)
-    val path   = new PursuitEvasion(List("a" -> "b", "b" -> "c", "c" -> "d", "c" -> "e"), "a", "d", 9)
+    // the map of the figure: the path a-b-c-d, with e and f hanging from d
+    val figure = List("a" -> "b", "b" -> "c", "c" -> "d", "d" -> "e", "d" -> "f")
+    val path   = new PursuitEvasion(figure, "a", "d", 9)
     List(cyclic, path).forall { g =>
       val root = minimaxValue(g, g.initialState)
       val byMinimax   = MinimaxDecision.minMaxDecision(g, "")(g.initialState)
@@ -114,11 +126,24 @@ class Exercises05Spec extends Specification {
       minimaxValue(g, g.result(g.initialState, byAlphaBeta)) == root
     } must beTrue
     minimaxValue(path, path.initialState) must beGreaterThan(-10.0)
+    // P on b, E on d: the root is worth -4 and P moves to c; cc is -2, de and df are -4, as in the community answer
+    val game = new PursuitEvasion(figure, "b", "d", 10)
+    minimaxValue(game, game.initialState) must beEqualTo(-4.0)
+    MinimaxDecision.minMaxDecision(game, "")(game.initialState) must beEqualTo("c")
+    AlphaBetaSearch.alphaBetaSearch(game, "")(game.initialState) must beEqualTo("c")
+    minimaxValue(game, Chase("c", "d", pursuerToMove = false, 1)) must beEqualTo(-4.0)
+    game.utility(Chase("c", "c", pursuerToMove = true, 2), "P").value must beEqualTo(-2.0)
+    minimaxValue(game, Chase("d", "e", pursuerToMove = false, 3)) must beEqualTo(-4.0)
+    minimaxValue(game, Chase("d", "f", pursuerToMove = false, 3)) must beEqualTo(-4.0)
   }
 
   // 5-Adversarial-Search/ex_8
   "ch05_ex8: the line game, solved with its loops, is won by A for even n and lost for odd n" in {
     (3 to 8).forall(n => loopAwareValue(n) == (if (n % 2 == 0) 1 else -1)) must beTrue
+    // the backed-up values of the tree for n = 4 (A on a, B on b, whose move), as in the community answer
+    val values = loopAwareValues(4)
+    List((1, 4, true), (2, 4, false), (2, 3, true)).map(values) must beEqualTo(List(1, 1, 1))
+    List((1, 3, false), (1, 2, true), (3, 2, false)).map(values) must beEqualTo(List(-1, -1, -1))
   }
 
   // 5-Adversarial-Search/ex_10
@@ -130,6 +155,88 @@ class Exercises05Spec extends Specification {
       val expected = (0 to n).map(k => ((n - k + 1) to n).map(_.toLong).product).sum
       nodes(game.initialState) == expected
     } must beTrue
+    // as in the community answer
+    (1 to 6).toList.map { n =>
+      val game = TicTacToe(n, 1, n + 1)
+      def nodes(s: TicTacToeState): Long =
+        1L + (if (game.isTerminalState(s)) 0L else game.getActions(s).map(a => nodes(game.result(s, a))).sum)
+      nodes(game.initialState)
+    } must beEqualTo(List(2L, 5L, 16L, 65L, 326L, 1957L))
+    // the winning sets {0, 1} and {2, 3} of 5 squares shrink the tree to 262 nodes
+    val winning = List(Set(0, 1), Set(2, 3))
+    def winningNodes(x: Set[Int], o: Set[Int], xToMove: Boolean): Int =
+      if (winning.exists(w => w.subsetOf(x) || w.subsetOf(o)) || x.size + o.size == 5) 1
+      else
+        1 + (0 until 5).filterNot(q => x(q) || o(q)).map { q =>
+          if (xToMove) winningNodes(x + q, o, xToMove = false) else winningNodes(x, o + q, xToMove = true)
+        }.sum
+    winningNodes(Set.empty, Set.empty, xToMove = true) must beEqualTo(262)
+  }
+
+  // 5-Adversarial-Search/ex_2
+  "ch05_ex2: the 8-puzzle has 181440 reachable states, and its state space is bipartite" in {
+    import aima.core.search.problems.EightPuzzle
+    import aima.core.search.problems.EightPuzzle.EightPuzzleProblem
+    val puzzle   = new EightPuzzleProblem(EightPuzzle.goal)
+    val distance = scala.collection.mutable.HashMap(EightPuzzle.goal -> 0)
+    val queue    = scala.collection.mutable.Queue(EightPuzzle.goal)
+    while (queue.nonEmpty) {
+      val state = queue.dequeue()
+      puzzle.actions(state).foreach { a =>
+        val child = puzzle.result(state, a)
+        if (!distance.contains(child)) {
+          distance(child) = distance(state) + 1
+          queue.enqueue(child)
+        }
+      }
+    }
+    def neighbors(state: Vector[Int]): List[Vector[Int]] = puzzle.actions(state).map(puzzle.result(state, _))
+    distance.size must beEqualTo((1 to 9).product / 2) // as in the community answer
+    distance.size must beEqualTo(181440) // as in the community answer
+    distance.size.toLong * distance.size must beEqualTo(32920473600L) // as in the community answer
+    // bipartite, as in the community answer
+    distance.forall { case (s, d) => neighbors(s).forall(n => math.abs(distance(n) - d) == 1) } must beTrue
+    // as in the community answer
+    distance.forall { case (s, d) => d != 2 || neighbors(s).exists(n => distance(n) == 3) } must beTrue
+  }
+
+  // 5-Adversarial-Search/ex_15
+  "ch05_ex15: with perfect move ordering alpha-beta examines b^ceil(m/2) + b^floor(m/2) - 1 leaves" in {
+    // as in the community answer: with perfect move ordering alpha-beta examines b^ceil(m/2) + b^floor(m/2) - 1
+    // leaves of a uniform tree of branching b and depth m
+    List((2, 3), (3, 4), (3, 5), (4, 4), (2, 8)).forall {
+      case (b, m) =>
+        val game = new OrderedTree(b, m, new Random((b * 10 + m).toLong))
+        val move = AlphaBetaSearch.alphaBetaSearch(game, -1)(game.initialState)
+        game.value(Vector(move)) == game.value(Vector.empty) &&
+        game.leaves == math.pow(b.toDouble, ((m + 1) / 2).toDouble).toInt + math.pow(b.toDouble, (m / 2).toDouble).toInt - 1
+    } must beTrue
+  }
+
+  // 5-Adversarial-Search/ex_16
+  "ch05_ex16: a transposition table of 1 GB holds 2^26 entries, filled in about 13 seconds of a three-minute search" in {
+    // as in the community answer: 16-byte entries in 1 GB, nodes in three minutes, evaluations per disk seek
+    val entries = (1L << 30) / 16
+    entries must beEqualTo(1L << 26)
+    math.round(entries / 1e7 * 10) / 10.0 must beEqualTo(6.7)
+    val nodes = 5000000L * 180
+    nodes must beEqualTo(900000000L)
+    math.round(nodes.toDouble / entries) must beEqualTo(13L)
+    10e-3 * 5000000 must beEqualTo(5e4)
+    math.round(0.1e-3 * 5000000) must beEqualTo(500L)
+  }
+
+  // 5-Adversarial-Search/ex_17
+  "ch05_ex17: a transposition table of 2 GB holds 2^27 entries, filled in about 13 seconds of a three-minute search" in {
+    // as in the community answer: 16-byte entries in 2 GB, nodes in three minutes, evaluations per disk seek
+    val entries = (1L << 31) / 16
+    entries must beEqualTo(1L << 27)
+    math.round(entries / 1e8 * 100) / 100.0 must beEqualTo(1.34)
+    val nodes = 10000000L * 180
+    nodes must beEqualTo(1800000000L)
+    math.round(nodes.toDouble / entries) must beEqualTo(13L)
+    10e-3 * 10000000 must beEqualTo(1e5)
+    math.round(0.1e-3 * 10000000) must beEqualTo(1000L)
   }
 
   // 5-Adversarial-Search/ex_11
@@ -179,6 +286,14 @@ class Exercises05Spec extends Specification {
     star1(tree, Double.NegativeInfinity, Double.PositiveInfinity, -2, 2, bounded) must beEqualTo(expectedValue(tree))
     free.leaves must beEqualTo(7)
     bounded.leaves must beLessThan(7)
+    // as in the community answer: the internal values, and the leaves 6, 7 and 8 pruned (the leaves are searched
+    // from left to right, so the 5 evaluated are the first 5)
+    tree.children.flatMap {
+      case Chance(outcomes) => outcomes.map(o => expectedValue(o._2))
+      case _                => Nil
+    } must beEqualTo(List(2.0, 1.0, 0.0, -1.0))
+    values must beEqualTo(List(1.5, -0.5))
+    bounded.leaves must beEqualTo(5)
   }
 
   // 5-Adversarial-Search/ex_19
@@ -299,7 +414,10 @@ object Exercises05Partial {
     * it is there; A wins on reaching n and B on reaching 1. The value to A of every state is found backwards from
     * the end states; the states never resolved are draws by endless play.
     */
-  def loopAwareValue(n: Int): Int = {
+  def loopAwareValue(n: Int): Int = loopAwareValues(n).getOrElse((1, n, true), 0)
+
+  /** The values to A of the resolved states (a, b, whether A moves) of the line game of n squares. */
+  def loopAwareValues(n: Int): Map[(Int, Int, Boolean), Int] = {
     final case class Line(a: Int, b: Int, aToMove: Boolean)
     def terminal(s: Line): Boolean = s.a == n || s.b == 1
     def moves(s: Line): List[Line] =
@@ -331,7 +449,39 @@ object Exercises05Partial {
       }
       if (resolved.isEmpty) value else solve(value ++ resolved)
     }
-    solve(states.filter(terminal).map(s => s -> (if (s.a == n) 1 else -1)).toMap).getOrElse(start, 0)
+    solve(states.filter(terminal).map(s => s -> (if (s.a == n) 1 else -1)).toMap).map {
+      case (s, v) => (s.a, s.b, s.aToMove) -> v
+    }
+  }
+
+  /** A uniform game tree of branching b and depth m with random leaves, whose moves are tried best first; it counts
+    * the leaves evaluated.
+    */
+  final class OrderedTree(b: Int, m: Int, random: Random) extends Game[String, Vector[Int], Int] {
+    var leaves: Int = 0
+    val value: scala.collection.mutable.Map[Vector[Int], Double] = scala.collection.mutable.Map.empty
+    private val order = scala.collection.mutable.Map.empty[Vector[Int], List[Int]]
+    private def build(path: Vector[Int]): Double =
+      if (path.size == m) {
+        value(path) = random.nextDouble()
+        value(path)
+      } else {
+        val vals = (0 until b).map(i => build(path :+ i))
+        val max  = path.size % 2 == 0
+        value(path) = if (max) vals.max else vals.min
+        order(path) = (0 until b).toList.sortBy(i => if (max) -vals(i) else vals(i))
+        value(path)
+      }
+    build(Vector.empty)
+    def initialState: Vector[Int]                          = Vector.empty
+    def getPlayer(state: Vector[Int]): String              = if (state.size % 2 == 0) "MAX" else "MIN"
+    def getActions(state: Vector[Int]): List[Int]          = if (state.size < m) order(state) else Nil
+    def result(state: Vector[Int], action: Int): Vector[Int] = state :+ action
+    def isTerminalState(state: Vector[Int]): Boolean       = state.size == m
+    def getUtility(state: Vector[Int]): UtilityValue = {
+      leaves += 1
+      UtilityValue(value(state))
+    }
   }
 
   /** An evaluation that weighs every mark by its square, positive for the player's marks. */
