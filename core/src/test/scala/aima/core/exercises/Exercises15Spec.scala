@@ -166,6 +166,31 @@ class Exercises15Spec extends Specification {
     sizes.forall(_._1) must beTrue
     sizes.forall { case (_, f, b) => f == sizes.head._2 && b == sizes.head._3 && f <= 3 && b <= 3 } must beTrue
   }
+
+  // 15-Probabilistic-Reasoning-Over-Time/ex_6
+  "ch15_ex6: perfect wall sensing singles out the location in the maze, and small sensor errors keep the answer" in {
+    import Exercises15Parity._
+    val (cells, exactHmm, trueSymbol) = mazeHmm(0.0)
+    val path         = List((1, 1), (1, 2), (1, 3), (2, 3)).map(cells.indexOf(_))
+    val observations = path.map(trueSymbol)
+    val exact        = observations.foldLeft(exactHmm.prior)(exactHmm.forward)
+    exact.count(_ > 0) must beEqualTo(1)
+    List(0.01, 0.001).forall { epsilon =>
+      val (_, noisyHmm, _) = mazeHmm(epsilon)
+      val noisy            = observations.foldLeft(noisyHmm.prior)(noisyHmm.forward)
+      noisy.indices.maxBy(noisy) == exact.indices.maxBy(exact)
+    } must beTrue
+  }
+
+  // 15-Probabilistic-Reasoning-Over-Time/ex_10
+  "ch15_ex10: an HMM of position and heading tracks a robot that keeps its heading with probability 0.8" in {
+    Exercises15Parity.track(6, 6, 0.8, 40, new Random(1510L)) must beLessThanOrEqualTo(1.5)
+  }
+
+  // 15-Probabilistic-Reasoning-Over-Time/ex_11
+  "ch15_ex11: an HMM of position and heading tracks a robot that keeps its heading with probability 0.7" in {
+    Exercises15Parity.track(6, 6, 0.7, 40, new Random(1511L)) must beLessThanOrEqualTo(1.5)
+  }
 }
 
 object Exercises15Spec {
@@ -260,5 +285,92 @@ object Exercises15Partial {
     val product = EliminationAsk.pointwiseProduct(factors)
     val (pt, pf) = (product.value(Map(x -> true)), product.value(Map(x -> false)))
     (pt / (pt + pf), largest)
+  }
+}
+
+/** The maze localization and the tracking of the exercises of chapter 15. */
+object Exercises15Parity {
+
+  val maze: Vector[String] = Vector("#######", "#.....#", "#.#.#.#", "#.....#", "#######")
+
+  private val moves = List((-1, 0), (1, 0), (0, -1), (0, 1))
+
+  /** The HMM of the location in the maze, whose sensor reports the walls around with error epsilon on each; also the
+    * cells and the symbol of the walls around each cell.
+    */
+  def mazeHmm(epsilon: Double): (List[(Int, Int)], HiddenMarkovModel[Int], List[Int]) = {
+    val cells = for { r <- maze.indices.toList; c <- maze(r).indices.toList if maze(r).charAt(c) == '.' } yield (r, c)
+    val n     = cells.size
+    val transition = Vector.tabulate(n, n) { (i, j) =>
+      val (r, c)    = cells(i)
+      val neighbors = moves.map { case (dr, dc) => (r + dr, c + dc) }.filter(cells.contains)
+      if (neighbors.contains(cells(j))) 1.0 / neighbors.size else 0.0
+    }
+    val walls   = cells.map { case (r, c) => moves.map { case (dr, dc) => maze(r + dr).charAt(c + dc) == '#' } }
+    val symbols = List.fill(4)(List(true, false)).foldRight(List(List.empty[Boolean]))((vs, acc) => for { v <- vs; r <- acc } yield v :: r)
+    val sensor = symbols.indices.map { s =>
+      s -> Vector.tabulate(n) { i =>
+        val wrong = walls(i).zip(symbols(s)).count { case (a, b) => a != b }
+        math.pow(epsilon, wrong.toDouble) * math.pow(1 - epsilon, (4 - wrong).toDouble)
+      }
+    }.toMap
+    (cells, HiddenMarkovModel(transition, sensor, Vector.fill(n)(1.0 / n)), walls.map(symbols.indexOf(_)))
+  }
+
+  /** A draw from the distribution. */
+  def draw(p: Vector[Double], random: Random): Int = {
+    val u = random.nextDouble()
+    p.scanLeft(0.0)(_ + _).drop(1).indexWhere(_ > u) match {
+      case -1 => p.lastIndexWhere(_ > 0)
+      case i  => i
+    }
+  }
+
+  /** The mean distance between the most likely and the true cell of a robot on an n x m grid that keeps its heading
+    * with the given probability (or picks a new one, always at a wall), with a sensor that reports the true cell with
+    * probability 0.1, each of the 8 around it with 0.05, each of the 16 around those with 0.025, and nothing
+    * otherwise; the first 5 steps are not counted.
+    */
+  def track(n: Int, m: Int, keep: Double, steps: Int, random: Random): Double = {
+    val headings = Vector((0, 1), (1, 0), (0, -1), (-1, 0))
+    val states   = for { x <- (0 until n).toVector; y <- (0 until m).toVector; h <- 0 until 4 } yield (x, y, h)
+    val index    = states.zipWithIndex.toMap
+    val transition = states.map {
+      case (x, y, h) =>
+        def inside(d: Int): Boolean = x + headings(d)._1 >= 0 && x + headings(d)._1 < n && y + headings(d)._2 >= 0 && y + headings(d)._2 < m
+        val options = (0 until 4).filter(inside)
+        val weights =
+          if (inside(h)) options.map(d => d -> ((1 - keep) / options.size + (if (d == h) keep else 0.0))).toMap
+          else options.map(d => d -> 1.0 / options.size).toMap
+        val row = Array.fill(states.size)(0.0)
+        weights.foreach { case (d, w) => row(index((x + headings(d)._1, y + headings(d)._2, d))) += w }
+        row.toVector
+    }
+    val cells = for { x <- (0 until n).toVector; y <- (0 until m).toVector } yield (x, y)
+    val sensorRows = states.map {
+      case (x, y, _) =>
+        val near = cells.map { case (cx, cy) => math.max(math.abs(cx - x), math.abs(cy - y)) match {
+          case 0 => 0.1
+          case 1 => 0.05
+          case 2 => 0.025
+          case _ => 0.0
+        } }
+        near :+ (1 - near.sum)
+    }
+    val sensor = (0 to cells.size).map(o => o -> sensorRows.map(_(o))).toMap
+    val hmm    = HiddenMarkovModel(transition, sensor, Vector.fill(states.size)(1.0 / states.size))
+    val (truth, observations) = (1 to steps).foldLeft((List.empty[Int], List.empty[Int], random.nextInt(states.size))) {
+      case ((ts, os, state), _) =>
+        val next = draw(transition(state), random)
+        (ts :+ next, os :+ draw(sensorRows(next), random), next)
+    } match { case (ts, os, _) => (ts, os) }
+    val filtered = observations.scanLeft(hmm.prior)(hmm.forward).tail
+    val errors = filtered.zip(truth).map {
+      case (f, t) =>
+        val location = cells.map { case (cx, cy) => (0 until 4).map(h => f(index((cx, cy, h)))).sum }
+        val (mx, my) = cells(location.indices.maxBy(location))
+        math.abs(mx - states(t)._1) + math.abs(my - states(t)._2)
+    }
+    errors.drop(5).sum.toDouble / errors.drop(5).size
   }
 }

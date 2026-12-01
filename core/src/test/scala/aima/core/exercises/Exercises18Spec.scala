@@ -277,6 +277,45 @@ class Exercises18Spec extends Specification {
     val w    = LinearClassifier.perceptron(four, 0.1, 500)
     four.forall { case (x, y) => LinearClassifier.threshold(w, x) == y } must beFalse
   }
+
+  // 18-Learning-From-Examples/ex_11
+  "ch18_ex11: chi-squared pruning top down stops at once on XOR, while pruning bottom up keeps the tree" in {
+    import Exercises18Parity._
+    val examples = List.fill(10)(for { a <- List(0, 1); b <- List(0, 1) } yield Vector(a, b, a ^ b)).flatten
+    gainOf(examples, 0) must beCloseTo(0.0, 1e-12)
+    gainOf(examples, 1) must beCloseTo(0.0, 1e-12)
+    chi2Tree(examples, List(0, 1), topDown = true) must beLike { case Leaf(_) => ok }
+    val bottomUp = chi2Tree(examples, List(0, 1), topDown = false)
+    treeDepth(bottomUp) must beEqualTo(2)
+    examples.forall(e => classify(bottomUp, e) == e.last) must beTrue
+  }
+
+  // 18-Learning-From-Examples/ex_12
+  "ch18_ex12: classifying with missing values weighs the branches, and the weights sum to 1" in {
+    import Exercises18Parity.classifyWithMissing
+    val data     = Restaurant.dataSet
+    val tree     = DecisionTreeLearning(data, new Random(1812L))
+    val examples = data.examples
+    examples.forall(e => classifyWithMissing(tree, e, examples, data.target) == Map(tree.classify(e) -> 1.0)) must beTrue
+    val random = new Random(12L)
+    examples.forall { e =>
+      val damaged = random.shuffle(data.attributes).take(3).foldLeft(e)(_ - _)
+      math.abs(classifyWithMissing(tree, damaged, examples, data.target).values.sum - 1) < 1e-9
+    } must beTrue
+  }
+
+  // 18-Learning-From-Examples/ex_13
+  "ch18_ex13: the information gain chooses a unique identifier, the gain ratio does not" in {
+    import Exercises18Parity._
+    val data     = Restaurant.dataSet
+    val values   = (data.attributes :+ data.target).map(a => a -> data.values(a)).toMap
+    val examples = data.examples.zipWithIndex.map {
+      case (e, i) => Vector(i) ++ (data.attributes :+ data.target).map(a => values(a).indexOf(e(a)))
+    }
+    val attributes = (0 to data.attributes.size).toList
+    id3(examples, attributes, gainOf) must beLike { case Fork(0, _) => ok }
+    id3(examples, attributes, gainRatio) must beLike { case Fork(a, _) => a must not(beEqualTo(0)) }
+  }
 }
 
 object Exercises18Spec {
@@ -346,5 +385,94 @@ object Exercises18Partial {
     def binomial(n: Int, m: Int): Double = (1 to m).foldLeft(1.0)((acc, i) => acc * (n - m + i) / i)
     def p(m: Int): Double                = binomial(k, m) * math.pow(eps, m.toDouble) * math.pow(1 - eps, (k - m).toDouble)
     (0 to k).filter(2 * _ > k).map(p).sum + (if (k % 2 == 0) 0.5 * p(k / 2) else 0.0)
+  }
+}
+
+/** Decision trees on examples given as vectors of integer values, the target last, for chapter 18. */
+object Exercises18Parity {
+
+  sealed trait Tree
+  final case class Leaf(value: Int)                           extends Tree
+  final case class Fork(attribute: Int, branches: Map[Int, Tree]) extends Tree
+
+  def classify(tree: Tree, e: Vector[Int]): Int = tree match {
+    case Leaf(v)                 => v
+    case Fork(a, branches)       => classify(branches(e(a)), e)
+  }
+
+  def treeDepth(tree: Tree): Int = tree match {
+    case Leaf(_)           => 0
+    case Fork(_, branches) => 1 + branches.values.map(treeDepth).max
+  }
+
+  def entropy(counts: Iterable[Int]): Double = {
+    val total = counts.sum.toDouble
+    counts.filter(_ > 0).map { c => val p = c / total; -p * math.log(p) / math.log(2.0) }.sum
+  }
+
+  def gainOf(examples: List[Vector[Int]], attribute: Int): Double = {
+    def h(exs: List[Vector[Int]]): Double = entropy(exs.groupBy(_.last).values.map(_.size))
+    h(examples) - examples.groupBy(_(attribute)).values.map(s => s.size.toDouble / examples.size * h(s)).sum
+  }
+
+  def gainRatio(examples: List[Vector[Int]], attribute: Int): Double = {
+    val intrinsic = entropy(examples.groupBy(_(attribute)).values.map(_.size))
+    if (intrinsic > 0) gainOf(examples, attribute) / intrinsic else 0.0
+  }
+
+  private def majority(exs: List[Vector[Int]]): Tree = Leaf(exs.groupBy(_.last).maxBy(g => (g._2.size, -g._1))._1)
+
+  /** Decision tree learning with chi-squared pruning: refusing a split whose deviation is not significant (top
+    * down), or growing the whole tree and then cutting the insignificant splits whose children are all leaves.
+    */
+  def chi2Tree(examples: List[Vector[Int]], attributes: List[Int], topDown: Boolean, critical: Double = 3.841): Tree = {
+    val classes = examples.map(_.last).distinct
+    def deviation(exs: List[Vector[Int]], a: Int): Double = {
+      val total = classes.map(c => c -> exs.count(_.last == c)).toMap
+      exs.groupBy(_(a)).values.map { part =>
+        classes.map { c =>
+          val expected = total(c) * part.size.toDouble / exs.size
+          if (expected > 0) math.pow(part.count(_.last == c) - expected, 2) / expected else 0.0
+        }.sum
+      }.sum
+    }
+    def grow(exs: List[Vector[Int]], attrs: List[Int]): Tree =
+      if (exs.map(_.last).distinct.size == 1 || attrs.isEmpty) majority(exs)
+      else {
+        val a = attrs.maxBy(gainOf(exs, _))
+        if (topDown && deviation(exs, a) < critical) majority(exs)
+        else {
+          val fork = Fork(a, exs.groupBy(_(a)).map { case (v, part) => v -> grow(part, attrs.filterNot(_ == a)) })
+          if (!topDown && fork.branches.values.forall(_.isInstanceOf[Leaf]) && deviation(exs, a) < critical) majority(exs)
+          else fork
+        }
+      }
+    grow(examples, attributes)
+  }
+
+  def id3(examples: List[Vector[Int]], attributes: List[Int], criterion: (List[Vector[Int]], Int) => Double): Tree =
+    if (examples.map(_.last).distinct.size == 1 || attributes.isEmpty) Leaf(examples.head.last)
+    else {
+      val a = attributes.maxBy(criterion(examples, _))
+      Fork(a, examples.groupBy(_(a)).map { case (v, part) => v -> id3(part, attributes.filterNot(_ == a), criterion) })
+    }
+
+  /** The weights of the classes of an example with missing values: at a test of a missing attribute every branch is
+    * followed, weighted by the frequency of its value among the training examples that reach the test.
+    */
+  def classifyWithMissing(tree: DecisionTree, example: Map[String, String], examples: List[Map[String, String]], target: String)
+      : Map[String, Double] = tree match {
+    case DecisionFork(attribute, branches, _) =>
+      example.get(attribute) match {
+        case Some(v) => classifyWithMissing(branches(v), example, examples.filter(_.get(attribute).contains(v)), target)
+        case None =>
+          branches.toList.flatMap {
+            case (v, sub) =>
+              val reaching = examples.filter(_.get(attribute).contains(v))
+              if (reaching.isEmpty) Nil
+              else classifyWithMissing(sub, example, reaching, target).toList.map { case (c, w) => (c, w * reaching.size / examples.size) }
+          }.groupMapReduce(_._1)(_._2)(_ + _)
+      }
+    case leaf => Map(leaf.classify(example) -> 1.0)
   }
 }

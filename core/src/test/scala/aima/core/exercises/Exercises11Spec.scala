@@ -3,7 +3,16 @@ package aima.core.exercises
 import aima.core.planning.GoToSFO._
 import aima.core.logic.fol.{Constant, Variable}
 import aima.core.planning.PlanningProblems.{atom, neg, pos}
-import aima.core.planning.{ActionSchema, AngelicDescription, AngelicHierarchy, AngelicSearch, ForwardPlanner, PlanStep, PlanningProblem}
+import aima.core.planning.{
+  ActionSchema,
+  AngelicDescription,
+  AngelicHierarchy,
+  AngelicSearch,
+  ForwardPlanner,
+  PlanStep,
+  PlanningProblem,
+  PlanningProblems
+}
 import org.specs2.mutable.Specification
 
 /**
@@ -58,4 +67,142 @@ class Exercises11Spec extends Specification {
     plan.exists(problem.isSolution) must beTrue
     plan.exists(_.exists(_.args.headOption.contains(t))) must beTrue
   }
+
+  import Exercises11Parity._
+
+  // 11-Planning-And-Acting-In-The-Real-World/ex_3
+  "ch11_ex3: the summarized preconditions and effects of an HLA act as its primitive steps from every state" in {
+    val steps = List(
+      StripsStep(Set("AtHome", "HaveCar"), Set("AtParking"), Set("AtHome")),
+      StripsStep(Set("AtParking"), Set("AtSFO"), Set("AtParking")),
+      StripsStep(Set("AtSFO", "HaveCash"), Set("HaveTicket"), Set("HaveCash"))
+    )
+    val hla     = summarise(steps)
+    val fluents = steps.flatMap(s => s.pre ++ s.add ++ s.delete).distinct.sorted
+    (0 to fluents.size).forall { r =>
+      fluents.combinations(r).forall { chosen =>
+        val state = chosen.toSet
+        val primitive = steps.foldLeft(Option(state))((st, step) => st.flatMap(applyStep(_, step)))
+        applyStep(state, hla) == primitive
+      }
+    } must beTrue
+  }
+
+  // 11-Planning-And-Acting-In-The-Real-World/ex_10
+  "ch11_ex10: one Move schema with conditional effects solves the blocks problems in as many steps as two schemas" in {
+    val (a, b, c, table) = (Constant("A"), Constant("B"), Constant("C"), Constant("Table"))
+    val problems = List(
+      (Set(atom("On", c, a), atom("On", a, table), atom("On", b, table), atom("Clear", c), atom("Clear", b)),
+        List(pos("On", a, b), pos("On", b, c)), List(a, b, c)),
+      (Set(atom("On", a, b), atom("On", b, table), atom("Clear", a)), List(pos("On", b, a)), List(a, b))
+    )
+    problems.forall {
+      case (initial, goal, blocks) =>
+        val twoSchemas = ForwardPlanner(PlanningProblems.blocksWorldOf(initial, goal, blocks)).map(_.size)
+        val names      = blocks.map(_.name)
+        val start      = initial.map(p => (p.name :: p.args.map(_.toString)).mkString(" "))
+        val target     = goal.map(l => (l.atom.name :: l.atom.args.map(_.toString)).mkString(" ")).toSet
+        twoSchemas == conditionalPlanLength(start, target, names)
+    } must beTrue
+  }
+
+  // 11-Planning-And-Acting-In-The-Real-World/ex_14
+  "ch11_ex14: drinking and then medicating cures both possible worlds without side effect" in {
+    val belief = Set((true, false, false), (false, true, false))
+    cured(belief.map(drink).map(medicate)) must beTrue
+    // medicating first gives the dehydrated patient the side effect
+    cured(belief.map(medicate).map(drink)) must beFalse
+  }
+
+  // 11-Planning-And-Acting-In-The-Real-World/ex_15
+  "ch11_ex15: with a test, AND-OR search cures both worlds and medicates only where there is the disease" in {
+    val start = Set((true, false, false), (false, true, false))
+    val plan  = orSearch(start, Nil)
+    plan.map(_.action) must beSome("Test")
+    def used(belief: Set[World], p: MedicationPlan, acc: List[String]): List[List[String]] =
+      if (cured(belief)) List(acc)
+      else medicationResults(belief, p.action).flatMap(b => used(b, p.branches(b), acc :+ p.action))
+    val branches = plan.toList.flatMap(used(start, _, Nil))
+    branches.size must beEqualTo(2)
+    val (disease, dehydration) = (branches.head, branches(1))
+    disease must contain("Medicate")
+    dehydration must not(contain("Medicate"))
+  }
+}
+
+/** The steps, the conditional effects and the medication problem of the exercises of chapter 11. */
+object Exercises11Parity {
+
+  final case class StripsStep(pre: Set[String], add: Set[String], delete: Set[String])
+
+  def applyStep(state: Set[String], step: StripsStep): Option[Set[String]] =
+    if (step.pre.subsetOf(state)) Some(state -- step.delete ++ step.add) else None
+
+  /** The preconditions and effects of a sequence of steps taken as one: a precondition is needed unless an earlier
+    * step provides it.
+    */
+  def summarise(steps: List[StripsStep]): StripsStep =
+    steps.foldLeft(StripsStep(Set.empty, Set.empty, Set.empty)) { (acc, s) =>
+      StripsStep(acc.pre ++ (s.pre -- acc.add), acc.add -- s.delete ++ s.add, acc.delete -- s.add ++ s.delete)
+    }
+
+  /** The successors under the single schema Move(b, x, y), with the effect Clear(x) when x is not the table and
+    * not Clear(y) when y is not; the facts are strings like "On A B".
+    */
+  def moves(state: Set[String], blocks: List[String]): List[Set[String]] =
+    for {
+      b <- blocks
+      x <- blocks :+ "Table"
+      y <- blocks :+ "Table"
+      if Set(b, x, y).size == 3 && state.contains(s"On $b $x") && state.contains(s"Clear $b") &&
+        (y == "Table" || state.contains(s"Clear $y"))
+    } yield {
+      val moved = state - s"On $b $x" + s"On $b $y"
+      val freed = if (x != "Table") moved + s"Clear $x" else moved
+      if (y != "Table") freed - s"Clear $y" else freed
+    }
+
+  def conditionalPlanLength(start: Set[String], goal: Set[String], blocks: List[String]): Option[Int] = {
+    @scala.annotation.tailrec
+    def loop(frontier: List[(Set[String], Int)], seen: Set[Set[String]]): Option[Int] = frontier match {
+      case Nil                                      => None
+      case (s, d) :: _ if goal.subsetOf(s)          => Some(d)
+      case (s, d) :: rest =>
+        val next = moves(s, blocks).filterNot(seen.contains).distinct
+        loop(rest ++ next.map(n => (n, d + 1)), seen ++ next)
+    }
+    loop(List((start, 0)), Set(start))
+  }
+
+  /** A world of the medication problem: dehydrated, disease, side effect. */
+  type World = (Boolean, Boolean, Boolean)
+
+  def drink(w: World): World    = (false, w._2, w._3)
+  def medicate(w: World): World = (w._1, false, w._3 || w._1)
+  def cured(belief: Set[World]): Boolean = belief.forall(w => !w._1 && !w._2 && !w._3)
+
+  val medicationActions: List[String] = List("Test", "Medicate", "Drink")
+
+  /** The belief states after the action: Test splits the belief by the culture. */
+  def medicationResults(belief: Set[World], action: String): List[Set[World]] = action match {
+    case "Test"     => List(belief.filter(_._2), belief.filterNot(_._2)).filter(_.nonEmpty)
+    case "Medicate" => List(belief.map(medicate))
+    case _          => List(belief.map(drink))
+  }
+
+  final case class MedicationPlan(action: String, branches: Map[Set[World], MedicationPlan])
+
+  /** AND-OR search over the belief states; a cured belief needs no plan (None marks failure, a plan of no step is
+    * represented by the absence of the belief in the branches).
+    */
+  def orSearch(belief: Set[World], path: List[Set[World]]): Option[MedicationPlan] =
+    if (path.contains(belief)) None
+    else
+      medicationActions.iterator.map { action =>
+        val outcomes = medicationResults(belief, action)
+        val plans = outcomes.map { o =>
+          if (cured(o)) Some(o -> MedicationPlan("", Map.empty)) else orSearch(o, belief :: path).map(o -> _)
+        }
+        if (plans.forall(_.isDefined)) Some(MedicationPlan(action, plans.flatten.toMap)) else None
+      }.collectFirst { case Some(p) => p }
 }

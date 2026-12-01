@@ -30,7 +30,12 @@ import scala.annotation.tailrec
   */
 object FOLFCAsk {
 
-  def apply(kb: List[DefiniteClause], alpha: Predicate): Option[Substitution] = forwardChain(kb, alpha, 0)
+  /** A fact of the KB answers the query at once; otherwise the facts it entails are inferred until one does. */
+  def apply(kb: List[DefiniteClause], alpha: Predicate): Option[Substitution] =
+    kb.iterator.filter(_.premises.isEmpty).map(c => Unify(c.conclusion, alpha)).collectFirst { case Some(phi) => phi } match {
+      case known @ Some(_) => known
+      case None            => forwardChain(kb, alpha, 0)
+    }
 
   @tailrec private def forwardChain(kb: List[DefiniteClause], alpha: Predicate, iteration: Int): Option[Substitution] = {
     val facts = kb.filter(_.premises.isEmpty).map(_.conclusion)

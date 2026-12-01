@@ -3,6 +3,8 @@ package aima.core.exercises
 import aima.core.nlp.{CYKParse, ChartParse, Grammar, Phrase, ProbCNFGrammar, Tree, Word}
 import org.specs2.mutable.Specification
 
+import scala.math.Ordering.Double.TotalOrdering
+
 /**
  * Tests of the exercises of chapter 23 (Natural Language for Communication) of aima-exercises.
  *
@@ -207,6 +209,49 @@ class Exercises23Spec extends Specification {
       !accepts(as.tail ++ bs ++ ("c" :: cs))
     } must beTrue
   }
+
+  // 23-Natural-Language-For-Communication/ex_2
+  "ch23_ex2: an HMM as a PCFG: the inside probability of a sentence is the forward probability of the HMM" in {
+    val prior = Map("A" -> 0.6, "B" -> 0.4)
+    val a     = Map("A" -> Map("A" -> 0.7, "B" -> 0.3), "B" -> Map("A" -> 0.2, "B" -> 0.8))
+    val o     = Map("A" -> Map("x" -> 0.9, "y" -> 0.1), "B" -> Map("x" -> 0.3, "y" -> 0.7))
+    val states = List("A", "B")
+    // S -> N_s with the prior; N_s -> w N_t emits w and moves to t; N_s -> w emits the last word
+    val rules: Map[String, List[(List[String], Double)]] =
+      Map("S" -> states.map(s => (List("N_" + s), prior(s)))) ++ states.map { s =>
+        ("N_" + s) -> (for { w <- List("x", "y"); t <- states } yield (List(w, "N_" + t), o(s)(w) * a(s)(t))) ++
+          List("x", "y").map(w => (List(w), o(s)(w)))
+      }
+    (1 to 4).forall { length =>
+      List.fill(length)(List("x", "y")).foldLeft(List(List.empty[String]))((acc, ws) => for { s <- acc; w <- ws } yield s :+ w)
+        .forall { sentence =>
+          val forward = sentence.tail.foldLeft(states.map(s => prior(s) * o(s)(sentence.head))) { (f, w) =>
+            states.map(t => states.indices.map(i => f(i) * a(states(i))(t)).sum * o(t)(w))
+          }
+          math.abs(Exercises23Inside.inside(rules, "S", sentence) - forward.sum) < 1e-12
+        }
+    } must beTrue
+  }
+
+  // 23-Natural-Language-For-Communication/ex_20
+  "ch23_ex20: a bigram model puts most scrambled phrases of four words back in order" in {
+    val text            = aima.core.nlp.Text.words(aima.data.AimaTestData.zola)
+    val (train, test)   = text.splitAt(100000)
+    val bigrams         = train.zip(train.drop(1)).groupMapReduce(identity)(_ => 1)(_ + _)
+    val unigrams        = train.groupMapReduce(identity)(_ => 1)(_ + _)
+    val vocabulary      = unigrams.size + 1
+    def logp(sequence: List[String]): Double =
+      sequence.zip(sequence.drop(1)).map {
+        case pair @ (first, _) => math.log((bigrams.getOrElse(pair, 0) + 1.0) / (unigrams.getOrElse(first, 0) + vocabulary))
+      }.sum
+    val random    = new scala.util.Random(2320L)
+    val testWords = test.toVector
+    val recovered = List.fill(100)(random.nextInt(testWords.size - 4)).count { s =>
+      val phrase = testWords.slice(s, s + 4).toList
+      phrase.permutations.maxBy(logp) == phrase
+    }
+    recovered must beGreaterThanOrEqualTo(25)
+  }
 }
 
 /** Probabilistic grammars written as lines "p: X -> Y Z" (lowercase words are terminals) for the chart parser. */
@@ -262,4 +307,34 @@ object Exercises23Parity {
           case (m, j) => m == n && derivations("c", words, j).exists { case (o, k) => o == n && k == words.size }
         }
     }
+}
+
+/** The inside probability of a PCFG, for exercise 23.2. */
+object Exercises23Inside {
+
+  /** The probability that start generates the words, for a PCFG given as lhs -> (rhs, p); the symbols without rules
+    * are words; no right side is empty.
+    */
+  def inside(rules: Map[String, List[(List[String], Double)]], start: String, sentence: List[String]): Double = {
+    val words = sentence.toVector
+    val memo  = scala.collection.mutable.Map.empty[(List[String], Int, Int), Double]
+    def symbol(x: String, i: Int, j: Int): Double =
+      rules.get(x) match {
+        case None       => if (j == i + 1 && words(i) == x) 1.0 else 0.0
+        case Some(alts) => alts.map { case (rhs, p) => p * sequence(rhs, i, j) }.sum
+      }
+    def sequence(rhs: List[String], i: Int, j: Int): Double =
+      memo.get((rhs, i, j)) match {
+        case Some(v) => v
+        case None =>
+          val v = rhs match {
+            case Nil       => if (i == j) 1.0 else 0.0
+            case List(x)   => symbol(x, i, j)
+            case x :: rest => (i + 1 until j).map(k => symbol(x, i, k) * sequence(rest, k, j)).sum
+          }
+          memo((rhs, i, j)) = v
+          v
+      }
+    symbol(start, 0, words.size)
+  }
 }
