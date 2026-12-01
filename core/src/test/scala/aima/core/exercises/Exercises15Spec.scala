@@ -43,6 +43,14 @@ class Exercises15Spec extends Specification {
       .toList
     math.abs(forecast.last - 0.5) must beLessThan(1e-6)
     forecast.drop(1).zip(forecast.drop(2)).forall { case (p, q) => math.abs(q - 0.5) <= math.abs(p - 0.5) } must beTrue
+    // as in the community answer: the filtered values, the fixed point and the forecasts
+    filtered.slice(1, 4).map(p => math.round(p * 1000)) must beEqualTo(List(818L, 883L, 895L))
+    math.round(fixed * 10000) must beEqualTo(8967L)
+    fixed must beCloseTo((-0.05 + math.sqrt(0.3049)) / 0.56, 1e-9)
+    math.round(forecast.head * 10000) must beEqualTo(8834L)
+    forecast.slice(1, 9).map(p => math.round(p * 10000)) must
+      beEqualTo(List(6533L, 5613L, 5245L, 5098L, 5039L, 5016L, 5006L, 5003L))
+    (1 to 20).forall(k => math.abs(forecast(k) - (0.5 + 0.38336 * math.pow(0.4, k.toDouble))) < 1e-5) must beTrue
   }
 
   // 15-Probabilistic-Reasoning-Over-Time/ex_14
@@ -53,6 +61,23 @@ class Exercises15Spec extends Specification {
         val variances = filter.run(Vector(0.0), Vector(Vector(10.0)), List.fill(200)(Vector(1.0))).map(_._2(0)(0))
         val root      = (-sx + math.sqrt(sx * sx + 4 * sx * sz)) / 2
         math.abs(variances.last - root) < 1e-9 && root > 0
+    } must beTrue
+    // as in the community answer: sigma_t^2 from sigma_0^2 = 1 at t = 1, 2, 3, 5, 10, and the limit
+    val table = List(
+      (1.0, 1.0) -> List(0.667, 0.625, 0.619, 0.618, 0.618, 0.618),
+      (4.0, 1.0) -> List(0.833, 0.829, 0.828, 0.828, 0.828, 0.828),
+      (1.0, 4.0) -> List(1.333, 1.474, 1.528, 1.557, 1.562, 1.562),
+      (0.01, 1.0) -> List(0.502, 0.339, 0.259, 0.181, 0.120, 0.095),
+      (1.0, 0.01) -> List(0.00995, 0.00990, 0.00990, 0.00990, 0.00990, 0.00990)
+    )
+    table.forall {
+      case ((sx, sz), row) =>
+        val filter    = KalmanFilter(Vector(Vector(1.0)), Vector(Vector(1.0)), Vector(Vector(sx)), Vector(Vector(sz)))
+        val variances = filter.run(Vector(0.0), Vector(Vector(1.0)), List.fill(10)(Vector(0.0))).map(_._2(0)(0))
+        val fixed     = (-sx + math.sqrt(sx * sx + 4 * sx * sz)) / 2
+        val scale     = if (sz < 0.1) 1e5 else 1e3
+        List(variances(0), variances(1), variances(2), variances(4), variances(9), fixed).map(v => math.round(v * scale)) ==
+          row.map(v => math.round(v * scale))
     } must beTrue
   }
 
@@ -84,14 +109,19 @@ class Exercises15Spec extends Specification {
     val tired     = List.fill(12)(Map("RedEyes" -> true, "SleepInClass" -> true))
     val filtered  = (1 to 12).map(t => sleep.filter(tired.take(t), "EnoughSleep")(true))
     def step(p: Double): Double = {
-      val enough = 0.8 * p + 0.2 * (1 - p)
+      val enough = 0.8 * p + 0.3 * (1 - p)
       val yes    = 0.2 * 0.1 * enough
       val no     = 0.7 * 0.3 * (1 - enough)
       yes / (yes + no)
     }
     step(filtered.last) must beCloseTo(filtered.last, 1e-9)
     math.abs(filtered(11) - filtered(10)) must beLessThan(1e-9)
-    filtered.last must beCloseTo(0.0255, 1e-3)
+    // as in the community answer: the filtered values from P(es_0) = 0.7, and the fixed point
+    filtered.take(4).map(p => math.round(p * 10000)) must beEqualTo(List(1503L, 541L, 442L, 433L))
+    val fixed = Iterator.iterate(0.5)(step).drop(200).next()
+    math.round(fixed * 10000) must beEqualTo(432L)
+    fixed must beCloseTo((0.143 - math.sqrt(0.018169)) / 0.19, 1e-9)
+    filtered.last must beCloseTo(fixed, 1e-6)
   }
 
   import Exercises15Partial._
@@ -148,12 +178,12 @@ class Exercises15Spec extends Specification {
 
   // 15-Probabilistic-Reasoning-Over-Time/ex_15
   "ch15_ex15: the sleep DBN and its HMM with a single observation of four values filter alike" in {
-    sleepFilterAgrees() must beTrue
+    sleepFilterAgrees(0.7, 0.8, 0.3) must beTrue
   }
 
   // 15-Probabilistic-Reasoning-Over-Time/ex_16
   "ch15_ex16: the sleep DBN and its HMM with a single observation of four values filter alike" in {
-    sleepFilterAgrees() must beTrue
+    sleepFilterAgrees(0.6, 0.8, 0.2) must beTrue
   }
 
   // 15-Probabilistic-Reasoning-Over-Time/ex_20
@@ -250,14 +280,16 @@ class Exercises15Spec extends Specification {
 
 object Exercises15Spec {
 
-  /** The DBN of the sleeping students of exercise 15.13. */
-  val sleep: DynamicBayesNet[Boolean] = DynamicBayesNet(
-    List(SliceNode.boolean("EnoughSleep", Nil, Map(List.empty[Boolean] -> 0.6))),
+  /** The DBN of the sleeping students: the prior of enough sleep, and its probability after a night with and without
+    * enough sleep.
+    */
+  def sleepDBN(prior: Double, stay: Double, change: Double): DynamicBayesNet[Boolean] = DynamicBayesNet(
+    List(SliceNode.boolean("EnoughSleep", Nil, Map(List.empty[Boolean] -> prior))),
     List(
       SliceNode.boolean(
         "EnoughSleep",
         List(SliceParent("EnoughSleep", previous = true)),
-        Map(List(true) -> 0.8, List(false) -> 0.2)
+        Map(List(true) -> stay, List(false) -> change)
       )
     ),
     List(
@@ -265,6 +297,9 @@ object Exercises15Spec {
       SliceNode.boolean("SleepInClass", List(SliceParent("EnoughSleep")), Map(List(true) -> 0.1, List(false) -> 0.3))
     )
   )
+
+  /** The DBN of exercise 15.15 (sleep1-exercise), which exercises 15.17 and 15.18 use. */
+  val sleep: DynamicBayesNet[Boolean] = sleepDBN(0.7, 0.8, 0.3)
 }
 
 /** Helpers of the exercises of chapter 15. */
@@ -311,12 +346,13 @@ object Exercises15Partial {
     }
 
   /** The sleep DBN as an HMM whose observation is one of the four pairs (red eyes, sleeping in class). */
-  def sleepFilterAgrees(): Boolean = {
-    val dbn        = Exercises15Spec.sleep
+  def sleepFilterAgrees(prior: Double, stay: Double, change: Double): Boolean = {
+    val dbn        = Exercises15Spec.sleepDBN(prior, stay, change)
     val (pr, pc)   = (Vector(0.2, 0.7), Vector(0.1, 0.3))
     val sensor = (for { r <- List(true, false); c <- List(true, false) } yield
       (r, c) -> Vector.tabulate(2)(s => (if (r) pr(s) else 1 - pr(s)) * (if (c) pc(s) else 1 - pc(s)))).toMap
-    val hmm = HiddenMarkovModel(Vector(Vector(0.8, 0.2), Vector(0.2, 0.8)), sensor, Vector(0.6, 0.4))
+    val hmm =
+      HiddenMarkovModel(Vector(Vector(stay, 1 - stay), Vector(change, 1 - change)), sensor, Vector(prior, 1 - prior))
     val observations = List((false, false), (true, false), (true, true), (false, true), (true, true))
     val filtered     = observations.scanLeft(hmm.prior)(hmm.forward).tail
     observations.indices.forall { t =>
