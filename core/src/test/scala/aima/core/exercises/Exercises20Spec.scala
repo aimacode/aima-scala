@@ -107,6 +107,11 @@ class Exercises20Spec extends Specification {
       (1 + ofClass.count(_(a) == v)).toDouble / (2 + ofClass.size)
     }
     conditionals.forall(_ == 0.5) must beTrue
+    // as in the community answer: pi = alpha_i = beta_i = 1/2 by the maximum-likelihood counts
+    xor.count(_("Y") == "1").toDouble / xor.size must beEqualTo(0.5)
+    List("X1", "X2").forall { a =>
+      List("1", "0").forall(y => xor.count(e => e("Y") == y && e(a) == "1").toDouble / xor.count(_("Y") == y) == 0.5)
+    } must beTrue
     // with equal priors and equal likelihoods P(Y = 1 | x1, x2) = 1/2, and the classifier answers the same everywhere
     val h = NaiveBayes.discrete(data)
     xor.map(h).distinct.size must beEqualTo(1)
@@ -114,6 +119,34 @@ class Exercises20Spec extends Specification {
 
   // 20-Learning-Probabilistic-Models/ex_11
   "ch20_ex11: EM on the candy data never decreases the log likelihood, and a symmetric start is a fixed point" in {
+    // as in the community answer, on its 1000 candies (cherry, red, holes), with the EM steps of the naive Bayes model
+    val counts = List((1, 1, 1) -> 273, (1, 1, 0) -> 93, (1, 0, 1) -> 104, (1, 0, 0) -> 90, (0, 1, 1) -> 79, (0, 1, 0) -> 100,
+      (0, 0, 1) -> 94, (0, 0, 0) -> 167)
+    val data = counts.flatMap { case ((a, b, c), n) => List.fill(n)(Vector(a, b, c)) }
+    def likelihoods(w: Vector[Double], theta: Vector[Vector[Double]], x: Vector[Int]): Vector[Double] =
+      w.indices.toVector.map(i => w(i) * x.indices.map(f => if (x(f) == 1) theta(i)(f) else 1 - theta(i)(f)).product)
+    def responsibilities(w: Vector[Double], theta: Vector[Vector[Double]]): List[Vector[Double]] =
+      data.map { x => val u = likelihoods(w, theta, x); u.map(_ / u.sum) }
+    def emStep(state: (Vector[Double], Vector[Vector[Double]])): (Vector[Double], Vector[Vector[Double]]) = {
+      val r = responsibilities(state._1, state._2)
+      val n = state._1.indices.toVector.map(i => r.map(_(i)).sum)
+      (n.map(_ / data.size), state._1.indices.toVector.map(i => (0 until 3).toVector.map(f => data.indices.map(j => r(j)(i) * data(j)(f)).sum / n(i))))
+    }
+    def logLikelihood(state: (Vector[Double], Vector[Vector[Double]])): Double = data.map(x => math.log(likelihoods(state._1, state._2, x).sum)).sum
+    def run(start: (Vector[Double], Vector[Vector[Double]]), steps: Int) = Iterator.iterate(start)(emStep).drop(steps).next()
+    // c. the bags stay identical, the prior stays where it started, log likelihood -2063.16
+    val symmetric = run((Vector(0.6, 0.4), Vector.fill(2, 3)(0.3)), 20)
+    symmetric._1.zip(List(0.6, 0.4)).forall { case (a, b) => math.abs(a - b) < 1e-9 } must beTrue
+    symmetric._2.flatten.zip(List(0.56, 0.545, 0.55, 0.56, 0.545, 0.55)).forall { case (a, b) => math.abs(a - b) < 1e-9 } must beTrue
+    math.abs(logLikelihood(symmetric) - -2063.16) must beLessThan(0.01)
+    // b. the first iteration from the starting point of the chapter
+    val start = (Vector(0.6, 0.4), Vector(Vector.fill(3)(0.6), Vector.fill(3)(0.4)))
+    val first = emStep(start)
+    first._1(0) must beCloseTo(0.6124, 1e-4)
+    first._2.flatten.zip(List(0.6684, 0.6483, 0.6558, 0.3887, 0.3817, 0.3827)).forall { case (a, b) => math.abs(a - b) < 1e-4 } must beTrue
+    responsibilities(start._1, start._2).map(r => math.round(r(0) * 10000)).distinct.sorted must beEqualTo(List(3077L, 5000L, 6923L, 8351L))
+    math.abs(logLikelihood(run(start, 1000)) - -1979.36) must beLessThan(0.01)
+
     val random  = new Random(2011L)
     def bag(p: Double): Vector[Vector[Int]] = Vector.fill(300)(Vector.fill(3)(if (random.nextDouble() < p) 1 else 0))
     val candies = bag(0.8) ++ bag(0.3)
@@ -150,6 +183,21 @@ class Exercises20Spec extends Specification {
       val (posterior, lime) = bayesCandy(List.fill(100)(random.nextDouble() < limes(i))).last
       posterior(i) > 0.9 && math.abs(posterior.sum - 1) < 1e-4 && math.abs(lime - limes(i)) < 0.05
     } must beTrue
+    // as in the community answer: the all-cherry data of h1 give deterministic curves
+    val history = bayesCandy(List.fill(20)(false))
+    List(
+      1  -> ((List(0.2, 0.3, 0.4, 0.1, 0.0), 0.35)),
+      2  -> ((List(0.3077, 0.3462, 0.3077, 0.0385, 0.0), 0.2692)),
+      3  -> ((List(0.4211, 0.3553, 0.2105, 0.0132, 0.0), 0.2039)),
+      5  -> ((List(0.6244, 0.2963, 0.0780, 0.0012, 0.0), 0.1140)),
+      10 -> ((List(0.8956, 0.1009, 0.0035, 0.0, 0.0), 0.0270)),
+      20 -> ((List(0.9937, 0.0063, 0.0, 0.0, 0.0), 0.0016))
+    ).forall {
+      case (n, (expected, lime)) =>
+        val (posterior, predicted) = history(n - 1)
+        posterior.zip(expected).forall { case (a, b) => math.abs(a - b) < 1e-4 } && math.abs(predicted - lime) < 1e-4 &&
+        math.abs(posterior(0) - 0.1 / (0.1 + 0.2 * math.pow(0.75, n.toDouble) + 0.4 * math.pow(0.5, n.toDouble) + 0.2 * math.pow(0.25, n.toDouble))) < 1e-12
+    } must beTrue
   }
 
   // 20-Learning-Probabilistic-Models/ex_2
@@ -166,6 +214,12 @@ class Exercises20Spec extends Specification {
       val ml = logLikelihood.indexOf(logLikelihood.max)
       map == i && ml == i && math.abs(limes(map) - lime) < 0.05 && math.abs(limes(ml) - lime) < 0.05
     } must beTrue
+    // as in the community answer: on the all-cherry data h_ML = h1 from the first candy, while h_MAP is h3, h2 and
+    // then h1, predicting lime with probability 0.5, 0.25, 0, 0
+    val maps = bayesCandy(List.fill(4)(false)).map { case (posterior, _) => posterior.indexOf(posterior.max) }
+    maps must beEqualTo(List(2, 1, 0, 0))
+    maps.map(limes) must beEqualTo(List(0.5, 0.25, 0.0, 0.0))
+    (1 to 4).toList.map(n => limes.indices.maxBy(k => math.pow(1 - limes(k), n.toDouble))) must beEqualTo(List(0, 0, 0, 0))
   }
 
   // 20-Learning-Probabilistic-Models/ex_5
@@ -178,6 +232,17 @@ class Exercises20Spec extends Specification {
     single must beLessThan(0.5)
     boostedErr must beLessThan(0.5)
     boostedErr must beLessThanOrEqualTo(single)
+    // as in the community answer: plain naive Bayes gets 10 of 12 (it misses x4 and x12) and 6 of 12 in leave-one-out;
+    // with K = 10 boosting fits all 12 training examples
+    val learned = NaiveBayes.discrete(restaurant)
+    restaurant.examples.zipWithIndex.collect { case (e, i) if learned(e) != e(restaurant.target) => i + 1 } must beEqualTo(List(4, 12))
+    single must beCloseTo(2.0 / 12, 1e-12)
+    restaurant.examples.indices.count { i =>
+      val e = restaurant.examples(i)
+      NaiveBayes.discrete(restaurant.withExamples(restaurant.examples.patch(i, Nil, 1)))(e) == e(restaurant.target)
+    } must beEqualTo(6)
+    val boosted10 = AdaBoost(restaurant, (d, w) => weighted(d, w.toList), 10)
+    DataSet.errorRate(boosted10, restaurant.examples, restaurant.target) must beEqualTo(0.0)
   }
 }
 
