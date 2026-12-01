@@ -65,6 +65,9 @@ lazy val core = crossProject(JSPlatform, JVMPlatform)
         "iris"      -> "iris.csv",
         "flatland"  -> "EN-text/flatland.txt",
         "zola"      -> "EN-text/zola.txt",
+        "pride"      -> "EN-text/pride.txt",
+        "sense"      -> "EN-text/sense.txt",
+        "federalist" -> "EN-text/federalist.txt",
         "insurance" -> "insurance.bif"
       )
     )

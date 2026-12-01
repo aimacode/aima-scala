@@ -42,6 +42,22 @@ class Exercises22Spec extends Specification {
     segmented.mkString must beEqualTo(text)
     segmented.forall(w => unigram(w) > 0.0) must beTrue
     p must beGreaterThan(0.0)
+    // as in the community answer, with the five novels and essays of EN-text
+    val all = List(AimaTestData.flatland, AimaTestData.pride, AimaTestData.sense, AimaTestData.federalist, AimaTestData.zola)
+      .flatMap(Text.words)
+    val model = UnigramWordModel(all)
+    List(
+      "thelongestlistofthelongeststuffatthelongestdomainnameatlonglast" ->
+        "the longest list of the longest stuff at the longest domain name at long last",
+      "itisatruthuniversallyacknowledged" -> "it is a truth universally acknowledged",
+      "wheninthecourseofhumanevents"      -> "when in the course of human events",
+      "choosespain"                       -> "choose spain"
+    ).map { case (text, _) => ViterbiSegmentation(text, model(_))._1.mkString(" ") } must beEqualTo(List(
+      "the longest list of the longest stuff at the longest domain name at long last",
+      "it is a truth universally acknowledged",
+      "when in the course of human events",
+      "choose spain"
+    ))
   }
 
   // 22-Natural-Language-Processing/ex_3
@@ -56,6 +72,22 @@ class Exercises22Spec extends Specification {
     def sse(a: Double): Double = xs.zip(ys).map { case (x, y) => math.pow(y - (my + a * mx - a * x), 2) }.sum
     alpha must beBetween(0.5, 1.5)
     List(-0.2, -0.05, 0.05, 0.2).forall(d => sse(alpha) < sse(alpha + d)) must beTrue
+    // as in the community answer, on Pride and Prejudice: over all ranks, and over the ranks 10 to 1000
+    val counts = Text.words(AimaTestData.pride).groupMapReduce(identity)(_ => 1)(_ + _).values.toList.sorted.reverse
+    (counts.sum, counts.size, counts.count(_ == 1)) must beEqualTo((122826, 6325, 2425))
+    counts.take(5) must beEqualTo(List(4330, 4162, 3609, 3585, 2228))
+    def zipfAlpha(fs: List[Int], firstRank: Int): Double =
+      math.exp(fs.zipWithIndex.map { case (f, i) => math.log(f.toDouble) + math.log((i + firstRank).toDouble) }.sum / fs.size)
+    math.round(zipfAlpha(counts, 1)) must beEqualTo(7638L)
+    val middle      = counts.slice(9, 1000)
+    val alphaMiddle = zipfAlpha(middle, 10)
+    math.round(alphaMiddle) must beEqualTo(14864L)
+    val ratios = middle.zipWithIndex.map { case (f, i) => f / (alphaMiddle / (i + 10)) }
+    (math.round(ratios.min * 100), math.round(ratios.max * 100)) must beEqualTo((79L, 150L))
+    val (lx, ly) = (middle.indices.map(i => math.log(i + 10.0)), middle.map(f => math.log(f.toDouble)))
+    val (mlx, mly) = (lx.sum / lx.size, ly.sum / ly.size)
+    val slope = lx.zip(ly).map { case (x, y) => (x - mlx) * (y - mly) }.sum / lx.map(x => (x - mlx) * (x - mlx)).sum
+    math.round(slope * 100) must beEqualTo(-113L)
   }
 
   // 22-Natural-Language-Processing/ex_4
@@ -82,6 +114,37 @@ class Exercises22Spec extends Specification {
           scores.indexOf(scores.max) == a
         }
     } must beTrue
+    // as in the community answer: correct chunks of 300, 30 and 10 words, for Austen and for Abbott, with the character
+    // models of the answer (each word prefixed by a space, no smoothing, 1e-6 for an unseen character)
+    val texts = List(Text.words(AimaTestData.pride), Text.words(AimaTestData.flatland))
+    val heldOut = texts.map(t => t.takeRight(3000))
+    def charModel(n: Int, ws: List[String]): Map[String, Map[Char, Int]] =
+      ws.flatMap(w => (" " + w).sliding(n).filter(_.length == n).map(g => (g.init, g.last))).groupMapReduce(_._1)(g => Map(g._2 -> 1)) {
+        (m1, m2) => (m1.keySet ++ m2.keySet).map(c => c -> (m1.getOrElse(c, 0) + m2.getOrElse(c, 0))).toMap
+      }
+    def charScore(n: Int)(model: Map[String, Map[Char, Int]], ws: List[String]): Double =
+      ws.map { w =>
+        (" " + w).sliding(n).filter(_.length == n).map { g =>
+          model.get(g.init).flatMap(d => d.get(g.last).map(_.toDouble / d.values.sum)).filter(_ > 0).fold(math.log(1e-6))(math.log)
+        }.sum
+      }.sum
+    def correctChunks[M](models: List[M], score: (M, List[String]) => Double): List[(Int, Int)] =
+      List(300, 30, 10).map { size =>
+        val List(austen, abbott) = heldOut.zipWithIndex.map {
+          case (text, author) =>
+            (0 until 3000 by size).count { i =>
+              val chunk  = text.slice(i, i + size)
+              val scores = models.map(score(_, chunk))
+              scores.indexOf(scores.max) == author
+            }
+        }
+        (austen, abbott)
+      }
+    List(1 -> List((9, 7), (71, 58), (185, 163)), 2 -> List((10, 10), (89, 82), (232, 204)), 3 -> List((10, 10), (90, 89), (240, 215)))
+      .forall { case (n, expected) => correctChunks(texts.map(t => charModel(n, t.take(15000))), charScore(n)) == expected } must beTrue
+    val wordModels = texts.map(t => UnigramWordModel(t.take(15000)))
+    correctChunks[UnigramWordModel](wordModels, (m, ws) => ws.map(w => if (m(w) > 0) math.log(m(w)) else math.log(1e-6)).sum) must
+      beEqualTo(List((10, 10), (95, 77), (267, 197)))
   }
 
   // 22-Natural-Language-Processing/ex_5
