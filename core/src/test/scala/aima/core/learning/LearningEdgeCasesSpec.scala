@@ -50,7 +50,8 @@ class LearningEdgeCasesSpec extends Specification {
     }
     "break a tie of the plurality value at random" in {
       val tied = DataSet(List(example("T" -> "yes"), example("T" -> "no")), Nil, "T")
-      (1L to 20L).map(seed => DecisionTreeLearning(tied, new Random(seed)).classify(example())).toSet must_==
+      val random = new Random(19L)
+      List.fill(20)(DecisionTreeLearning(tied, random).classify(example())).toSet must_==
         Set("yes", "no")
     }
   }
@@ -127,7 +128,8 @@ class LearningEdgeCasesSpec extends Specification {
       NaiveBayes.discrete(branching)(example("A" -> "z", "B" -> "p")) must_== branching.targetValues.head
     }
     "predict the only class of the examples with Gaussian densities" in {
-      NaiveBayes.continuous(List((Vector(1.0), "c"), (Vector(2.0), "c")))(Vector(10.0)) must_== "c"
+      (NaiveBayes.continuous(List((Vector(1.0), "c"), (Vector(2.0), "c")))(Vector(10.0)) must_== "c") and
+        (NaiveBayes.continuous(List((Vector(1.0), "c")))(Vector(3.0)) must_== "c")
     }
   }
 
@@ -215,7 +217,7 @@ class LearningEdgeCasesSpec extends Specification {
       (v.nonEmpty must beTrue) and (v.forall(Hypotheses.isConsistent(positive, _)) must beTrue)
     }
     "find the empty determination without examples, and none for inconsistent ones" in {
-      (MinimalConsistentDet(Nil, List("A"), "T") must beSome(Set.empty[String])) and
+      (MinimalConsistentDet(Nil, List("A"), "T") must_== Some(Set.empty[String])) and
         (MinimalConsistentDet(List(Map("A" -> "a", "T" -> "x"), Map("A" -> "a", "T" -> "y")), List("A"), "T") must beNone)
     }
     "learn no clause without positive examples, and the clause of empty body without negative ones" in {
