@@ -38,7 +38,7 @@ class Exercises17Spec extends Specification {
     exact.values.sum must beCloseTo(1.0, 1e-9)
     world.states.forall(s => math.abs(exact.getOrElse(s, 0.0) - sampled.getOrElse(s, 0.0)) < 0.015) must beTrue
     // straight up and right (0.8^5) or around the bottom by four slips and a final move
-    exact((3, 2)) must beCloseTo(math.pow(0.8, 5) + math.pow(0.1, 4) * 0.8, 1e-12)
+    exact((4, 3)) must beCloseTo(math.pow(0.8, 5) + math.pow(0.1, 4) * 0.8, 1e-12)
     // as in the community answer, in the (column, row) coordinates of the book, from (1,1)
     world.states.map(s => s -> math.round(exact.getOrElse(s, 0.0) * 1e5)).toMap must beEqualTo(
       Map((1, 1) -> 2462L, (1, 2) -> 18054L, (1, 3) -> 2524L, (2, 1) -> 2824L, (2, 3) -> 6224L, (3, 1) -> 2627L,
