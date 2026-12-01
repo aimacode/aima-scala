@@ -1,6 +1,6 @@
 package aima.core.exercises
 
-import aima.core.nlp.{CYKParse, ChartParse, Grammar, ProbCNFGrammar}
+import aima.core.nlp.{CYKParse, ChartParse, Grammar, Phrase, ProbCNFGrammar, Tree, Word}
 import org.specs2.mutable.Specification
 
 /**
@@ -119,5 +119,111 @@ class Exercises23Spec extends Specification {
     parse.map(_._2) must beSome(beCloseTo(math.max(modalVerb, verbNoun), 1e-15))
     parse.map(_._1.words) must beSome(List("I", "can", "fish"))
     modalVerb must beGreaterThan(verbNoun)
+  }
+
+  import Exercises23Partial._
+
+  // 23-Natural-Language-For-Communication/ex_3
+  "ch23_ex3: which phrases the VP grammar generates, and the probability of 'is well well'" in {
+    val (g, p) = pcfg(List("0.1: VP -> Verb", "0.2: VP -> Copula Adjective", "0.5: VP -> Verb The Noun", "0.2: VP -> VP Adverb",
+      "1: The -> the", "0.5: Verb -> is", "0.5: Verb -> shoots", "0.8: Copula -> is", "0.2: Copula -> seems",
+      "0.5: Adjective -> unwell", "0.5: Adjective -> well", "0.5: Adverb -> well", "0.5: Adverb -> badly",
+      "0.6: Noun -> duck", "0.4: Noun -> well"))
+    def vp(s: String) = ChartParse.parses(g, Grammar.tokenize(s), "VP").map(_.tree).distinct
+    List("shoots the duck well well well", "seems the well well", "shoots the unwell well badly").map(s => vp(s).nonEmpty) must
+      beEqualTo(List(true, false, false))
+    val parses = vp("is well well")
+    parses.forall(_.words == List("is", "well", "well")) must beTrue
+    parses.size must beEqualTo(2)
+    parses.map(treeProbability(_, p)).sum must beCloseTo(0.2 * 0.2 * 0.1 * 0.5 * 0.5 * 0.5 + 0.2 * 0.2 * 0.8 * 0.5 * 0.5, 1e-12)
+  }
+
+  // 23-Natural-Language-For-Communication/ex_4
+  "ch23_ex4: which phrases the NP grammar with an empty AdjString generates, and the probability of 'the green green'" in {
+    val (g, p) = pcfg(List("0.6: NP -> Det AdjString Noun", "0.4: NP -> Det NounNounCompound", "0.5: AdjString -> Adj AdjString",
+      "0.5: AdjString -> ", "1: NounNounCompound -> Noun Noun", "0.8: Det -> the", "0.2: Det -> a", "0.5: Adj -> small",
+      "0.5: Adj -> green", "0.6: Noun -> village", "0.4: Noun -> green"))
+    def np(s: String) = ChartParse.parses(g, Grammar.tokenize(s), "NP").map(_.tree).distinct
+    List("a small green village", "a green green green", "a small village green").map(s => np(s).nonEmpty) must
+      beEqualTo(List(true, true, false))
+    val parses = np("the green green")
+    parses.forall(_.words == List("the", "green", "green")) must beTrue
+    parses.size must beEqualTo(2)
+    parses.map(treeProbability(_, p)).sum must beCloseTo(0.6 * 0.8 * (0.5 * 0.5 * 0.5) * 0.4 + 0.4 * 0.8 * 1 * 0.4 * 0.4, 1e-12)
+  }
+
+  // 23-Natural-Language-For-Communication/ex_6
+  "ch23_ex6: grammars of a^n b^n and of the palindromes of even length" in {
+    val lexicon = Grammar.lexiconOf("A" -> "a", "B" -> "b")
+    val anbn    = Grammar("anbn", Grammar.rulesOf("S" -> "A S B | A B"), lexicon)
+    val pal     = Grammar("pal", Grammar.rulesOf("S" -> "A S A | B S B | A A | B B"), lexicon)
+    val strings = (1 to 6).toList.flatMap(n => List.fill(n)(List("a", "b")).foldLeft(List(List.empty[String]))((acc, l) => for { s <- acc; c <- l } yield s :+ c))
+    strings.forall { s =>
+      val n      = s.size / 2
+      val isAnbn = s.size % 2 == 0 && s.indices.forall(i => s(i) == (if (i < n) "a" else "b"))
+      val isPal  = s.size % 2 == 0 && s == s.reverse
+      ChartParse.parses(anbn, s).nonEmpty == isAnbn && ChartParse.parses(pal, s).nonEmpty == isPal
+    } must beTrue
+  }
+
+  // 23-Natural-Language-For-Communication/ex_12
+  "ch23_ex12: subject-verb agreement accepts 'I smell the wumpus' and rejects 'I smells the wumpus'" in {
+    val g = Grammar(
+      "agree",
+      Grammar.rulesOf("S" -> "NP1 VP1 | NP3 VP3", "VP1" -> "Verb1 NP1 | Verb1 NP3", "VP3" -> "Verb3 NP1 | Verb3 NP3",
+        "NP3" -> "Article Noun"),
+      Grammar.lexiconOf("NP1" -> "I", "Verb1" -> "smell", "Verb3" -> "smells", "Article" -> "the", "Noun" -> "wumpus")
+    )
+    ChartParse.parses(g, Grammar.tokenize("I smell the wumpus")).size must beEqualTo(1)
+    ChartParse.parses(g, Grammar.tokenize("I smells the wumpus")).size must beEqualTo(0)
+    ChartParse.parses(g, Grammar.tokenize("the wumpus smells I")).size must beEqualTo(1)
+  }
+
+  // 23-Natural-Language-For-Communication/ex_15
+  "ch23_ex15: article-noun agreement: 'agents' and 'an agent' are noun phrases, 'agent' and 'an agents' are not" in {
+    val g = Grammar(
+      "E1",
+      Grammar.rulesOf("NP" -> "NounPl | ArticleSg NounSg | ArticleAny NounSg | ArticleAny NounPl"),
+      Grammar.lexiconOf("NounSg" -> "agent", "NounPl" -> "agents", "ArticleSg" -> "a | an", "ArticleAny" -> "the")
+    )
+    List("agents", "an agent", "agent", "an agents", "the agent", "the agents")
+      .map(s => ChartParse.parses(g, Grammar.tokenize(s), "NP").nonEmpty) must
+      beEqualTo(List(true, true, false, false, true, true))
+  }
+}
+
+/** Probabilistic grammars written as lines "p: X -> Y Z" (lowercase words are terminals) for the chart parser. */
+object Exercises23Partial {
+
+  def pcfg(lines: List[String]): (Grammar, Map[String, Double]) = {
+    val parsed = lines.map { line =>
+      val Array(p, rule) = line.split(": ", 2)
+      val Array(lhs, rhs) = rule.split(" -> ", -1) match {
+        case Array(l)    => Array(l, "")
+        case Array(l, r) => Array(l, r)
+        case other       => other.take(2)
+      }
+      (p.toDouble, lhs.trim, Grammar.tokenize(rhs))
+    }
+    val lexical = parsed.filter { case (_, _, syms) => syms.size == 1 && syms.head.head.isLower }
+    val rules   = parsed.filterNot(lexical.contains)
+    val grammar = Grammar(
+      "g",
+      rules.groupMap(_._2)(_._3),
+      lexical.groupMap(_._2)(_._3.head)
+    )
+    (grammar, parsed.map { case (p, lhs, syms) => s"$lhs -> ${syms.mkString(" ")}" -> p }.toMap)
+  }
+
+  /** The product of the probabilities of the rules of the tree. */
+  def treeProbability(tree: Tree, p: Map[String, Double]): Double = tree match {
+    case Phrase(label, List(Word(w))) if p.contains(s"$label -> $w") => p(s"$label -> $w")
+    case Phrase(label, children) =>
+      val labels = children.collect {
+        case Phrase(l, _) => l
+        case Word(w)      => w
+      }
+      p(s"$label -> ${labels.mkString(" ")}") * children.collect { case ph: Phrase => treeProbability(ph, p) }.product
+    case Word(_) => 1.0
   }
 }

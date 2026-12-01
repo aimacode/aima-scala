@@ -1,7 +1,16 @@
 package aima.core.exercises
 
 import aima.core.learning.knowledge.{Constant, FOILKnowledgeBase, HornClause, Literal, Substitution, Variable}
-import aima.core.logic.fol.{AtomicSentence, CNFConverter, FOLResolution, ForAll, Predicate, Constant => FOLConstant, Variable => FOLVariable}
+import aima.core.logic.fol.{
+  AtomicSentence,
+  CNFConverter,
+  FOLLiteral,
+  FOLResolution,
+  ForAll,
+  Predicate,
+  Constant => FOLConstant,
+  Variable => FOLVariable
+}
 import org.specs2.mutable.Specification
 
 /**
@@ -57,5 +66,34 @@ class Exercises19Spec extends Specification {
       if (next == derived) derived else derive(next)
     }
     derive(Set.empty) must beEqualTo(ancestors)
+  }
+
+  // 19-Knowledge-In-Learning/ex_5
+  "ch19_ex5: the given resolvents come from the chosen clauses C1 and C2" in {
+    def lit(name: String, args: List[aima.core.logic.fol.Term], positive: Boolean = true): FOLLiteral =
+      FOLLiteral(Predicate(name, args), positive)
+    val List(x, y, z, w, u, v) = List("x", "y", "z", "w", "u", "v").map(FOLVariable(_))
+    val (a, b)                 = (FOLConstant("A"), FOLConstant("B"))
+    def f(t: aima.core.logic.fol.Term): aima.core.logic.fol.Term = aima.core.logic.fol.Function("F", List(t))
+    def resolvesTo(c1: List[FOLLiteral], c2: List[FOLLiteral], c: List[FOLLiteral]): Boolean =
+      FOLResolution.resolvents(c1, c2, "1").map(FOLResolution.canonical).contains(FOLResolution.canonical(c))
+    resolvesTo(List(lit("P", List(a, b)), lit("R", List(z))), List(lit("R", List(w), positive = false)), List(lit("P", List(a, b)))) must
+      beTrue
+    resolvesTo(List(lit("Q", List(a, b))), List(lit("Q", List(x, y), positive = false), lit("P", List(x, y))), List(lit("P", List(a, b)))) must
+      beTrue
+    resolvesTo(
+      List(lit("P", List(x, y), positive = false), lit("Q", List(x, f(y)))),
+      List(lit("Q", List(u, v), positive = false), lit("P", List(u, v))),
+      List(lit("P", List(x, y), positive = false), lit("P", List(x, f(y))))
+    ) must beTrue
+  }
+
+  // 19-Knowledge-In-Learning/ex_7
+  "ch19_ex7: a binary predicate and five variables of the clause give 35 new literals" in {
+    val kb      = FOILKnowledgeBase(List(Literal("P", List(Constant("A"), Constant("B")))))
+    val head    = Literal("Target", List("a", "b", "c", "d", "e").map(Variable(_)))
+    val literals = kb.newLiterals(HornClause(head, Nil))
+    literals.size must beEqualTo(35)
+    literals.forall(_.args.exists(t => head.args.contains(t))) must beTrue
   }
 }

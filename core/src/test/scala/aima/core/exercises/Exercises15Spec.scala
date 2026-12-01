@@ -1,6 +1,15 @@
 package aima.core.exercises
 
-import aima.core.probability.temporal.{DynamicBayesNet, HiddenMarkovModel, KalmanFilter, Matrix, SliceNode, SliceParent}
+import aima.core.probability.temporal.{
+  DynamicBayesNet,
+  ForwardBackward,
+  HiddenMarkovModel,
+  KalmanFilter,
+  Matrix,
+  SliceNode,
+  SliceParent,
+  Viterbi
+}
 import aima.core.probability.{BayesNet, EliminationAsk, EnumerationAsk, Event, RandomVariable}
 import org.specs2.mutable.Specification
 
