@@ -184,6 +184,12 @@ class Exercises14Spec extends Specification {
     }
     val rainMarginal = states.zip(stationary).collect { case ((_, true), p) => p }.sum
     rainMarginal must beCloseTo(EnumerationAsk(rain, e, sprinklerNetwork)(true), 1e-9)
+    // as in the community answer
+    val table = List(List(0.6296, 0.0926, 0.2778, 0.0), List(0.4074, 0.1164, 0.0, 0.4762), List(0.2222, 0.0, 0.3856, 0.3922),
+      List(0.0, 0.0238, 0.1078, 0.8683))
+    matrix.flatten.zip(table.flatten).forall { case (a, b) => math.abs(a - b) < 1e-4 } must beTrue
+    stationary.zip(List(0.1424, 0.0324, 0.1780, 0.6472)).forall { case (a, b) => math.abs(a - b) < 1e-4 } must beTrue
+    math.round(rainMarginal * 10000) must beEqualTo(3204L)
   }
 
   import Exercises14Partial._
@@ -215,7 +221,9 @@ class Exercises14Spec extends Specification {
         val e: Event[Boolean] = List(u, v, w, x, y).zip(row).toMap
         math.abs(fullJoint(reversed, e) - fullJoint(net, e)) < 1e-12
       }
-      sameJoint && reversed.nodes.map(_.cpt.size).sum >= net.nodes.map(_.cpt.size).sum
+      sameJoint && reversed.nodes.map(_.cpt.size).sum >= net.nodes.map(_.cpt.size).sum &&
+      // as in the community answer
+      (net.nodes.map(_.cpt.size).sum, reversed.nodes.map(_.cpt.size).sum) == ((15, 27))
     }.forall(b => b) must beTrue
   }
 
@@ -285,6 +293,12 @@ class Exercises14Spec extends Specification {
       e <- List(Map.empty[RandomVariable[Boolean], Boolean]) ++ rows(2).map(r => others.zip(r).toMap)
     } yield math.abs(EnumerationAsk(q, e + (fever -> f), det)(true) - EnumerationAsk(q, e + (fever -> f), noisy)(true)) < 1e-12)
       .forall(b => b) must beTrue
+    // as in the community answer: inhibitor roots I_C and deterministic E_C = C & ~I_C
+    rows(3).forall { vs =>
+      val e: Event[Boolean] = causes.zip(vs).toMap
+      math.abs(EnumerationAsk(fever, e, det)(true) - EnumerationAsk(fever, e, noisy)(true)) < 1e-12
+    } must beTrue
+    EnumerationAsk(fever, Map(causes(0) -> true, causes(1) -> true, causes(2) -> false), det)(true) must beCloseTo(0.88, 1e-12)
   }
 
   // 14-Probabilistic-Reasoning/ex_11
@@ -351,6 +365,23 @@ class Exercises14Spec extends Specification {
     EliminationAsk(t, e, net)(true) must beCloseTo(enumerated, 1e-12)
     val (high, normal) = (0.1 * (1 - 0.3) * x, 0.9 * (1 - 0.05) * (1 - x))
     enumerated must beCloseTo(high / (high + normal), 1e-12)
+    // as in the community answer, with P(T) = 0.05 and FG depending on T: y does not appear in the posterior
+    def alarmNet(yFaulty: Double): BayesNet[Boolean] = BayesNet(List(
+      root(t, 0.05),
+      BayesNode.boolean(fg, List(t), Map(List(true) -> 0.3, List(false) -> 0.01)),
+      root(fa, 0.02),
+      BayesNode.boolean(g, List(t, fg), cptOf(2) {
+        case List(tv, fgv) => if (tv) (if (fgv) yFaulty else x) else 1 - (if (fgv) yFaulty else x)
+        case _             => 0.0
+      }),
+      BayesNode.boolean(alarm, List(g, fa), cptOf(2) {
+        case List(gv, fav) => if (!fav && gv) 1.0 else 0.0
+        case _             => 0.0
+      })
+    ))
+    val expected = 0.05 * 0.7 * x / (0.05 * 0.7 * x + 0.95 * 0.99 * (1 - x))
+    EnumerationAsk(t, e, alarmNet(y))(true) must beCloseTo(expected, 1e-12)
+    EnumerationAsk(t, e, alarmNet(0.9))(true) must beCloseTo(expected, 1e-12)
   }
 
   // 14-Probabilistic-Reasoning/ex_14
@@ -377,6 +408,32 @@ class Exercises14Spec extends Specification {
     posterior(1) must beCloseTo(0.0, 1e-15)
     posterior(3) must beCloseTo(0.0, 1e-15)
     posterior(2) must beCloseTo(1.0, 1e-12)
+    // as in the community answer: the table of P(M1 | N), with e/2 for each direction of error, on the telescopes of
+    // exercise 14.15 (e = 0.1, f = 0.05), out of focus seeing no star
+    val (e2, f2) = (0.1, 0.05)
+    val halfTable: Map[List[Int], Distribution[Int]] = (for { o <- List(0, 1); s <- List(1, 2, 3) } yield List(o, s) -> {
+      (0 to 4).map(m => m -> (if (o == 1) (if (m == 0) 1.0 else 0.0) else if (m == s) 1 - e2 else if (math.abs(m - s) == 1) e2 / 2 else 0.0)).toMap
+    }).toMap
+    val half = BayesNet[Int](List(
+      BayesNode[Int](n, Nil, Map(List.empty[Int] -> Map(1 -> 1.0 / 3, 2 -> 1.0 / 3, 3 -> 1.0 / 3))),
+      BayesNode[Int](focus(0), Nil, Map(List.empty[Int] -> Map(1 -> f2, 0 -> (1 - f2)))),
+      BayesNode[Int](focus(1), Nil, Map(List.empty[Int] -> Map(1 -> f2, 0 -> (1 - f2)))),
+      BayesNode[Int](counts(0), List(focus(0), n), halfTable),
+      BayesNode[Int](counts(1), List(focus(1), n), halfTable)
+    ))
+    val expectedTable = Map(
+      1 -> List(f2 + e2 / 2 * (1 - f2), (1 - e2) * (1 - f2), e2 / 2 * (1 - f2), 0.0, 0.0),
+      2 -> List(f2, e2 / 2 * (1 - f2), (1 - e2) * (1 - f2), e2 / 2 * (1 - f2), 0.0),
+      3 -> List(f2, 0.0, e2 / 2 * (1 - f2), (1 - e2) * (1 - f2), e2 / 2 * (1 - f2))
+    )
+    expectedTable.forall {
+      case (stars, row) =>
+        val pm = EnumerationAsk(counts(0), Map(n -> stars), half)
+        row.indices.forall(m => math.abs(pm.getOrElse(m, 0.0) - row(m)) < 1e-12)
+    } must beTrue
+    // as in the community answer: the numbers of stars compatible with M1 = 1 and M2 = 3
+    def possible(stars: Int, m: Int): Boolean = math.abs(m - stars) <= 1 || (if (stars <= 3) m == 0 else m <= stars - 3)
+    (0 to 10).filter(k => possible(k, 1) && possible(k, 3)).toList must beEqualTo(List(2, 4, 6, 7, 8, 9, 10))
   }
 
   // 14-Probabilistic-Reasoning/ex_19
@@ -410,6 +467,10 @@ class Exercises14Spec extends Specification {
 
   // 14-Probabilistic-Reasoning/ex_20
   "ch14_ex20: sampling by the cumulative distribution and by an alias table matches the distribution" in {
+    // as in the community answer
+    val (prob4, alias4) = aliasTable(Vector(0.1, 0.4, 0.2, 0.3))
+    prob4.zip(List(0.4, 1.0, 0.8, 0.4)).forall { case (a, b) => math.abs(a - b) < 1e-12 } must beTrue
+    alias4 must beEqualTo(Vector(3, 1, 3, 1))
     val p      = Vector(0.1, 0.25, 0.05, 0.4, 0.2)
     val random = new Random(1420L)
     val cdf    = p.scanLeft(0.0)(_ + _).drop(1)
@@ -455,6 +516,21 @@ class Exercises14Spec extends Specification {
     exact("loss") must beGreaterThan(exact("win"))
     val gibbs = GibbsAsk(bc, e, net, 20000, new Random(24L))
     outcomes.forall(o => math.abs(gibbs.getOrElse(o, 0.0) - exact(o)) < 0.03) must beTrue
+    // as in the community answer: its table of P(win | d), with P(loss | d) = P(win | -d)
+    val win = Map(-3 -> 0.05, -2 -> 0.1, -1 -> 0.2, 0 -> 0.35, 1 -> 0.5, 2 -> 0.7, 3 -> 0.85)
+    val answerTable: Map[List[String], Distribution[String]] = (for { x <- qualities; y <- qualities } yield {
+      val d = x.toInt - y.toInt
+      List(x, y) -> Map("win" -> win(d), "draw" -> (1 - win(d) - win(-d)), "loss" -> win(-d))
+    }).toMap
+    val answerNet = BayesNet[String](List(
+      BayesNode[String](qa, Nil, prior), BayesNode[String](qb, Nil, prior), BayesNode[String](qc, Nil, prior),
+      BayesNode[String](ab, List(qa, qb), answerTable), BayesNode[String](ac, List(qa, qc), answerTable),
+      BayesNode[String](bc, List(qb, qc), answerTable)
+    ))
+    val answer = EnumerationAsk(bc, e, answerNet)
+    outcomes.map(o => math.round(answer(o) * 1000)) must beEqualTo(List(290L, 251L, 460L))
+    List(qa, qb, qc).map(v => math.round(qualities.map(q => q.toInt * EnumerationAsk(v, e, answerNet)(q)).sum * 100)) must
+      beEqualTo(List(194L, 102L, 161L))
   }
 }
 
