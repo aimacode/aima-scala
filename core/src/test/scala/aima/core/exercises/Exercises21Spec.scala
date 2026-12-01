@@ -2,8 +2,10 @@ package aima.core.exercises
 
 import aima.core.learning.reinforcement.FourByThreeWorld.{Cell, Move}
 import aima.core.learning.reinforcement._
+import aima.core.mdp.{GridAction, MDP, ValueIteration}
 import org.specs2.mutable.Specification
 
+import scala.collection.mutable
 import scala.math.Ordering.Double.TotalOrdering
 import scala.util.Random
 
@@ -36,5 +38,282 @@ class Exercises21Spec extends Specification {
     farthest(adp.u) must beLessThan(0.1)
     farthest(td.u) must beLessThan(0.1)
     farthest(due.u) must beLessThan(0.1)
+  }
+
+  import Exercises21Partial._
+
+  // 21-Reinforcement-Learning/ex_3
+  "ch21_ex3: prioritized sweeping with few updates per step learns the utilities of full ADP" in {
+    val world = FourByThreeWorld.environment
+    val pi    = FourByThreeWorld.optimalPolicy
+    val full  = world.runTrials(new PassiveADPAgent[Cell, Move](pi, world.isTerminal, 1.0), PassiveADPAgentState[Cell, Move], 40, new Random(213L))
+    val swept = new PrioritizedSweeping(pi, world.isTerminal, 1.0, 5)
+    val random = new Random(213L)
+    (1 to 40).foreach { _ =>
+      @scala.annotation.tailrec
+      def trial(s: Cell): Unit = {
+        swept.perceive(s, world.reward(s))
+        if (!world.isTerminal(s)) trial(world.sample(s, pi(s), random))
+      }
+      trial(world.initialState)
+      swept.endTrial()
+    }
+    swept.updates must beLessThanOrEqualTo(5 * (swept.steps + 40))
+    List(Cell(1, 1), Cell(1, 2), Cell(1, 3), Cell(2, 3), Cell(3, 3)).forall { c =>
+      math.abs(swept.u.getOrElse(c, 0.0) - full.u.getOrElse(c, 0.0)) < 0.05
+    } must beTrue
+  }
+
+  // 21-Reinforcement-Learning/ex_6
+  "ch21_ex6: Q-learning on the observable vacuum world learns to clean both squares at once" in {
+    type V = (String, Boolean, Boolean)
+    val states: List[V] = for { l <- List("A", "B"); a <- List(false, true); b <- List(false, true) } yield (l, a, b)
+    def terminal(s: V): Boolean = !s._2 && !s._3
+    val env = RLEnvironment[V, String](
+      states,
+      ("A", true, true),
+      s => if (terminal(s)) Nil else List("Left", "Right", "Suck"),
+      (s, a) => List((a match {
+        case "Left"  => ("A", s._2, s._3)
+        case "Right" => ("B", s._2, s._3)
+        case _       => if (s._1 == "A") ("A", false, s._3) else ("B", s._2, false)
+      }, 1.0)),
+      s => if (terminal(s)) 1.0 else -0.1,
+      terminal
+    )
+    val random = new Random(216L)
+    val agent  = new QLearningAgent[V, String](env.actions, terminal, 0.9, 3, 2.0, random)
+    val starts = states.filterNot(terminal)
+    val learned = (0 until 400).foldLeft(QLearningAgentState[V, String]) { (st, i) =>
+      env.copy(initialState = starts(i % starts.size)).runTrial(agent, st, random)
+    }
+    starts.forall { start =>
+      @scala.annotation.tailrec
+      def walk(s: V, steps: Int): Int =
+        if (terminal(s) || steps > 3) steps
+        else agent.greedyAction(learned, s) match {
+          case Some(a) => walk(env.transition(s, a).head._1, steps + 1)
+          case None    => 100
+        }
+      walk(start, 0) <= 3
+    } must beTrue
+  }
+
+  // 21-Reinforcement-Learning/ex_7
+  "ch21_ex7: a linear function of x and y fits the utilities learned by direct estimation only with the goal in a corner" in {
+    val residuals = List((9, 9), (4, 4)).map { goal =>
+      val world  = new Grid10(goal, deterministic = false)
+      val policy = MDP.bestPolicy(world, ValueIteration(world, 1e-4))
+      val env    = world.environment
+      val agent  = new PassiveDUEAgent[(Int, Int), GridAction](policy, world.isTerminal, world.gamma)
+      val random = new Random(217L)
+      val starts = world.states.filterNot(world.isTerminal)
+      val learned = (1 to 150).foldLeft(PassiveDUEAgentState[(Int, Int)]) { (st, _) =>
+        env.copy(initialState = starts(random.nextInt(starts.size))).runTrial(agent, st, random)
+      }
+      val seen = learned.u.keys.toList
+      leastSquaresResidual(seen.map { case (x, y) => Vector(1.0, x.toDouble, y.toDouble) }, seen.map(learned.u)) / seen.size
+    }
+    residuals.head must beLessThan(residuals(1) / 4)
+  }
+
+  // 21-Reinforcement-Learning/ex_10
+  "ch21_ex10: the true utilities of deterministic 10x10 worlds, and their linear approximations" in {
+    val fits = List((9, 9), (4, 4)).map { goal =>
+      val world = new Grid10(goal, deterministic = true)
+      val u     = ValueIteration(world, 1e-10)
+      def distance(s: (Int, Int)): Int = math.abs(s._1 - goal._1) + math.abs(s._2 - goal._2)
+      // d steps of -0.04, the last of which also enters the goal
+      def geometric(d: Int): Double = (0 until d).map(t => math.pow(0.9, t.toDouble) * -0.04).sum + math.pow(0.9, d - 1.0)
+      val exact = world.states.filterNot(world.isTerminal).forall(s => math.abs(u(s) - geometric(distance(s))) < 1e-6)
+      val ys    = world.states.map(u)
+      val xy    = leastSquaresResidual(world.states.map { case (x, y) => Vector(1.0, x.toDouble, y.toDouble) }, ys)
+      val withDistance = leastSquaresResidual(
+        world.states.map { case (x, y) => Vector(1.0, x.toDouble, y.toDouble, distance((x, y)).toDouble, math.pow(0.9, distance((x, y)).toDouble)) },
+        ys
+      )
+      (exact, xy, withDistance)
+    }
+    fits.forall(_._1) must beTrue
+    fits.head._2 must beLessThan(fits(1)._2)
+    fits.forall { case (_, xy, withDistance) => withDistance < xy / 10 } must beTrue
+  }
+
+  // 21-Reinforcement-Learning/ex_11
+  "ch21_ex11: REINFORCE and PEGASUS improve on the uniform random policy of the 4x3 world" in {
+    val world     = aima.core.mdp.FourByThreeWorld(gamma = 0.9)
+    val random    = new Random(2111L)
+    val scenarios = List.fill(20)(Vector.fill(200)(random.nextDouble()))
+    def value(theta: Map[((Int, Int), GridAction), Double]): Double =
+      scenarios.map(rs => rollout(world, theta, rs)._1).sum / scenarios.size
+    val initial = value(Map.empty)
+    // REINFORCE: theta += alpha G_t grad log pi(a_t | s_t), on fresh episodes
+    val reinforce = (1 to 200).foldLeft(Map.empty[((Int, Int), GridAction), Double]) { (theta, _) =>
+      val (_, steps, rewards) = rollout(world, theta, Vector.fill(200)(random.nextDouble()))
+      steps.indices.foldLeft(theta) { (th, t) =>
+        val (s, k, probs) = steps(t)
+        val g             = rewards.drop(t).foldRight(0.0)((r, acc) => r + world.gamma * acc)
+        GridAction.all.indices.foldLeft(th) { (acc, j) =>
+          val key = (s, GridAction.all(j))
+          acc.updated(key, acc.getOrElse(key, 0.0) + 0.1 * g * ((if (j == k) 1.0 else 0.0) - probs(j)))
+        }
+      }
+    }
+    // PEGASUS: hill climbing on the value of the fixed scenarios
+    val (pegasus, best) = (1 to 80).foldLeft((Map.empty[((Int, Int), GridAction), Double], initial)) {
+      case ((theta, bestSoFar), _) =>
+        val s   = world.states(random.nextInt(world.states.size))
+        val a   = GridAction.all(random.nextInt(4))
+        val old = theta.getOrElse((s, a), 0.0)
+        val candidate = theta.updated((s, a), old + (if (random.nextDouble() < 0.5) 1.0 else -1.0))
+        val v         = value(candidate)
+        if (v > bestSoFar) (candidate, v) else (theta, bestSoFar)
+    }
+    value(reinforce) must beGreaterThan(initial + 0.1)
+    best must beGreaterThan(initial + 0.1)
+    value(pegasus) must beCloseTo(best, 1e-12)
+  }
+}
+
+/** The worlds, the agents and the fits of the exercises of chapter 21. */
+object Exercises21Partial {
+
+  /** Passive ADP with prioritized sweeping: the model is learned from the counts as in ADP, but each percept
+    * triggers at most k Bellman updates, on the states whose utilities may have changed the most.
+    */
+  final class PrioritizedSweeping[S, A](pi: Map[S, A], isTerminal: S => Boolean, gamma: Double, k: Int) {
+    val u: mutable.Map[S, Double]                 = mutable.Map.empty
+    private val r                                 = mutable.Map.empty[S, Double]
+    private val nsa                               = mutable.Map.empty[S, Int]
+    private val nsas                              = mutable.Map.empty[(S, S), Int]
+    private var previous: Option[S]               = None
+    var updates: Int                              = 0
+    var steps: Int                                = 0
+
+    private def p(s: S, t: S): Double = nsas.getOrElse((s, t), 0).toDouble / nsa.getOrElse(s, 1)
+
+    private def bellman(s: S): Double =
+      if (isTerminal(s)) r(s)
+      else r(s) + gamma * nsas.collect { case ((from, to), _) if from == s => p(s, to) * u.getOrElse(to, 0.0) }.sum
+
+    def perceive(s: S, reward: Double): Unit = {
+      if (!r.contains(s)) {
+        r(s) = reward
+        u(s) = reward
+      }
+      previous.foreach { prev =>
+        steps += 1
+        nsa(prev) = nsa.getOrElse(prev, 0) + 1
+        nsas((prev, s)) = nsas.getOrElse((prev, s), 0) + 1
+      }
+      val priority = mutable.Map[S, Double](previous.getOrElse(s) -> Double.PositiveInfinity)
+      var budget   = k
+      while (budget > 0 && priority.nonEmpty) {
+        val (x, _) = priority.maxBy(_._2)
+        priority -= x
+        val updated = bellman(x)
+        val delta   = math.abs(updated - u.getOrElse(x, 0.0))
+        u(x) = updated
+        updates += 1
+        budget -= 1
+        nsas.keys.collect { case (from, to) if to == x && from != x => from }.foreach { pred =>
+          val q = delta * p(pred, x)
+          if (q > 1e-12 && q > priority.getOrElse(pred, 0.0)) priority(pred) = q
+        }
+      }
+      previous = if (isTerminal(s)) None else Some(s)
+      ()
+    }
+
+    def endTrial(): Unit = previous = None
+
+    // the policy is fixed: the actions only matter through it
+    def action(s: S): Option[A] = pi.get(s)
+  }
+
+  /** A 10x10 world of reward -0.04 per step with one terminal square of +1, with the moves of the 4x3 world or
+    * deterministic ones; the reward of the goal comes on entering it.
+    */
+  final class Grid10(goal: (Int, Int), deterministic: Boolean) extends MDP[(Int, Int), GridAction] {
+    val states: List[(Int, Int)] = for { x <- (0 until 10).toList; y <- (0 until 10).toList } yield (x, y)
+    val initialState: (Int, Int) = (0, 0)
+    val gamma: Double            = 0.9
+    def actions(s: (Int, Int)): List[GridAction] = if (s == goal) Nil else GridAction.all
+    private def go(s: (Int, Int), d: GridAction): (Int, Int) = {
+      val next = d match {
+        case GridAction.Up    => (s._1, s._2 + 1)
+        case GridAction.Down  => (s._1, s._2 - 1)
+        case GridAction.Left  => (s._1 - 1, s._2)
+        case GridAction.Right => (s._1 + 1, s._2)
+      }
+      if (next._1 >= 0 && next._1 < 10 && next._2 >= 0 && next._2 < 10) next else s
+    }
+    def transition(s: (Int, Int), a: GridAction): List[((Int, Int), Double)] =
+      if (deterministic) List((go(s, a), 1.0))
+      else {
+        val sides = if (a == GridAction.Up || a == GridAction.Down) List(GridAction.Left, GridAction.Right)
+        else List(GridAction.Up, GridAction.Down)
+        ((a, 0.8) :: sides.map(d => (d, 0.1))).map { case (d, q) => (go(s, d), q) }.groupMapReduce(_._1)(_._2)(_ + _).toList
+      }
+    def reward(s: (Int, Int), a: GridAction, sPrime: (Int, Int)): Double = -0.04 + (if (sPrime == goal) 1.0 else 0.0)
+
+    /** The world for the passive agents, with the rewards in the states. */
+    def environment: RLEnvironment[(Int, Int), GridAction] =
+      RLEnvironment(states, initialState, actions, transition, s => if (s == goal) 1.0 else -0.04, isTerminal)
+  }
+
+  /** The residual sum of squares of the least-squares fit of ys on the rows of features. */
+  def leastSquaresResidual(rows: List[Vector[Double]], ys: List[Double]): Double = {
+    val n = rows.head.size
+    val a = Array.tabulate(n, n)((i, j) => rows.map(r => r(i) * r(j)).sum)
+    val b = Array.tabulate(n)(i => rows.zip(ys).map { case (r, y) => r(i) * y }.sum)
+    for (c <- 0 until n) {
+      val pivot = (c until n).maxBy(r => math.abs(a(r)(c)))
+      val (rowTmp, bTmp) = (a(c), b(c))
+      a(c) = a(pivot)
+      a(pivot) = rowTmp
+      b(c) = b(pivot)
+      b(pivot) = bTmp
+      for (r <- 0 until n if r != c) {
+        val factor = a(r)(c) / a(c)(c)
+        for (k <- c until n) a(r)(k) -= factor * a(c)(k)
+        b(r) -= factor * b(c)
+      }
+    }
+    val theta = Vector.tabulate(n)(i => b(i) / a(i)(i))
+    rows.zip(ys).map { case (r, y) => math.pow(r.zip(theta).map { case (x, t) => x * t }.sum - y, 2) }.sum
+  }
+
+  /** The discounted return of the softmax policy theta from (1, 1), drawing the actions and the outcomes from the
+    * fixed numbers rs (so that the estimate is deterministic, as in PEGASUS); also the steps, as (state, action
+    * index, action probabilities), and the rewards.
+    */
+  def rollout(
+      world: aima.core.mdp.FourByThreeWorld,
+      theta: Map[((Int, Int), GridAction), Double],
+      rs: Vector[Double]
+  ): (Double, Vector[((Int, Int), Int, Vector[Double])], Vector[Double]) = {
+    @scala.annotation.tailrec
+    def loop(s: (Int, Int), i: Int, t: Int, g: Double, discount: Double,
+             steps: Vector[((Int, Int), Int, Vector[Double])], rewards: Vector[Double])
+        : (Double, Vector[((Int, Int), Int, Vector[Double])], Vector[Double]) =
+      if (world.isTerminal(s) || t >= 60) (g, steps, rewards)
+      else {
+        val preferences = GridAction.all.map(a => theta.getOrElse((s, a), 0.0))
+        val top         = preferences.max
+        val weights     = preferences.map(p => math.exp(p - top))
+        val probs       = weights.map(_ / weights.sum).toVector
+        val pick        = rs(i % rs.size)
+        val k           = probs.scanLeft(0.0)(_ + _).drop(1).indexWhere(_ > pick) match {
+          case -1 => probs.size - 1
+          case j  => j
+        }
+        val outcomes = world.transition(s, GridAction.all(k))
+        val x        = rs((i + 1) % rs.size)
+        val next     = outcomes.zip(outcomes.map(_._2).scanLeft(0.0)(_ + _).drop(1)).find(_._2 > x).map(_._1._1).getOrElse(outcomes.last._1)
+        val reward   = world.reward(s, GridAction.all(k), next)
+        loop(next, i + 2, t + 1, g + discount * reward, discount * world.gamma, steps :+ ((s, k, probs)), rewards :+ reward)
+      }
+    loop(world.initialState, 0, 0, 0.0, 1.0, Vector.empty, Vector.empty)
   }
 }

@@ -1,6 +1,15 @@
 package aima.core.exercises
 
-import aima.core.learning.{DataSet, ExpectationMaximization, HiddenClassNaiveBayes, LinearRegression, NaiveBayes}
+import aima.core.learning.{
+  AdaBoost,
+  DataSet,
+  Ensembles,
+  ExpectationMaximization,
+  HiddenClassNaiveBayes,
+  LinearRegression,
+  NaiveBayes,
+  Restaurant
+}
 import org.specs2.mutable.Specification
 
 import scala.math.Ordering.Double.TotalOrdering
@@ -82,4 +91,56 @@ class Exercises20Spec extends Specification {
     counts.map(_ / candies.size) must beEqualTo(Vector(0.5, 0.5))
     newTheta(0) must beEqualTo(newTheta(1))
   }
+
+  import Exercises20Partial._
+
+  // 20-Learning-Probabilistic-Models/ex_1
+  "ch20_ex1: Bayesian learning from the candies concentrates on the hypothesis that made them" in {
+    val random = new Random(201L)
+    limes.indices.forall { i =>
+      val (posterior, lime) = bayesCandy(List.fill(100)(random.nextDouble() < limes(i))).last
+      posterior(i) > 0.9 && math.abs(posterior.sum - 1) < 1e-4 && math.abs(lime - limes(i)) < 0.05
+    } must beTrue
+  }
+
+  // 20-Learning-Probabilistic-Models/ex_2
+  "ch20_ex2: the MAP and the maximum-likelihood predictions approach the Bayesian one" in {
+    val random = new Random(202L)
+    limes.indices.forall { i =>
+      val data              = List.fill(100)(random.nextDouble() < limes(i))
+      val (posterior, lime) = bayesCandy(data).last
+      val map               = posterior.indexOf(posterior.max)
+      val nl                = data.count(b => b)
+      val logLikelihood = limes.map { q =>
+        (if (nl > 0) nl * math.log(q) else 0.0) + (if (data.size - nl > 0) (data.size - nl) * math.log(1 - q) else 0.0)
+      }
+      val ml = logLikelihood.indexOf(logLikelihood.max)
+      map == i && ml == i && math.abs(limes(map) - lime) < 0.05 && math.abs(limes(ml) - lime) < 0.05
+    } must beTrue
+  }
+
+  // 20-Learning-Probabilistic-Models/ex_5
+  "ch20_ex5: boosting naive Bayes on the restaurant data does not do worse than naive Bayes alone" in {
+    val restaurant = Restaurant.dataSet
+    val single     = DataSet.errorRate(NaiveBayes.discrete(restaurant), restaurant.examples, restaurant.target)
+    val weighted   = Ensembles.weightedLearner(NaiveBayes.discrete, new Random(205L))
+    val boosted    = AdaBoost(restaurant, (d, w) => weighted(d, w.toList), 5)
+    val boostedErr = DataSet.errorRate(boosted, restaurant.examples, restaurant.target)
+    single must beLessThan(0.5)
+    boostedErr must beLessThan(0.5)
+    boostedErr must beLessThanOrEqualTo(single)
+  }
+}
+
+/** The candy bags of chapter 20: the lime fraction and the prior of each hypothesis. */
+object Exercises20Partial {
+  val limes: List[Double]  = List(0.0, 0.25, 0.5, 0.75, 1.0)
+  val priors: List[Double] = List(0.1, 0.2, 0.4, 0.2, 0.1)
+
+  /** The posteriors of the hypotheses after each candy, and the probability that the next one is lime. */
+  def bayesCandy(data: List[Boolean]): List[(List[Double], Double)] =
+    data.scanLeft(priors) { (post, lime) =>
+      val unnormalized = post.zip(limes).map { case (p, q) => p * (if (lime) q else 1 - q) }
+      unnormalized.map(_ / unnormalized.sum)
+    }.tail.map(post => (post, post.zip(limes).map { case (p, q) => p * q }.sum))
 }

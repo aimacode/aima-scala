@@ -61,7 +61,12 @@ lazy val core = crossProject(JSPlatform, JVMPlatform)
     aimaData(
       Test,
       "AimaTestData",
-      Seq("iris" -> "iris.csv", "flatland" -> "EN-text/flatland.txt", "insurance" -> "insurance.bif")
+      Seq(
+        "iris"      -> "iris.csv",
+        "flatland"  -> "EN-text/flatland.txt",
+        "zola"      -> "EN-text/zola.txt",
+        "insurance" -> "insurance.bif"
+      )
     )
   )
   .jsSettings(scalafmtOnCompile := false)
