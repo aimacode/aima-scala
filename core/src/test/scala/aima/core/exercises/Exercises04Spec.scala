@@ -66,6 +66,8 @@ class Exercises04Spec extends Specification {
     successors(problem, local).forall(s => problem.value(s) <= problem.value(local)) must beTrue
     val solved = RandomRestartHillClimbing(problem.value)(problem, randomQueens, new Random(44L), restarts = 200)
     attackingPairs(solved) must beEqualTo(0)
+    // every state has 56 neighbours, as in the community answer
+    successors(problem, problem.initialState).size must beEqualTo(56)
   }
 
   // 4-Beyond-Classical-Search/ex_3
@@ -86,6 +88,11 @@ class Exercises04Spec extends Specification {
     val beliefs = reachableBeliefs(ErraticVacuumWorld.states.values.toSet)
     beliefs.size must beGreaterThan(1)
     beliefs.exists(_.forall(goal)) must beFalse
+    // as in the community answer: only three belief states are reachable
+    val all   = ErraticVacuumWorld.states.values.toSet
+    val left  = Set(1, 3, 5, 7).map(ErraticVacuumWorld.states)
+    val right = Set(2, 4, 6, 8).map(ErraticVacuumWorld.states)
+    beliefs must beEqualTo(Set(all, left, right))
   }
 
   // 4-Beyond-Classical-Search/ex_11
@@ -93,6 +100,8 @@ class Exercises04Spec extends Specification {
     val beliefs = reachableBeliefs(Set(1, 3, 5, 7).map(ErraticVacuumWorld.states))
     beliefs.size must beGreaterThan(1)
     beliefs.exists(_.forall(goal)) must beFalse
+    // two belief states, as in the community answer
+    beliefs must beEqualTo(Set(Set(1, 3, 5, 7).map(ErraticVacuumWorld.states), Set(2, 4, 6, 8).map(ErraticVacuumWorld.states)))
   }
 
   import Exercises04Partial._
@@ -130,6 +139,9 @@ class Exercises04Spec extends Specification {
       }
       .indexWhere(slipperyGoal)
     steps must beGreaterThanOrEqualTo(3)
+    // [Suck, L: Right, if State = 5 then L else Suck], as in the community answer
+    policy(start) must beEqualTo("Suck")
+    (policy(("A", false, true)), policy(("B", false, true))) must beEqualTo(("Right", "Suck"))
   }
 
   // 4-Beyond-Classical-Search/ex_7
@@ -144,6 +156,12 @@ class Exercises04Spec extends Specification {
       Exercises03Partial.aStar(problem, h, "").map(_.cost) == cost
     } must beTrue
     Exercises03Partial.bfs(new SensorlessVacuum(all.sorted)).map(_.size) must beSome(4)
+    // as in the community answer
+    hStar.values.toList.sorted must beEqualTo(List(0, 0, 1, 1, 2, 2, 3, 3))
+    h(all.sorted) must beEqualTo(3.0)
+    (1 to all.size).flatMap(all.combinations).count { belief =>
+      Exercises03Partial.bfs(new SensorlessVacuum(belief.sorted)).map(_.size.toDouble).contains(h(belief))
+    } must beEqualTo(95)
   }
 
   // 4-Beyond-Classical-Search/ex_15
@@ -185,6 +203,113 @@ class Exercises04Spec extends Specification {
     val actions = onlineDeepening(_ == ((1, -1)), n)
     actions.size must beLessThanOrEqualTo(n)
     actions.foldLeft((0, 0))(move) must beEqualTo((1, -1))
+    // online DFS only walks along the positive x axis, as in the community answer
+    (0 until 50).map(k => walk((0, 0), OnlineDFSAgentState[String, (Int, Int)], n - k)).toSet must
+      beEqualTo((0 until 50).map(x => (x, 0)).toSet)
+    // the complete agent visits (0, 0), (1, 0), (1, -1), as in the community answer: the walk without the steps
+    // walked back
+    val back = Map("right" -> "left", "left" -> "right", "up" -> "down", "down" -> "up")
+    val path = actions.foldLeft(List.empty[String]) {
+      case (a :: rest, b) if back(a) == b => rest
+      case (stack, b)                     => b :: stack
+    }
+    path.reverse.scanLeft((0, 0))(move) must beEqualTo(List((0, 0), (1, 0), (1, -1)))
+  }
+
+  // 4-Beyond-Classical-Search/ex_15
+  "ch04_ex15: on the scene of the figure the greedy walk to the vertex nearest the goal is 14% longer than the shortest" in {
+    val polygons = List(
+      List((1255.16, 585.992), (1073.1, 1214.09), (909.242, 585.992)),
+      List((1592.2, 792.758), (1716.1, 221.57), (1979.44, 470.551)),
+      List((1878.71, 672.465), (1878.71, 1491.73), (2402.12, 1491.73), (2402.12, 672.465)),
+      List((281.148, 26.1602), (281.148, 422.141), (1532.79, 422.141), (1532.79, 26.1602)),
+      List((221.973, 717.98), (656.637, 617.848), (893.313, 1136.71), (602.016, 1537.24), (146.875, 1127.61)),
+      List((2677.48, 444.898), (2679.76, 133.121), (2424.87, 5.67969), (2179.1, 151.328), (2179.1, 442.621),
+        (2461.29, 633.781)),
+      List((2661.84, 1505.6), (2807.69, 1350.64), (2734.77, 584.961), (2470.41, 1387.1)),
+      List((1590.6, 1537.33), (1809.38, 1309.44), (1280.67, 999.52), (1280.67, 1500.86))
+    ).map(vertices => ConvexPolygon(vertices.map { case (x, y) => Point(x, y) }))
+    val (s, g)   = (Point(165.02, 204.059), Point(2880.02, 1479.07))
+    val points   = g :: polygons.flatMap(_.vertices)
+    @scala.annotation.tailrec
+    def greedy(state: Point, path: List[Point]): List[Point] =
+      if (state == g || path.size > points.size) path.reverse
+      else {
+        val best = points.filter(q => q != state && PolygonNavigation.visible(polygons, state, q)).minBy(_.distance(g))
+        greedy(best, best :: path)
+      }
+    val path = greedy(s, List(s))
+    // as in the community answer: pentagon left and top vertices, quadrilateral top-left corner, top of the thin
+    // quadrilateral, G; about 3816 against 3344
+    path must beEqualTo(
+      List(s, Point(146.875, 1127.61), Point(602.016, 1537.24), Point(1590.6, 1537.33), Point(2661.84, 1505.6), g)
+    )
+    val length   = path.zip(path.tail).map { case (a, b) => a.distance(b) }.sum
+    val shortest = PolygonNavigation.shortestPath(polygons, s, g).map(_._2).getOrElse(Double.NaN)
+    (math.round(length), math.round(shortest)) must beEqualTo((3816L, 3344L))
+    math.round(100 * (length / shortest - 1)) must beEqualTo(14L)
+  }
+
+  // 4-Beyond-Classical-Search/ex_13
+  "ch04_ex13: the 3x3 maze with unknown internal walls has 12 places for a wall and 36864 belief-free states" in {
+    val squares = for { x <- (1 to 3).toList; y <- (1 to 3).toList } yield (x, y)
+    val edges = for {
+      a <- squares
+      b <- squares
+      if Ordering[(Int, Int)].lt(a, b) && math.abs(a._1 - b._1) + math.abs(a._2 - b._2) == 1
+    } yield (a, b)
+    edges.size must beEqualTo(12) // as in the community answer
+    BigInt(2).pow(edges.size) must beEqualTo(BigInt(4096)) // as in the community answer
+    squares.size * BigInt(2).pow(edges.size) must beEqualTo(BigInt(36864)) // as in the community answer
+    squares.size * BigInt(3).pow(edges.size) must beEqualTo(BigInt(4782969)) // as in the community answer
+    // the moves out of (1,1) that may be blocked by an internal wall
+    val openMoves = List((1, 0), (-1, 0), (0, 1), (0, -1)).filter(d => squares.contains((1 + d._1, 1 + d._2)))
+    (openMoves.size, 1 << openMoves.size) must beEqualTo((2, 4)) // as in the community answer
+  }
+
+  // 4-Beyond-Classical-Search/ex_14
+  "ch04_ex14: the depth-first contingency plan of the 3x3 maze with unknown walls has 706 leaves and 2989 nodes" in {
+    // as in the community answer: the depth-first contingency plan from (3,3) to (1,1) in the 3x3 maze with unknown
+    // internal walls, trying Left, Down, Right, Up, over all 2^12 wall configurations
+    val cells = for { x <- List(1, 2, 3); y <- List(1, 2, 3) } yield (x, y)
+    val edges = cells.filter(_._1 < 3).map(c => (c, (c._1 + 1, c._2))) ++ cells.filter(_._2 < 3).map(c => (c, (c._1, c._2 + 1)))
+    val moves = List((-1, 0), (0, -1), (1, 0), (0, 1))
+    def run(walls: Set[Set[(Int, Int)]]): (List[List[(Int, Int)]], Int) = {
+      def step(c: (Int, Int), m: (Int, Int)): (Int, Int) = (c._1 + m._1, c._2 + m._2)
+      def legal(c: (Int, Int)): List[(Int, Int)] =
+        moves.filter(m => cells.contains(step(c, m)) && !walls.contains(Set(c, step(c, m))))
+      var c        = (3, 3)
+      val visited  = mutable.Set(c)
+      var path     = List(c)
+      val percepts = mutable.ListBuffer(legal(c))
+      var n        = 0
+      var stuck    = false
+      while (c != ((1, 1)) && !stuck) {
+        legal(c).map(step(c, _)).find(!visited.contains(_)) match {
+          case Some(next) =>
+            c = next
+            visited += c
+            path = c :: path
+          case None =>
+            path = path.tail
+            if (path.isEmpty) stuck = true else c = path.head
+        }
+        if (!stuck) {
+          n += 1
+          percepts += legal(c)
+        }
+      }
+      (percepts.toList, n)
+    }
+    edges.size must beEqualTo(12)
+    val runs = (0 until 4096).toList.map { bits =>
+      run(edges.indices.filter(i => (bits >> i & 1) == 1).map(i => Set(edges(i)._1, edges(i)._2)).toSet)
+    }
+    val leaves = runs.map(_._1).toSet
+    val nodes  = leaves.flatMap(p => (0 to p.size).map(p.take))
+    leaves.map(_.head).size must beEqualTo(4)
+    (leaves.size, nodes.size) must beEqualTo((706, 2989))
+    runs.map(_._2).max must beEqualTo(14)
   }
 
   // 4-Beyond-Classical-Search/ex_12
