@@ -340,13 +340,13 @@ class Exercises07Spec extends Specification {
       case (k, n) =>
         val xs = (0 until n).toList.map(i => Symbol(s"X$i"))
         val binomial = (1 to k).foldLeft(1L)((acc, i) => acc * (n - k + i) / i)
-        val clauses = exactly(k, xs)
+        val clauses = exactlyK(k, xs)
         clauses.nonEmpty && models(xs).count(m => clauses.forall(_.exists(l => m(l.symbol) == l.positive))) == binomial
     } must beTrue
     // a 2 x 3 board where [1,1] and [1,2] were probed safe and each shows 1
     val List(x11, x12, x13, x21, x22, x23) = List("X11", "X12", "X13", "X21", "X22", "X23").map(Symbol(_))
     val kb: Set[Clause] = Set(Set(Literal(x11, positive = false)), Set(Literal(x12, positive = false))) ++
-      exactly(1, List(x21, x22)) ++ exactly(1, List(x13, x21, x22, x23))
+      exactlyK(1, List(x21, x22)) ++ exactlyK(1, List(x13, x21, x22, x23))
     DPLLSatisfiable.solve(kb + Set(Literal(x13))) must beNone
     DPLLSatisfiable.solve(kb + Set(Literal(x23))) must beNone
     DPLLSatisfiable.solve(kb + Set(Literal(x21))) must beSome
@@ -504,7 +504,7 @@ object Exercises07Partial {
     terms.find(t => !t.exists(l => t.contains(l.negated))).map(_.map(l => l.symbol -> l.positive).toMap)
 
   /** The clauses true exactly when k of the symbols are: at least k of any n - k + 1, at most k of any k + 1. */
-  def exactly(k: Int, xs: List[Symbol]): Set[Clause] = {
+  def exactlyK(k: Int, xs: List[Symbol]): Set[Clause] = {
     val atLeast = xs.combinations(xs.size - k + 1).map(_.map(Literal(_)).toSet)
     val atMost  = xs.combinations(k + 1).map(_.map(x => Literal(x, positive = false)).toSet)
     (atLeast ++ atMost).filter(_.nonEmpty).toSet
