@@ -129,5 +129,15 @@ class GameTheorySpec extends Specification {
       StrategicGames.dominantStrategy(tied) must beNone
       StrategicGames.pureNashEquilibria(tied, tied).size must beEqualTo(4)
     }
+    "eliminate neither of two equal strategies, even by weak dominance" in {
+      val tied: Payoff = Vector(Vector(1.0, 1.0), Vector(1.0, 1.0))
+      StrategicGames.iteratedDominance(tied, tied, strongly = false) must beEqualTo((List(0, 1), List(0, 1)))
+    }
+    "give a constant zero-sum game its constant as value, with mixed strategies that sum to 1" in {
+      val solution = StrategicGames.solveZeroSumGame(Vector(Vector(2.0, 2.0), Vector(2.0, 2.0)))
+      solution.value must beCloseTo(2.0, 1e-9)
+      solution.rowStrategy.sum must beCloseTo(1.0, 1e-9)
+      solution.columnStrategy.sum must beCloseTo(1.0, 1e-9)
+    }
   }
 }
