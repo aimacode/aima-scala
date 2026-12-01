@@ -2,11 +2,13 @@ package aima.core.exercises
 
 import aima.core.mdp.GridAction.{Right, Up}
 import aima.core.mdp.{
+  AlphaPlan,
   DecisionProcess,
   DynamicDecisionNetwork,
   FourByThreeWorld,
   GridAction,
   MDP,
+  PlanStep,
   POMDP,
   POMDPValueIteration,
   PolicyIteration,
@@ -55,6 +57,11 @@ class Exercises17Spec extends Specification {
     val sampled = frequencies(List.fill(20000)(simulate(world, plan, random)))
     exact.values.sum must beCloseTo(1.0, 1e-9)
     world.states.forall(s => math.abs(exact.getOrElse(s, 0.0) - sampled.getOrElse(s, 0.0)) < 0.015) must beTrue
+    // as in the community answer, in the coordinates of the book
+    val expected = Map((1, 1) -> 0.00854, (1, 2) -> 0.01076, (1, 3) -> 0.0826, (2, 1) -> 0.06883, (2, 3) -> 0.0181,
+      (3, 1) -> 0.01547, (3, 2) -> 0.0672, (3, 3) -> 0.2113, (4, 1) -> 0.01344, (4, 2) -> 0.49856, (4, 3) -> 0.0052)
+    exact.filter(_._2 > 0).keySet must beEqualTo(expected.keySet)
+    expected.forall { case (st, p) => math.abs(exact(st) - p) < 1e-12 } must beTrue
   }
 
   // 17-Making-Complex-Decision/ex_3
@@ -80,6 +87,21 @@ class Exercises17Spec extends Specification {
     occupancy.values.sum must beCloseTo(1.0, 1e-9)
     occupancy.values.forall(_ >= 0.0) must beTrue
     occupancy.forall { case (s, p) => math.abs(after.getOrElse(s, 0.0) - p) < 1e-6 } must beTrue
+    // as in the community answer: the policy selected, and 1/5 of the time in each of five squares, from (1,1)
+    val answerPolicy = MDP.bestPolicy(world, ValueIteration(world, 0.0001))
+    answerPolicy must beEqualTo(Map[(Int, Int), GridAction]((1, 1) -> Right, (2, 1) -> GridAction.Left, (3, 1) -> GridAction.Left,
+      (4, 1) -> GridAction.Down, (1, 2) -> Right, (3, 2) -> GridAction.Left, (1, 3) -> Right, (2, 3) -> GridAction.Left,
+      (3, 3) -> GridAction.Left))
+    def answerStep(d: Map[(Int, Int), Double]): Map[(Int, Int), Double] =
+      d.toList.flatMap { case (s, p) => world.transition(s, answerPolicy(s)).map { case (next, q) => (next, p * q) } }
+        .groupMapReduce(_._1)(_._2)(_ + _)
+    val fromStart = (1 to 5000).foldLeft(Map((1, 1) -> 1.0)) { (d, _) =>
+      val next = answerStep(d)
+      (d.keySet ++ next.keySet).map(s => s -> (d.getOrElse(s, 0.0) + next.getOrElse(s, 0.0)) / 2).toMap
+    }
+    world.states.forall { s =>
+      math.abs(fromStart.getOrElse(s, 0.0) - (if (List((1, 1), (2, 1), (1, 2), (1, 3), (2, 3)).contains(s)) 0.2 else 0.0)) < 1e-9
+    } must beTrue
   }
 
   // 17-Making-Complex-Decision/ex_7
@@ -269,6 +291,11 @@ class Exercises17Spec extends Specification {
     val coordination: Payoff = Vector(Vector(2.0, 0.0), Vector(0.0, 1.0))
     StrategicGames.pureNashEquilibria(coordination, coordination) must beEqualTo(List((0, 0), (1, 1)))
     StrategicGames.dominantStrategy(coordination) must beNone
+    // as in the community answer: in the prisoner's dilemma (rows and columns: testify, refuse) testify is dominant for
+    // both players, and (testify, testify) is the only Nash equilibrium
+    val (ali, bo): (Payoff, Payoff) = (Vector(Vector(-5.0, 0.0), Vector(-10.0, -1.0)), Vector(Vector(-5.0, -10.0), Vector(0.0, -1.0)))
+    (StrategicGames.dominantStrategy(ali), StrategicGames.dominantStrategy(bo.transpose)) must beEqualTo((Some(0), Some(0)))
+    StrategicGames.pureNashEquilibria(ali, bo) must beEqualTo(List((0, 0)))
   }
 
   // 17-Making-Complex-Decision/ex_19
@@ -297,6 +324,12 @@ class Exercises17Spec extends Specification {
     // the column strategy holds the even player to the same value
     val columnPayoff = payoff.transpose.map(_.map(-_))
     guarantees(columnPayoff, solution.columnStrategy, -solution.value) must beTrue
+    // as in the community answer: value 0, both players play [1/4: one; 1/2: two; 1/4: three]
+    payoff must beEqualTo(Vector(Vector(2.0, -3.0, 4.0), Vector(-3.0, 4.0, -5.0), Vector(4.0, -5.0, 6.0)))
+    solution.value must beCloseTo(0.0, 1e-7)
+    (solution.rowStrategy ++ solution.columnStrategy).zip(List(0.25, 0.5, 0.25, 0.25, 0.5, 0.25)).forall {
+      case (a, b) => math.abs(a - b) < 1e-6
+    } must beTrue
   }
 
   // 17-Making-Complex-Decision/ex_22
@@ -463,6 +496,30 @@ class Exercises17Spec extends Specification {
       val total    = weighted.map(_._2).sum
       weighted.map { case (s, p) => s -> p / total }.toMap
     }
+    // as in the community answer, with its sensor that tells one adjacent wall (observation 0) from two, wrong with
+    // probability 0.1, the states sorted
+    val noisy = DecisionProcess(POMDP[(Int, Int), GridAction, Int](
+      world.states,
+      GridAction.all,
+      List(0, 1),
+      (s, a) => if (world.isTerminal(s)) List((s, 1.0)) else world.transition(s, a),
+      (e, s) => if ((walls(s) == 1) == (e == 0)) 0.9 else 0.1,
+      s => world.terminals.getOrElse(s, -0.04),
+      0.95
+    ))
+    val sorted = world.states.sorted
+    val c1 = DynamicDecisionNetwork.updateBelief(noisy, b0, GridAction.Left, 0)
+    val c2 = DynamicDecisionNetwork.updateBelief(noisy, c1, GridAction.Left, 0)
+    sorted.map(c1).zip(List(9.0 / 137, 5.0 / 137, 9.0 / 137, 5.0 / 137, 5.0 / 137, 45.0 / 137, 45.0 / 137, 9.0 / 137, 1.0 / 274,
+      9.0 / 274, 0.0)).forall { case (x, y) => math.abs(x - y) < 1e-9 } must beTrue
+    sorted.map(c2).zip(List(9.0 / 445, 29.0 / 3115, 9.0 / 445, 37.0 / 623, 41.0 / 3115, 423.0 / 3115, 1863.0 / 3115, 243.0 / 3115,
+      1.0 / 12460, 117.0 / 1780, 0.0)).forall { case (x, y) => math.abs(x - y) < 1e-9 } must beTrue
+    // the probability 137/450 of the first observation
+    sorted.map { s1 =>
+      sorted.map(s => b0(s) * (if (world.isTerminal(s)) (if (s == s1) 1.0 else 0.0) else world.transition(s, GridAction.Left).collect {
+        case (t, p) if t == s1 => p
+      }.sum)).sum * (if (walls(s1) == 1) 0.9 else 0.1)
+    }.sum must beCloseTo(137.0 / 450, 1e-12)
     val b1 = DynamicDecisionNetwork.updateBelief(process, b0, GridAction.Left, 1)
     val b2 = DynamicDecisionNetwork.updateBelief(process, b1, GridAction.Left, 1)
     List((b1, bayes(b0)), (b2, bayes(bayes(b0)))).forall {
@@ -500,6 +557,21 @@ class Exercises17Spec extends Specification {
         envelope(x) >= (1 - x) * alpha(0) + x * alpha(1) - 0.1
       }
     } must beTrue
+    // as in the community answer: with gamma = 0.9 and epsilon = 1, Stay (0) and Go (1) only; U(1) - U(0) = 1, Go below
+    // b = 0.5 and Stay above, and the utilities approach U(0) = 6.5897, U(0.5) = 6.4826 within epsilon
+    val answerPomdp = pomdp.copy(gamma = 0.9)
+    val answerPlans = POMDPValueIteration(answerPomdp, 1.0)
+    def value(p: AlphaPlan[Int, Int], x: Double): Double = (1 - x) * p.alpha(0) + x * p.alpha(1)
+    def answerEnvelope(x: Double): Double = answerPlans.map(value(_, x)).max
+    def firstAction(x: Double): Option[Int] = answerPlans.maxBy(value(_, x)).plan match {
+      case PlanStep(a, _) => Some(a)
+      case _              => None
+    }
+    answerEnvelope(1.0) - answerEnvelope(0.0) must beCloseTo(1.0, 1e-6)
+    (0 until 50).forall(i => firstAction(i / 100.0).contains(1)) must beTrue
+    (51 to 100).forall(i => firstAction(i / 100.0).contains(0)) must beTrue
+    (6.5897 - answerEnvelope(0.0) > 0 && 6.5897 - answerEnvelope(0.0) < 1) must beTrue
+    (6.4826 - answerEnvelope(0.5) > 0 && 6.4826 - answerEnvelope(0.5) < 1) must beTrue
   }
 }
 
