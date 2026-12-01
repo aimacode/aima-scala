@@ -52,9 +52,9 @@ class Exercises20Spec extends Specification {
     // the expected utility to Ann of the optimal stopping policy for a bag of n candies
     def value(n: Int): Double = {
       val memo = scala.collection.mutable.Map.empty[(Int, Int), Double]
-      def v(cherries: Int, limes: Int): Double = memo.getOrElseUpdate((cherries, limes), {
+      def v(cherries: Int, limes: Int): Double = memo.get((cherries, limes)).getOrElse {
         val left = n - cherries - limes
-        if (left == 0) 0.0
+        val result = if (left == 0) 0.0
         else {
           val weights = prior.map { case (t, p) => t -> p * math.pow(t, limes.toDouble) * math.pow(1 - t, cherries.toDouble) }
           val pLime   = weights.map { case (t, w) => w * t }.sum / weights.values.sum
@@ -63,7 +63,9 @@ class Exercises20Spec extends Specification {
             (if (pLime < 1) (1 - pLime) * (ca + v(cherries + 1, limes)) else 0.0)
           math.max(sell, unwrap)
         }
-      })
+        memo((cherries, limes)) = result
+        result
+      }
       v(0, 0)
     }
     List(10, 16).forall(n => math.abs(value(n) - 2.5 * n) < 1e-9) must beTrue // as in the community answer: sell unopened
