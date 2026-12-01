@@ -160,6 +160,10 @@ class Exercises25Spec extends Specification {
     (stuck != goal && stuck._2 > 2) must beTrue // B stops above A
     plain.actions(stuck).forall(a => plain.value(plain.result(stuck, a)) < plain.value(stuck)) must beTrue
     HillClimbing(helped.value)(helped) must_== goal
+    // as in the community answer: B stops just above A, at potential 94.25
+    stuck must beEqualTo((-0.5, 2.5))
+    plain.defaultPotential(stuck) must beCloseTo(94.25, 1e-9)
+    plain.defaultPotential(start) must beCloseTo(196.04, 1e-9)
   }
 
   // 25-Robotics/ex_7
@@ -209,6 +213,43 @@ class Exercises25Spec extends Specification {
           }
       walk((0, 0), OnlineDFSAgentState[(Int, Int), (Int, Int)], 0) == ((7, 7))
     } must beTrue
+  }
+
+  // 25-Robotics/ex_10 (the controllers of the answer)
+  "ch25_ex10: in the cup the memoryless greedy controller goes back and forth, while replanning on the map takes 10 steps" in {
+    // as in the community answer: the cup of occupied cells, from (0, 2) to (4, 2)
+    val cup   = Set((1, 1), (2, 1), (2, 2), (2, 3), (1, 3))
+    val goal  = (4, 2)
+    val moves = List((1, 0), (-1, 0), (0, 1), (0, -1))
+    def inside(c: (Int, Int)): Boolean = c._1 >= 0 && c._1 < 5 && c._2 >= 0 && c._2 < 5
+    def free(c: (Int, Int)): List[(Int, Int)] = moves.map { case (dr, dc) => (c._1 + dr, c._2 + dc) }.filter(n => inside(n) && !cup(n))
+    def distance(c: (Int, Int)): Int = math.abs(c._1 - goal._1) + math.abs(c._2 - goal._2)
+    // memoryless and deterministic: a free neighbor closer to the goal, else the first free one
+    def greedy(c: (Int, Int)): (Int, Int) = free(c).find(n => distance(n) < distance(c)).getOrElse(free(c).head)
+    Iterator.iterate((0, 2))(greedy).take(1001).contains(goal) must beFalse
+    // the deliberate controller: plan by breadth-first search on the map, where the cells not yet sensed as occupied are
+    // taken as free, take one step, sense, replan
+    @scala.annotation.tailrec
+    def deliberate(state: (Int, Int), occupied: Set[(Int, Int)], steps: Int): Option[Int] =
+      if (state == goal) Some(steps)
+      else {
+        val known = occupied ++ moves.map { case (dr, dc) => (state._1 + dr, state._2 + dc) }.filter(n => inside(n) && cup(n))
+        @scala.annotation.tailrec
+        def bfs(frontier: List[(Int, Int)], parent: Map[(Int, Int), (Int, Int)]): Map[(Int, Int), (Int, Int)] = frontier match {
+          case Nil => parent
+          case c :: rest =>
+            val next = moves.map { case (dr, dc) => (c._1 + dr, c._2 + dc) }
+              .filter(n => inside(n) && !known(n) && !parent.contains(n) && n != state)
+            bfs(rest ++ next, parent ++ next.map(_ -> c))
+        }
+        val parent = bfs(List(state), Map.empty)
+        if (!parent.contains(goal)) None
+        else {
+          val first = Iterator.iterate(goal)(parent).find(c => parent(c) == state).get
+          deliberate(first, known, steps + 1)
+        }
+      }
+    deliberate((0, 2), Set.empty, 0) must beSome(10)
   }
 }
 
