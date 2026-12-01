@@ -55,7 +55,12 @@ class Exercises09Spec extends Specification {
     )
     FOLFCAsk(kb, atom("P", B)) must beSome
     FOLFCAsk(kb, atom("Q", A)) must beNone
-    boundedBC(kb, List(atom("P", B)), Map.empty, 0, 200).isLeft must beTrue
+    val goals = scala.collection.mutable.ListBuffer.empty[Predicate]
+    boundedBC(kb, List(atom("P", B)), Map.empty, 0, 200, goals += _).isLeft must beTrue
+    // depth-first backward chaining keeps rewriting P(B) into P(F(B)), P(F(F(B))), ...
+    goals(3) must beEqualTo(atom("P", f(f(f(B)))))
+    // as in the community answer: FC stops with these facts
+    saturate(kb).toSet must beEqualTo(Set(atom("P", A), atom("Q", B), atom("P", f(B)), atom("P", B)))
     // trying the second rule first, backward chaining proves P(B)
     FOLBCAsk(List(kb(1), kb(0), kb(2), kb(3)), atom("P", B)).headOption must beSome
   }
@@ -66,6 +71,25 @@ class Exercises09Spec extends Specification {
     val query = atom("Criminal", x)
     FOLBCAsk(crimeKB, query).headOption.map(Subst.term(_, x)) must beSome(West: Term)
     FOLFCAsk(crimeKB, query).map(Subst.term(_, x)) must beSome(West: Term)
+    // as in the community answer: the nonempty values of goals, in order, with "_" for the variables of the rules
+    def show(t: Term): String = t match {
+      case Variable(name) if name.contains("#") => "_"
+      case Function(name, args)                 => s"$name(${args.map(show).mkString(", ")})"
+      case other                                => other.toString
+    }
+    val log = scala.collection.mutable.ListBuffer.empty[List[String]]
+    recordingBC(crimeKB, query, goals => log += goals.map(g => s"${g.name}(${g.args.map(show).mkString(", ")})")).headOption must
+      beSome
+    log.toList must beEqualTo(List(
+      List("American(x)", "Weapon(_)", "Sells(x, _, _)", "Hostile(_)"),
+      List("Weapon(_)", "Sells(West, _, _)", "Hostile(_)"),
+      List("Missile(_)"),
+      List("Sells(West, M1, _)", "Hostile(_)"),
+      List("Missile(M1)", "Owns(Nono, M1)"),
+      List("Owns(Nono, M1)"),
+      List("Hostile(Nono)"),
+      List("Enemy(Nono, America)")
+    ))
   }
 
   // 9-Inference-In-First-Order-Logic/ex_18
@@ -93,6 +117,14 @@ class Exercises09Spec extends Specification {
     val (p, q) = (Variable("p"), Variable("q"))
     val barber = Exists(p, ForAll(q, AtomicSentence(atom("S", p, q)) <=> !AtomicSentence(atom("S", q, q))))
     refutable(CNFConverter(barber)) must beTrue
+    // as in the community answer: S(P, q) | S(q, q) and ~S(P, q) | ~S(q, q), with P the Skolem constant
+    val clauses = CNFConverter(barber)
+    clauses.size must beEqualTo(2)
+    val skolem = clauses.flatten.flatMap(_.atom.args).collectFirst { case c: Constant => c }.get
+    clauses.map(FOLResolution.canonical).toSet must beEqualTo(Set(
+      FOLResolution.canonical(List(FOLLiteral(atom("S", skolem, q)), FOLLiteral(atom("S", q, q)))),
+      FOLResolution.canonical(List(FOLLiteral(atom("S", skolem, q), positive = false), FOLLiteral(atom("S", q, q), positive = false)))
+    ))
     // without the biconditional the sentence is satisfiable
     refutable(CNFConverter(Exists(p, ForAll(q, AtomicSentence(atom("S", p, q)) ==> !AtomicSentence(atom("S", q, q)))))) must
       beFalse
@@ -101,11 +133,15 @@ class Exercises09Spec extends Specification {
   // 9-Inference-In-First-Order-Logic/ex_27
   "ch09_ex27: the head of a horse is the head of an animal, by resolution" in {
     refutable(CNFConverter(headOf("Horse"))) must beTrue
+    // as in the community answer: one clause for the premise, three for the negated conclusion
+    headClauses("Horse") must beEqualTo(Set("Animal(v) | ~Horse(v)", "~Animal(v) | ~HeadOf(Sk, v)", "HeadOf(Sk, Sk)", "Horse(Sk)"))
   }
 
   // 9-Inference-In-First-Order-Logic/ex_28
   "ch09_ex28: the head of a sheep is the head of an animal, by resolution" in {
     refutable(CNFConverter(headOf("Sheep"))) must beTrue
+    // as in the community answer
+    headClauses("Sheep") must beEqualTo(Set("Animal(v) | ~Sheep(v)", "~Animal(v) | ~HeadOf(Sk, v)", "HeadOf(Sk, Sk)", "Sheep(Sk)"))
   }
 
   // 9-Inference-In-First-Order-Logic/ex_7
@@ -155,6 +191,20 @@ class Exercises09Spec extends Specification {
     rewrite(atom("Q", plus(A, zero))) must beEqualTo(List(FOLLiteral(atom("Q", A))))
     rewrite(atom("Q", times(plus(B, zero), A))) must beEqualTo(List(FOLLiteral(atom("Q", times(B, A)))))
     rewrite(atom("Q", plus(A, B))) must beEqualTo(List(FOLLiteral(atom("Q", plus(A, B)))))
+    // as in the community answer: the derivatives, simplified as by the differentiation program of the answer
+    import Exercises09Algebra._
+    val v = Sym("x")
+    d(v * v - v) must beEqualTo(2 * v - 1)
+    d((v ** 3) + 2 * v) must beEqualTo(3 * (v ** 2) + 2)
+    d(v ** v) must beEqualTo(v * (v ** (v - 1)) + (v ** v) * log(v))
+    d(log(v * v)) must beEqualTo((2 * v) / (v ** 2))
+    List(v * v - v, (v ** 3) + 2 * v, (v + 1) / (v * v), log(v * v), v ** v, v - (-v), (v * 2) / (-(v * 2)), (v ** 2) / v).forall { e =>
+      List(0.7, 1.3, 2.5).forall { point =>
+        val h       = 1e-6
+        val numeric = (evaluate(e, point + h) - evaluate(e, point - h)) / (2 * h)
+        math.abs(evaluate(d(e), point) - numeric) <= math.max(1e-4 * math.abs(numeric), 1e-6)
+      }
+    } must beTrue
   }
 
   // 9-Inference-In-First-Order-Logic/ex_10
@@ -220,6 +270,25 @@ class Exercises09Spec extends Specification {
   // 9-Inference-In-First-Order-Logic/ex_12
   "ch09_ex12: depth-bounded backward chaining proves 5 <= 4 + 9 from the eight axioms" in {
     iterativeDeepening(leqKB(4, 5), atom("Leq", n(5), plus(n(4), n(9))), 5) must beSome
+    // as in the community answer: the three forward-chaining steps
+    val List(w, xv, yv, zv) = List("w", "x", "y", "z").map(Variable(_))
+    def leq(s: Term, t: Term): Predicate = atom("Leq", s, t)
+    val sums  = (List(leq(w, yv), leq(xv, zv)), leq(plus(w, xv), plus(yv, zv)))
+    val chain = (List(leq(xv, yv), leq(yv, zv)), leq(xv, zv))
+    val steps = List(
+      (sums, List(leq(n(0), n(4)), leq(n(5), n(9))), leq(plus(n(0), n(5)), plus(n(4), n(9)))),
+      (chain, List(leq(n(5), plus(n(5), n(0))), leq(plus(n(5), n(0)), plus(n(0), n(5)))), leq(n(5), plus(n(0), n(5)))),
+      (chain, List(leq(n(5), plus(n(0), n(5))), leq(plus(n(0), n(5)), plus(n(4), n(9)))), leq(n(5), plus(n(4), n(9))))
+    )
+    steps.forall {
+      case ((premises, conclusion), facts, expected) =>
+        premises.zip(facts).foldLeft(Option(Map.empty: Substitution)) { case (theta, (p, f)) => Unify.atoms(p, f, theta) }
+          .map(Subst.atom(_, conclusion))
+          .contains(expected)
+    } must beTrue
+    // the premises of the second step are instances of axioms 4 and 6
+    Unify(leq(xv, plus(xv, n(0))), leq(n(5), plus(n(5), n(0)))) must beSome
+    Unify(leq(plus(xv, yv), plus(yv, xv)), leq(plus(n(5), n(0)), plus(n(0), n(5)))) must beSome
   }
 
   // 9-Inference-In-First-Order-Logic/ex_13
@@ -245,6 +314,8 @@ class Exercises09Spec extends Specification {
     horses must containAllOf(List[Term](Constant("Bluebeard"), Constant("Charlie")))
     horses.forall(t => FOLFCAsk(horseKB, atom("Horse", t)).isDefined) must beTrue
     cut must beTrue
+    // as in the community answer: forward chaining finds exactly these two
+    saturate(horseKB).filter(_.name == "Horse").flatMap(_.args).toSet must beEqualTo(Set[Term](Constant("Bluebeard"), Constant("Charlie")))
   }
 
   // 9-Inference-In-First-Order-Logic/ex_20
@@ -266,6 +337,15 @@ class Exercises09Spec extends Specification {
     path.exists(ps => ps.zip(ps.drop(1)).forall {
       case (a, b) => searchKB.contains(DefiniteClause.fact(atom("Successor", Constant(a), Constant(b))))
     }) must beTrue
+    // as in the community answer, on the graph of the answer: the path S, A, C, G
+    val edges = List(("S", "A"), ("S", "B"), ("A", "C"), ("B", "C"), ("C", "G"), ("A", "D"))
+    val answerKB = edges.map { case (a, b) => DefiniteClause.fact(atom("Successor", Constant(a), Constant(b))) } ++ List(
+      DefiniteClause.fact(atom("Goal", Constant("G"))),
+      DefiniteClause(List(atom("Goal", x)), atom("Solve", x, Append.cons(x, Append.EmptyList))),
+      DefiniteClause(List(atom("Successor", x, y), atom("Solve", y, p)), atom("Solve", x, Append.cons(x, p)))
+    )
+    FOLBCAsk(answerKB, atom("Solve", Constant("S"), p)).headOption.map(t => toNames(Subst.term(t, p))) must
+      beSome(List("S", "A", "C", "G"))
   }
 
   // 9-Inference-In-First-Order-Logic/ex_23
@@ -275,6 +355,12 @@ class Exercises09Spec extends Specification {
     boundedFC(atom("Ancestor", mother(v), john), 5).map(Subst.term(_, v)) must beSome(john: Term)
     boundedFC(atom("Ancestor", mother(mother(v)), john), 5).map(Subst.term(_, v)) must beSome(john: Term)
     boundedFC(atom("Ancestor", mother(john), mother(mother(john))), 5) must beNone
+    // as in the community answer: (1) at once, (2) and (3) after one iteration, (3) with y unbound
+    boundedFC(atom("Ancestor", mother(v), john), 0) must beSome
+    boundedFC(atom("Ancestor", mother(mother(v)), john), 0) must beNone
+    boundedFC(atom("Ancestor", mother(mother(v)), john), 1).map(Subst.term(_, v)) must beSome(john: Term)
+    boundedFC(atom("Ancestor", mother(mother(mother(v))), mother(v)), 0) must beNone
+    boundedFC(atom("Ancestor", mother(mother(mother(v))), mother(v)), 1).map(Subst.term(_, v).isInstanceOf[Variable]) must beSome(true)
   }
 
   // 9-Inference-In-First-Order-Logic/ex_6
@@ -301,6 +387,15 @@ class Exercises09Spec extends Specification {
     val top = lattice.filter(node => lattice.forall(subsumes(node, _)))
     top.size must beEqualTo(1)
     top.head.args.forall(_.isInstanceOf[Variable]) must beTrue
+    // as in the community answer: the lattice of Employs(IBM, y) has four nodes, and the query Employs(x, Father(x))
+    // unifies only with the second sentence
+    val ibm      = Constant("IBM")
+    val employs  = atom("Employs", ibm, y)
+    List(atom("Employs", x, y), employs, atom("Employs", x, x), atom("Employs", ibm, ibm)).forall(n => Unify(n, employs).isDefined) must
+      beTrue
+    val query = atom("Employs", x, Function("Father", List(x)))
+    Unify(query, base) must beNone
+    Unify(query, employs).map(t => List(x, y).map(Subst.term(t, _))) must beSome(List[Term](ibm, Function("Father", List(ibm))))
   }
 }
 
@@ -357,18 +452,20 @@ object Exercises09Spec {
       goals: List[Predicate],
       theta: Substitution,
       depth: Int,
-      bound: Int
+      bound: Int,
+      trace: Predicate => Unit = _ => ()
   ): Either[Int, Option[Substitution]] = goals match {
     case Nil                 => Right(Some(theta))
     case _ if depth > bound => Left(depth)
     case first :: rest =>
       val goal = Subst.atom(theta, first)
+      trace(goal)
       kb.zipWithIndex.foldLeft[Either[Int, Option[Substitution]]](Right(None)) {
         case (Right(None), (clause, i)) =>
           val standardized = clause.standardize(s"$depth.$i")
           Unify.atoms(standardized.conclusion, goal, Some(theta)) match {
             case None    => Right(None)
-            case Some(t) => boundedBC(kb, standardized.premises ++ rest, t, depth + 1, bound)
+            case Some(t) => boundedBC(kb, standardized.premises ++ rest, t, depth + 1, bound, trace)
           }
         case (done, _) => done
       }
@@ -382,6 +479,58 @@ object Exercises09Spec {
     val goal = Predicate("Goal", Nil)
     FOLResolution(clauses.map(_ :+ FOLLiteral(goal)), List(goal))
   }
+
+  /** The facts of the KB saturated by forward chaining: the rules applied to the facts, as FOL-FC-ASK does, until no
+    * new sentence is inferred that does not unify with a known one.
+    */
+  def saturate(kb: List[DefiniteClause]): List[Predicate] = {
+    @scala.annotation.tailrec
+    def loop(facts: List[Predicate], round: Int): List[Predicate] = {
+      val inferred = for {
+        (rule, i) <- kb.zipWithIndex.filter(_._1.premises.nonEmpty)
+        standardized = rule.standardize(s"s$round.$i")
+        theta <- FOLFCAsk.matches(standardized.premises, facts, Map.empty)
+      } yield Subst.atom(theta, standardized.conclusion)
+      val added = inferred.foldLeft(List.empty[Predicate]) { (acc, q) =>
+        if ((facts ++ acc).exists(f => Unify(q, f).isDefined)) acc else acc :+ q
+      }
+      if (added.isEmpty) facts else loop(facts ++ added, round + 1)
+    }
+    loop(kb.filter(_.premises.isEmpty).map(_.conclusion), 0)
+  }
+
+  /** The backward chaining of FOL-BC-ASK, calling record with the goals of each AND step with a substitution. */
+  def recordingBC(kb: List[DefiniteClause], query: Predicate, record: List[Predicate] => Unit): LazyList[Substitution] = {
+    def or(goal: Predicate, theta: Substitution, id: String): LazyList[Substitution] =
+      LazyList.from(FOLBCAsk.fetchRulesForGoal(kb, goal).zipWithIndex).flatMap {
+        case (rule, i) =>
+          val standardized = rule.standardize(s"$id.$i")
+          and(standardized.premises, Unify.atoms(standardized.conclusion, goal, Some(theta)), s"$id.$i")
+      }
+    def and(goals: List[Predicate], theta: Option[Substitution], id: String): LazyList[Substitution] = theta match {
+      case None => LazyList.empty
+      case Some(th) =>
+        goals match {
+          case Nil => LazyList(th)
+          case first :: rest =>
+            record(goals.map(Subst.atom(th, _)))
+            or(Subst.atom(th, first), th, s"$id/${rest.size}").flatMap(t => and(rest, Some(t), id))
+        }
+    }
+    or(query, Map.empty, "0")
+  }
+
+  /** The clauses of the head exercise, with the variables named v and the Skolem constants Sk. */
+  def headClauses(kind: String): Set[String] =
+    CNFConverter(headOf(kind)).map { clause =>
+      def rename(t: Term): Term = t match {
+        case _: Variable                         => Variable("v")
+        case Constant(name) if name.startsWith("SK") => Constant("Sk")
+        case Function(name, args)                => Function(name, args.map(rename))
+        case other                               => other
+      }
+      clause.map(l => FOLLiteral(Predicate(l.atom.name, l.atom.args.map(rename)), l.positive).toString).sorted.mkString(" | ")
+    }.toSet
 
   /** "Animals are X" and the negation of "the head of an X is the head of an animal". */
   def headOf(kind: String): List[FOLSentence] = {
@@ -540,5 +689,116 @@ object Exercises09Parity {
         loop((facts ++ derived).distinctBy(p => FOLResolution.canonical(List(FOLLiteral(p)))), round + 1)
     }
     loop(List(atom("Ancestor", Function("Mother", List(x)), x)), 0)
+  }
+}
+
+/** The symbolic differentiation of the answer of exercise 9.21: DIFF and its simplification SIMP, on expressions whose
+  * operations on two numbers are carried out at once, as in the program of the answer.
+  */
+object Exercises09Algebra {
+  sealed trait Ex {
+    def +(o: Ex): Ex  = Exercises09Algebra.op("+", this, o)
+    def -(o: Ex): Ex  = Exercises09Algebra.op("-", this, o)
+    def *(o: Ex): Ex  = Exercises09Algebra.op("*", this, o)
+    def /(o: Ex): Ex  = Exercises09Algebra.op("/", this, o)
+    def **(o: Ex): Ex = Exercises09Algebra.op("**", this, o)
+    def unary_- : Ex = this match {
+      case Num(n) => Num(-n)
+      case _      => Op("-", List(this))
+    }
+  }
+  final case class Num(n: Double) extends Ex
+  final case class Sym(name: String) extends Ex
+  final case class Op(name: String, args: List[Ex]) extends Ex
+
+  import scala.language.implicitConversions
+
+  implicit def number(n: Int): Ex = Num(n.toDouble)
+
+  def op(name: String, a: Ex, b: Ex): Ex = (a, b) match {
+    case (Num(x), Num(y)) =>
+      Num(name match {
+        case "+" => x + y
+        case "-" => x - y
+        case "*" => x * y
+        case "/" => x / y
+        case _   => math.pow(x, y)
+      })
+    case _ => Op(name, List(a, b))
+  }
+
+  def log(e: Ex): Ex = Op("log", List(e))
+
+  def diff(y: Ex, x: Ex): Ex =
+    if (y == x) Num(1)
+    else
+      y match {
+        case Op(o, args) =>
+          val (u, v) = (args.head, args.last)
+          o match {
+            case "+"                     => diff(u, x) + diff(v, x)
+            case "-" if args.size == 1   => -diff(u, x)
+            case "-"                     => diff(u, x) - diff(v, x)
+            case "*"                     => u * diff(v, x) + v * diff(u, x)
+            case "/"                     => (v * diff(u, x) - u * diff(v, x)) / (v * v)
+            case "**" if v.isInstanceOf[Num] => v * (u ** (v - 1)) * diff(u, x)
+            case "**"                    => v * (u ** (v - 1)) * diff(u, x) + (u ** v) * log(u) * diff(v, x)
+            case _                       => diff(u, x) / u
+          }
+        case _ => Num(0)
+      }
+
+  private def isZero(e: Ex): Boolean = e == Num(0)
+  private def isOne(e: Ex): Boolean  = e == Num(1)
+
+  def simp(e: Ex): Ex = e match {
+    case Op(o, raw) =>
+      val args   = raw.map(simp)
+      val (u, v) = (args.head, args.last)
+      def neg(t: Ex): Ex = -t
+      val simplified: Option[Ex] = o match {
+        case "+" =>
+          if (isZero(v)) Some(u) else if (isZero(u)) Some(v) else if (u == v) Some(Num(2) * u)
+          else if (u == neg(v) || v == neg(u)) Some(Num(0)) else None
+        case "-" if args.size == 1 =>
+          u match {
+            case Num(n)                            => Some(Num(-n))
+            case Op("-", List(inner))              => Some(inner)
+            case _                                 => None
+          }
+        case "-" =>
+          if (isZero(v)) Some(u) else if (isZero(u)) Some(neg(v)) else if (u == v) Some(Num(0))
+          else if (u == neg(v) || v == neg(u)) Some(Num(2) * u) else None
+        case "*" =>
+          if (isZero(u) || isZero(v)) Some(Num(0)) else if (isOne(u)) Some(v) else if (isOne(v)) Some(u)
+          else if (u == v) Some(u ** 2) else None
+        case "/" =>
+          if (isZero(u)) Some(Num(0)) else if (isZero(v)) Some(Sym("Undefined")) else if (u == v) Some(Num(1))
+          else if (u == neg(v) || v == neg(u)) Some(Num(-1)) else None
+        case "**" =>
+          if (isZero(u)) Some(Num(0)) else if (isZero(v)) Some(Num(1)) else if (isOne(u)) Some(Num(1)) else if (isOne(v)) Some(u) else None
+        case _ => if (isOne(u)) Some(Num(0)) else None
+      }
+      simplified.getOrElse(Op(o, args))
+    case other => other
+  }
+
+  def d(y: Ex): Ex = simp(diff(y, Sym("x")))
+
+  def evaluate(e: Ex, x: Double): Double = e match {
+    case Num(n)                 => n
+    case Sym(_)                 => x
+    case Op("log", List(a))     => math.log(evaluate(a, x))
+    case Op("-", List(a))       => -evaluate(a, x)
+    case Op(o, List(a, b)) =>
+      val (p, q) = (evaluate(a, x), evaluate(b, x))
+      o match {
+        case "+" => p + q
+        case "-" => p - q
+        case "*" => p * q
+        case "/" => p / q
+        case _   => math.pow(p, q)
+      }
+    case _ => Double.NaN
   }
 }
