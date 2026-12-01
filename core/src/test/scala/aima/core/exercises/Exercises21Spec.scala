@@ -126,10 +126,12 @@ class Exercises21Spec extends Specification {
       // d steps of -0.04, the last of which also enters the goal
       def geometric(d: Int): Double = (0 until d).map(t => math.pow(0.9, t.toDouble) * -0.04).sum + math.pow(0.9, d - 1.0)
       val exact = world.states.filterNot(world.isTerminal).forall(s => math.abs(u(s) - geometric(distance(s))) < 1e-6)
-      val ys    = world.states.map(u)
-      val xy    = leastSquaresResidual(world.states.map { case (x, y) => Vector(1.0, x.toDouble, y.toDouble) }, ys)
+      // the fits are on the nonterminal states, whose utility is that of the path to the goal
+      val states = world.states.filterNot(world.isTerminal)
+      val ys     = states.map(u)
+      val xy     = leastSquaresResidual(states.map { case (x, y) => Vector(1.0, x.toDouble, y.toDouble) }, ys)
       val withDistance = leastSquaresResidual(
-        world.states.map { case (x, y) => Vector(1.0, x.toDouble, y.toDouble, distance((x, y)).toDouble, math.pow(0.9, distance((x, y)).toDouble)) },
+        states.map { case (x, y) => Vector(1.0, x.toDouble, y.toDouble, distance((x, y)).toDouble, math.pow(0.9, distance((x, y)).toDouble)) },
         ys
       )
       (exact, xy, withDistance)
