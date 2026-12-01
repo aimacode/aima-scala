@@ -57,6 +57,13 @@ class Exercises06Spec extends Specification {
         letters.distinct.size == 6 && two + two == four && s("T") != 0 && s("F") != 0
       case None => false
     } must beTrue
+    // the puzzle has 7 solutions, among them 734 + 734 = 1468, as in the community answer
+    val solutions = (0 to 9).toList.combinations(6).flatMap(_.permutations).collect {
+      case List(t, w, o, f, u, r) if t != 0 && f != 0 && 2 * (100 * t + 10 * w + o) == 1000 * f + 100 * o + 10 * u + r =>
+        100 * t + 10 * w + o
+    }.toList.sorted
+    solutions must beEqualTo(List(734, 765, 836, 846, 867, 928, 938))
+    solvers.flatten.forall(s => solutions.contains(100 * s("T") + 10 * s("W") + s("O"))) must beTrue
   }
 
   // 6-Constraint-Satisfaction-Problems/ex_7
@@ -66,15 +73,32 @@ class Exercises06Spec extends Specification {
       BacktrackingSearch(csp, minimumRemainingValues[String, Int], domainOrder[String, Int], forwardChecking[String, Int])
     val solution = solve(zebra)
     solution.exists(zebra.isSolution) must beTrue
+    // the Japanese owns the zebra and the Norwegian drinks water, as in the community answer
+    solution.map(s => List("Zebra", "Japanese", "Water", "Norwegian", "Blue").map(s)) must beSome(List(5, 5, 1, 1, 2))
     solution.toList.flatten.forall {
       case (variable, value) => solve(zebra.withDomain(variable, zebra.domainOf(variable).filterNot(_ == value))).isEmpty
     } must beTrue
+  }
+
+  /** The domains of Australia colored with R, G and B after the assignment and the revisions of SA, NT, NSW and Q
+    * against their neighbors, in the order of the community answer.
+    */
+  def reviseInOrder(assignment: (String, String)*): Map[String, String] = {
+    val start = MapColoring.australiaRegions.map(v => v -> "RGB").toMap ++ assignment
+    List("SA" -> "WA", "SA" -> "V", "NT" -> "WA", "NT" -> "SA", "NSW" -> "V", "NSW" -> "SA", "Q" -> "SA", "Q" -> "NT",
+      "Q" -> "NSW").foldLeft(start) {
+      case (domains, (xi, xj)) => domains.updated(xi, domains(xi).filter(x => domains(xj).exists(_ != x)))
+    }
   }
 
   // 6-Constraint-Satisfaction-Problems/ex_11
   "ch06_ex11: AC-3 detects that WA = green and V = red cannot be extended" in {
     val csp = MapColoring.australia().withDomain("WA", List("green")).withDomain("V", List("red"))
     AC3(csp) must beNone
+    // as in the community answer: the revisions in the order of the answer empty Q
+    reviseInOrder("WA" -> "G", "V" -> "R") must beEqualTo(
+      Map("SA" -> "B", "WA" -> "G", "NT" -> "R", "Q" -> "", "NSW" -> "G", "V" -> "R", "T" -> "RGB")
+    )
   }
 
   // 6-Constraint-Satisfaction-Problems/ex_12
@@ -83,6 +107,10 @@ class Exercises06Spec extends Specification {
     AC3(csp) must beNone
     // while WA = red and V = red can
     AC3(MapColoring.australia().withDomain("WA", List("red")).withDomain("V", List("red"))) must beSome
+    // as in the community answer: the revisions in the order of the answer empty Q
+    reviseInOrder("WA" -> "R", "V" -> "B") must beEqualTo(
+      Map("SA" -> "G", "WA" -> "R", "NT" -> "B", "Q" -> "", "NSW" -> "R", "V" -> "B", "T" -> "RGB")
+    )
   }
 
   // 6-Constraint-Satisfaction-Problems/ex_14
@@ -132,6 +160,12 @@ class Exercises06Spec extends Specification {
       val tooMany = BacktrackingSearch(knights(n, best + 1), firstUnassignedVariable[Int, Int], domainOrder[Int, Int], forwardChecking[Int, Int])
       fits.exists(knights(n, best).isSolution) && tooMany.isEmpty
     } must beTrue
+    // ceil(n^2 / 2) for n >= 3, and all 4 squares for n = 2, as in the community answer
+    def most(n: Int): Int = (0 until (1 << (n * n))).iterator.map { mask =>
+      val set = (0 until n * n).filter(s => (mask & (1 << s)) != 0)
+      if (set.forall(a => set.forall(b => !knightAttacks(n, a, b)))) set.size else 0
+    }.max
+    List(2, 3, 4).map(most) must beEqualTo(List(4, 5, 8))
   }
 
   // 6-Constraint-Satisfaction-Problems/ex_3
@@ -214,6 +248,14 @@ class Exercises06Spec extends Specification {
       acc.flatMap(a => chain.domainOf(v).find(x => chain.isConsistent(v, x, a)).map(x => a.updated(v, x)))
     }
     naive must beNone
+    // as in the community answer, on the chain with A in {2, 1}, B in {1, 2} and C = 1
+    val mirror = CSP[String, Int](
+      List("A", "B", "C"),
+      Map("A" -> List(2, 1), "B" -> List(1, 2), "C" -> List(1)),
+      Map("A" -> List("B"), "B" -> List("A", "C"), "C" -> List("B")),
+      (_, a, _, b) => a != b
+    )
+    TreeCSPSolver(mirror) must beSome(Map("A" -> 1, "B" -> 2, "C" -> 1))
   }
 
   // 6-Constraint-Satisfaction-Problems/ex_19
@@ -235,6 +277,12 @@ class Exercises06Spec extends Specification {
       isForest(vertices, edges, cut) && cut.size == minimum
     } must beTrue
     cycleCutset(MapColoring.australiaRegions, MapColoring.australiaBorders) must beEqualTo(Set("SA"))
+    // as in the community answer: Australia, the complete graph of 5 vertices and two triangles
+    val complete  = for { i <- (0 until 5).toList; j <- (i + 1 until 5).toList } yield (i.toString, j.toString)
+    val triangles = List("0" -> "1", "1" -> "2", "2" -> "0", "3" -> "4", "4" -> "5", "5" -> "3")
+    List(MapColoring.australiaBorders, complete, triangles).map { edges =>
+      cycleCutset(edges.flatMap(e => List(e._1, e._2)).distinct, edges).size
+    } must beEqualTo(List(1, 3, 2))
     // SA red: the rest, without red, is a forest that the tree solver colors
     val rest     = MapColoring.australiaWithoutSA(List("green", "blue"))
     val coloring = TreeCSPSolver(rest).map(_ + ("SA" -> "red"))
@@ -254,6 +302,10 @@ class Exercises06Spec extends Specification {
     val row = tiling(board(1, 6, Set.empty))
     isForest(row.variables, row.arcs, Set.empty) must beTrue
     TreeCSPSolver(row).exists(row.isSolution) must beTrue
+    allSolutions(twoByFive).size must beEqualTo(8) // as in the community answer
+    // as in the community answer: the only tiling of the row of 6 squares
+    allSolutions(row) must beEqualTo(TreeCSPSolver(row).toList)
+    TreeCSPSolver(row) must beSome((0 until 6).map(c => (0, c) -> ((0, if (c % 2 == 0) c + 1 else c - 1))).toMap)
     val small = tiling(board(2, 3, Set.empty))
     isForest(small.variables, small.arcs, Set.empty) must beFalse
   }
