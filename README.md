@@ -17,7 +17,7 @@ After `publishLocal`, another sbt project can use the library with `libraryDepen
 
 ## Index of algorithms
 
-One row per algorithm, in the order of the book, with the same rows in every [aimacode](https://github.com/aimacode) repository. Figure is the figure of the 4th edition, or "(3e)" after the figure of an algorithm whose pseudocode is only in the 3rd edition; § gives the section of the 4th edition for an algorithm described in the text, and — marks an algorithm that is not in the book. The names link to the pseudocode in [aima-pseudocode](https://github.com/aimacode/aima-pseudocode).
+The table has one row per algorithm, in the order of the book, and the same rows in all the [aimacode](https://github.com/aimacode) repositories. The column Figure gives the figure of the 4th edition or, followed by "(3e)", the one of the 3rd edition when the pseudocode of the algorithm is only there; § gives the section of the 4th edition of an algorithm described in the text, and — marks an algorithm that is not in the book. The names link to the pseudocode in [aima-pseudocode](https://github.com/aimacode/aima-pseudocode).
 
 | Figure | Name (in 4th edition) | Code | Tests |
 |:------:|:----------------------|:-----|:------|
@@ -265,7 +265,7 @@ One row per algorithm, in the order of the book, with the same rows in every [ai
 
 ### Exercises
 
-The exercises of [aima-exercises](https://aimacode.github.io/aima-exercises/) that a program can check, with the same tests in every repository; the chapters are those of the 3rd edition, as on that site.
+This table lists the exercises of [aima-exercises](https://aimacode.github.io/aima-exercises/) whose answer a program can check, with the same tests in all the repositories; the chapters are those of the 3rd edition, as on that site.
 
 | Chapter | Exercises | Tests |
 |:--------|:----------|:------|
@@ -301,8 +301,7 @@ The exercises of [aima-exercises](https://aimacode.github.io/aima-exercises/) th
 
 ## Contributing
 
-Every pull request must pass `sbt test` (the CI runs it on the JVM and on Scala.js) and be formatted with `sbt scalafmt`.
-Open one pull request per change, and link the issue of the figure it implements.
+See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Authors
 
