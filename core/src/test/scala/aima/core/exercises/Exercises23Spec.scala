@@ -190,6 +190,23 @@ class Exercises23Spec extends Specification {
       .map(s => ChartParse.parses(g, Grammar.tokenize(s), "NP").nonEmpty) must
       beEqualTo(List(true, true, false, false, true, true))
   }
+
+  // 23-Natural-Language-For-Communication/ex_14
+  "ch23_ex14: the augmented grammar of a^n b^n c^n accepts exactly those strings" in {
+    import Exercises23Parity.accepts
+    val strings = (1 to 6).toList.flatMap { n =>
+      List.fill(n)(List("a", "b", "c")).foldLeft(List(List.empty[String]))((acc, l) => for { s <- acc; c <- l } yield s :+ c)
+    }
+    strings.forall { s =>
+      val k = s.size / 3
+      accepts(s) == (s.size % 3 == 0 && s == List.fill(k)("a") ++ List.fill(k)("b") ++ List.fill(k)("c"))
+    } must beTrue
+    (3 to 5).forall { k =>
+      val (as, bs, cs) = (List.fill(k)("a"), List.fill(k)("b"), List.fill(k)("c"))
+      accepts(as ++ bs ++ cs) && !accepts(("a" :: as) ++ bs.tail ++ cs) && !accepts(as ++ cs ++ bs) &&
+      !accepts(as.tail ++ bs ++ ("c" :: cs))
+    } must beTrue
+  }
 }
 
 /** Probabilistic grammars written as lines "p: X -> Y Z" (lowercase words are terminals) for the chart parser. */
@@ -226,4 +243,23 @@ object Exercises23Partial {
       p(s"$label -> ${labels.mkString(" ")}") * children.collect { case ph: Phrase => treeProbability(ph, p) }.product
     case Word(_) => 1.0
   }
+}
+
+/** The augmented grammar S -> As(n) Bs(n) Cs(n), Xs(1) -> X, Xs(n + 1) -> X Xs(n), for X = A, B, C. */
+object Exercises23Parity {
+
+  /** The derivations of Xs(n) from position i of the words: each n with the position where it ends. */
+  def derivations(letter: String, words: List[String], i: Int): List[(Int, Int)] =
+    if (i < words.size && words(i) == letter)
+      (1, i + 1) :: derivations(letter, words, i + 1).map { case (n, end) => (n + 1, end) }
+    else Nil
+
+  /** Whether S derives the words, the three arguments agreeing on n. */
+  def accepts(words: List[String]): Boolean =
+    derivations("a", words, 0).exists {
+      case (n, i) =>
+        derivations("b", words, i).exists {
+          case (m, j) => m == n && derivations("c", words, j).exists { case (o, k) => o == n && k == words.size }
+        }
+    }
 }
