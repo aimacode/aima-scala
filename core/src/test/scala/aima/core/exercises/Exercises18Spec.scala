@@ -501,10 +501,10 @@ class Exercises18Spec extends Specification {
     val known   = examples.tail
     val weighted = patrons.map { v =>
       classes.map { c =>
-        c -> (examples.head(data.target) match {
+        c -> ((examples.head(data.target) match {
           case `c` => known.count(_("Patrons") == v).toDouble / known.size
           case _   => 0.0
-        }) + known.count(e => e("Patrons") == v && e(data.target) == c)
+        }) + known.count(e => e("Patrons") == v && e(data.target) == c))
       }.toMap
     }
     def weightedEntropy(p: Map[String, Double]): Double = {
