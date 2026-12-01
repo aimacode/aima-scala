@@ -2,6 +2,8 @@ package aima.core.exercises
 
 import org.specs2.mutable.Specification
 
+import scala.math.Ordering.Double.TotalOrdering
+
 /**
  * Tests of the exercises of chapter 24 (Perception) of aima-exercises.
  *
