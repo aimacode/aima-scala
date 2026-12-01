@@ -136,7 +136,7 @@ class Exercises17Spec extends Specification {
     // the expected utility of Up and Left from (3,1) at R = -0.06, with the terminal rewards as utilities
     val world   = FourByThreeWorld(stepReward = -0.06, gamma = 0.999999)
     val utility = ValueIteration(world, 1e-6)
-    List[GridAction](Up, Left).map { a =>
+    List[GridAction](Up, GridAction.Left).map { a =>
       math.round(world.transition((3, 1), a).map { case (t, p) => p * (utility(t) + world.terminals.getOrElse(t, 0.0)) }.sum * 1000)
     } must beEqualTo(List(568L, 509L))
   }
