@@ -32,6 +32,7 @@ import scala.math.Ordering.Double.TotalOrdering
 object ValueIteration {
 
   def apply[S, A](mdp: MDP[S, A], epsilon: Double): Map[S, Double] = {
+    MDP.requireDiscount(mdp)
     val threshold = if (mdp.gamma < 1.0) epsilon * (1.0 - mdp.gamma) / mdp.gamma else epsilon
 
     @tailrec def loop(u: Map[S, Double]): Map[S, Double] = {

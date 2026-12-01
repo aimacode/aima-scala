@@ -34,6 +34,7 @@ import scala.util.Random
 object PolicyIteration {
 
   def apply[S, A](mdp: MDP[S, A], random: Random, k: Int = 20): Map[S, A] = {
+    MDP.requireDiscount(mdp)
     val nonterminal = mdp.states.filterNot(mdp.isTerminal)
     val initial = nonterminal.map { s =>
       val as = mdp.actions(s)
