@@ -58,10 +58,17 @@ class TableDrivenVacuumAgentSpec extends Specification {
     invokeAgent(givenPercepts) must_== expectedActions
   }
 
-  "twenty location percepts is undefined because out of table definition range" in new context {
-    val givenPercepts   = List.fill(20)(LocationAPercept)
-    val expectedActions = List.fill(20)(NoAction)
-    invokeAgent(givenPercepts) must_== expectedActions
+  "a dirty square after more percepts than the table holds is out of its range, so the action is NoAction" in
+    new context {
+      // within the table, the same last two percepts make the agent suck (see the fourth level above)
+      val givenPercepts   = List.fill(8)(LocationAPercept) ++ List(LocationAPercept, DirtyPercept)
+      val expectedActions = List.fill(10)(NoAction)
+      invokeAgent(givenPercepts) must_== expectedActions
+    }
+
+  "in a world already clean the agent never sucks, and only moves" in new context {
+    invokeAgent(List(LocationAPercept, CleanPercept, LocationBPercept, CleanPercept)) must_==
+      List(NoAction, RightMoveAction, NoAction, LeftMoveAction)
   }
 
   "table driven agent must persist all percepts" in new context {

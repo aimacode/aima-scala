@@ -39,5 +39,26 @@ class DynamicDecisionNetworkSpec extends Specification {
     "give the utility of the empty horizon as 0" in {
       DynamicDecisionNetwork.utility(process, Map(0 -> 0.5, 1 -> 0.5), 0) must_== 0.0
     }
+    "read a look-ahead of depth 0 as depth 1, the action of the best immediate reward" in {
+      // the book defines no look-ahead without a decision node; with the utility 0 below the horizon, depth 0 and
+      // depth 1 rank the actions by their reward alone, which differs from the choice of depth 2 on the uniform belief
+      val uniform = Map(0 -> 0.5, 1 -> 0.5)
+      (DynamicDecisionNetwork.lookahead(process, Map(0 -> 0.9, 1 -> 0.1), 0) must_== 0) and
+        (DynamicDecisionNetwork.lookahead(process, Map(0 -> 0.1, 1 -> 0.9), 0) must_== 1) and
+        (DynamicDecisionNetwork.lookahead(process, uniform, 0) must_==
+          DynamicDecisionNetwork.lookahead(process, uniform, 1))
+    }
+    "choose the only action of a process with a single action" in {
+      val single = new DecisionProcess[Int, Int, Int](
+        process.states,
+        List(2),
+        process.percepts,
+        process.transition,
+        process.sensor,
+        process.reward,
+        process.gamma
+      )
+      DynamicDecisionNetwork.lookahead(single, Map(0 -> 0.9, 1 -> 0.1), 2) must_== 2
+    }
   }
 }

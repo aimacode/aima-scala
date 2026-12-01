@@ -62,6 +62,29 @@ class OnlineDFSAgentSpec extends Specification with ScalaCheck {
       display must_== "Go(1,2) Go(1,1) Go(2,1) Go(2,2) Go(2,3) Go(1,3) Go(2,3) Go(2,2) Go(2,1) Go(3,1) Go(3,2) Go(3,3) NoOp"
     }
 
+    "stop at once when it starts at the goal" >> {
+      val goalState = MazeXYState(2, 2)
+      val agent = new OnlineDFSAgent[MazePositionPercept, MazeAction, MazeXYState](
+        idStateFn,
+        mazeProblem(goalState),
+        StopAction
+      )
+      determineActions(goalState, agent) must beEmpty
+    }
+
+    "explore every square and stop when the goal is not in the maze" in {
+      val agent = new OnlineDFSAgent[MazePositionPercept, MazeAction, MazeXYState](
+        idStateFn,
+        mazeProblem(MazeXYState(9, 9)),
+        StopAction
+      )
+      val all = for {
+        x <- List(1, 2, 3)
+        y <- List(1, 2, 3)
+      } yield MazeXYState(x, y)
+      determineMoveToStates(MazeXYState(1, 1), agent).toSet must_== all.toSet
+    }
+
     import aima.core.agent.basic.OnlineDFSAgentSpec.Maze.MazeState.Implicits.arbMazeState
     "find solutions for all start and goal states" >> prop { (initialState: MazeXYState, goalState: MazeXYState) =>
       val agent = new OnlineDFSAgent[MazePositionPercept, MazeAction, MazeXYState](
