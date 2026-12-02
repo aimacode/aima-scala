@@ -45,6 +45,12 @@ class XYEnvironmentSpec extends Specification {
       val agent = new XYAgent(scripted(Nil))
       walled.addAgent(agent).agents.get(agent) must_== Some(XYBody(XYLocation(1, 1), East))
     }
+    "stay as it is without agents, giving no percept to an agent it does not hold and ignoring its actions" in {
+      val stranger = new XYAgent(scripted(List(Forward)))
+      (walled.agents must beEmpty) and (walled.percept(stranger) must beNone) and
+        (walled.execute(stranger, Forward) must_== walled) and (walled.removeAgent(stranger) must_== walled) and
+        (EnvironmentSimulator.simulate(stranger, walled, 3).states.distinct must_== List(walled))
+    }
     "move an agent forward and turn it, and bump it against the walls" in {
       val agent = new XYAgent(scripted(List(Forward, Forward, Forward, TurnRight, Forward)))
       val history = EnvironmentSimulator.simulate(agent, walled.addAgent(agent, XYLocation(1, 1), East), 5)
