@@ -51,7 +51,7 @@ object EnumerationAsk {
   }
 
   /** The joint posterior P(variables | e), by enumeration: each assignment of the variables that are not in e,
-    * extended with e, and its probability; a clear failure if e has probability 0.
+    * extended with e, and its probability; an IllegalArgumentException if e has probability 0.
     */
   def jointAsk[V](variables: List[RandomVariable[V]], e: Event[V], bn: BayesNet[V]): List[(Event[V], Double)] = {
     val free     = variables.distinct.filterNot(e.contains)
