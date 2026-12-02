@@ -119,4 +119,36 @@ class PropositionalEdgeCasesSpec extends Specification {
       A.isTrueIn(noModel) must beNone
     }
   }
+
+  "The constants True and False" should {
+    // False and A & False are unsatisfiable, the others are satisfiable; no constant may be read as a symbol
+    val unsatisfiable: List[Sentence] = List(False, A & False)
+    val satisfiable: List[Sentence]   = List(True, A | False, A | True, !False)
+    val all: List[Sentence]           = unsatisfiable ++ satisfiable
+
+    "give the empty clause for False and no clause for True, after absorption" in {
+      (CNF(False) must_== Set(Set.empty[Literal])) and (CNF(True) must beEmpty) and
+        (CNF(A & False) must_== Set(Set(Literal(A)), Set.empty[Literal])) and
+        (CNF(A | False) must_== Set(Set(Literal(A)))) and (CNF(A | True) must beEmpty) and (CNF(!False) must beEmpty)
+    }
+    "have no symbols, and the value they name in every model" in {
+      (all.map(_.symbols) must_== List(Nil, List(A), Nil, List(A), List(A), Nil)) and
+        (True.isTrueIn(noModel) must beSome(true)) and (False.isTrueIn(noModel) must beSome(false)) and
+        ((A & False).isTrueIn(noModel) must beSome(false)) and ((A | True).isTrueIn(noModel) must beSome(true))
+    }
+    "be decided by DPLL and CDCL, which find no model of False" in {
+      (all.map(DPLLSatisfiable(_)) must_== List(false, false, true, true, true, true)) and
+        (all.map(CDCLSatisfiable(_)) must_== List(false, false, true, true, true, true)) and
+        (DPLLSatisfiable.satisfyingModel(A | False) must beSome(Map(A -> true)))
+    }
+    "be decided by WALKSAT and the truth table" in {
+      (all.map(s => WalkSAT(CNF(s), 0.5, 100, new Random(1L)).isDefined) must_==
+        List(false, false, true, true, true, true)) and
+        (all.map(s => !TTEntails(s, False)) must_== List(false, false, true, true, true, true))
+    }
+    "let PL-resolution derive the empty clause from False and A & False only" in {
+      (all.map(PLResolution(_, False)) must_== List(true, true, false, false, false, false)) and
+        (PLResolution(False, A) must beTrue) and (PLResolution(True, A) must beFalse)
+    }
+  }
 }
