@@ -5,6 +5,7 @@ import org.specs2.mutable.Specification
 
 /**
  * @author Aditya Lahiri
+ * @author Donato Meoli
  */
 class MinimaxSearchSpec extends Specification {
   import TwoPlayerGame.{Action, State, Player, impl}

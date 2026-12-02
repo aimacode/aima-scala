@@ -9,6 +9,7 @@ import scala.reflect.ClassTag
 
 /**
   * @author Shawn Garner
+  * @author Donato Meoli
   */
 class RomaniaDepthLimitedTreeSearchSpec extends Specification {
 
