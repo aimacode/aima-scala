@@ -102,6 +102,19 @@ class LearningEdgeCasesSpec extends Specification {
       (Ensembles.randomForestTrees(branching, 1, new Random(6L)).size must_== 1) and
         (Ensembles.randomForest(one, 3, new Random(7L))(example("A" -> "a")) must_== "yes")
     }
+    "grow trees that know the values their samples miss" in {
+      // the value z is rare, so some bootstrap samples miss it
+      val rare = DataSet(
+        List.fill(10)(example("A" -> "x", "T" -> "no")) ++ List.fill(9)(example("A" -> "y", "T" -> "yes")) :+
+          example("A" -> "z", "T" -> "yes"),
+        List("A"),
+        "T"
+      )
+      Ensembles.randomForestTrees(rare, 20, new Random(11L)).forall {
+        case DecisionFork(_, branches, _) => branches.keySet == Set("x", "y", "z")
+        case _                            => false
+      } must beTrue
+    }
     "replicate no example of weight 0, nothing when n is 0, and only the only example" in {
       (Ensembles.weightedReplicate(List("x", "y"), List(1.0, 0.0), 4, new Random(8L)) must_== List.fill(4)("x")) and
         (Ensembles.weightedReplicate(List("x", "y"), List(1.0, 1.0), 0, new Random(9L)) must beEmpty) and

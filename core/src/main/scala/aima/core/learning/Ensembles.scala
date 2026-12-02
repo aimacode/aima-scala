@@ -79,7 +79,8 @@ object Ensembles {
       val bagged   = weightedSampleWithReplacement(m, dataSet.examples, List.fill(m)(1.0), random)
       val features = dataSet.attributes.filter(_ => random.nextDouble() < featureFraction)
       val attributes = if (features.isEmpty) dataSet.attributes else features
-      DecisionTreeLearning(DataSet(bagged, attributes, dataSet.target), random)
+      // the sample keeps the values of the whole data set, also those it misses
+      DecisionTreeLearning(dataSet.withExamples(bagged).copy(attributes = attributes), random)
     }
 
   /** The random forest: the majority vote of [[randomForestTrees]]. */
