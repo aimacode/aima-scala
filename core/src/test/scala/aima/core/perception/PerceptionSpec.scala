@@ -28,12 +28,13 @@ class PerceptionSpec extends Specification {
   }
 
   "The convolution" should {
-    "convolve as scipy's convolve2d in mode same" in {
+    "convolve as equation 21.8 along both dimensions, the kernel not flipped" in {
       val image = Vector(Vector(1.0, 2.0, 3.0), Vector(4.0, 5.0, 6.0))
       (EdgeDetection.convolve2D(image, Vector(Vector(1.0, -1.0))) must_==
-        Vector(Vector(1.0, 1.0, 1.0), Vector(4.0, 1.0, 1.0))) and
+        Vector(Vector(-1.0, -1.0, 3.0), Vector(-1.0, -1.0, 6.0))) and
         (EdgeDetection.convolve2D(image, Vector(Vector(1.0), Vector(-1.0))) must_==
-          Vector(Vector(1.0, 2.0, 3.0), Vector(3.0, 3.0, 3.0)))
+          Vector(Vector(-3.0, -3.0, -3.0), Vector(4.0, 5.0, 6.0))) and
+        (EdgeDetection.convolve2D(Vector(Vector(1.0, 2.0)), Vector.fill(3, 3)(1.0)) must_== Vector(Vector(3.0, 3.0)))
     }
     "use the normalized 3 x 3 Gaussian kernel of standard deviation 0.5" in {
       val k = EdgeDetection.gaussianKernel2D()
@@ -49,10 +50,10 @@ class PerceptionSpec extends Specification {
       close(
         EdgeDetection.gradientEdgeDetector(image),
         Vector(
-          Vector(0.0, 0.0, 255.0, 127.5),
-          Vector(0.0, 0.0, 127.5, 0.0),
-          Vector(255.0, 127.5, 0.0, 0.0),
-          Vector(127.5, 0.0, 0.0, 0.0)
+          Vector(127.5, 63.75, 127.5, 191.25),
+          Vector(63.75, 0.0, 127.5, 191.25),
+          Vector(127.5, 127.5, 127.5, 191.25),
+          Vector(191.25, 191.25, 191.25, 255.0)
         ),
         1e-9
       ) must beTrue

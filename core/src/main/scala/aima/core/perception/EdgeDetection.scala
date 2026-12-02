@@ -26,10 +26,11 @@ object EdgeDetection {
     arrayNormalization(image.flatten, rangeMin, rangeMax).grouped(width).toVector
   }
 
-  /** The two-dimensional convolution of the image with the kernel, of the size of the image, the pixels outside
-    * the image taken as 0 (scipy's convolve2d in mode "same"): out(i)(j) = &sum;<sub>a,b</sub> k(a)(b)
-    * image(i + o<sub>y</sub> &minus; a)(j + o<sub>x</sub> &minus; b), with o<sub>y</sub> and o<sub>x</sub> the
-    * integer halves of the kernel height and width minus 1.
+  /** The convolution of equation (21.8) along both dimensions, of the size of the image, the pixels outside the
+    * image taken as 0: out(i)(j) = &sum;<sub>a,b</sub> k(a)(b) image(i + a &minus; o<sub>y</sub>)(j + b &minus;
+    * o<sub>x</sub>), with o<sub>y</sub> and o<sub>x</sub> the integer halves of the kernel height and width minus 1.
+    * As in [[aima.core.learning.neural.Layers1D.convolve]], the kernel is not flipped, and the extra element of an
+    * even side of the kernel lies below and to the right.
     */
   def convolve2D(image: Image, kernel: Image): Image = {
     val (height, width) = (image.size, image.head.size)
@@ -39,8 +40,8 @@ object EdgeDetection {
       (for {
         a <- kernel.indices
         b <- kernel(a).indices
-        y = i + oy - a
-        x = j + ox - b
+        y = i + a - oy
+        x = j + b - ox
         if y >= 0 && y < height && x >= 0 && x < width
       } yield kernel(a)(b) * image(y)(x)).sum
     }
