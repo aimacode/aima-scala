@@ -7,8 +7,8 @@ import scala.util.Random
 
 /** The edge cases of the probability models and of inference in Bayesian networks: evidence on the query variable,
   * which gives the point mass on the observed value (the extension of e with another value of X is contradictory),
-  * networks of a single variable, no evidence, and evidence of probability 0, for which NORMALIZE divides by 0 and
-  * every estimate is NaN (the book does not define it).
+  * networks of a single variable, no evidence, and evidence of probability 0, for which NORMALIZE would divide by
+  * 0: the book does not define it, and as in aima-python it is a clear failure instead of an estimate of NaN.
   *
   * @author Donato Meoli
   */
@@ -84,14 +84,22 @@ class ProbabilityEdgeCasesSpec extends Specification {
   }
 
   "Evidence of probability 0" should {
-    "give an undefined (NaN) estimate, since NORMALIZE divides by 0" in {
-      val d = EnumerationAsk(coin, Map(sure -> true), BayesNet(
-        List(
-          BayesNode.boolean(coin, Nil, Map(List.empty[Boolean] -> 0.3)),
-          BayesNode.boolean(sure, List(coin), Map(List(true) -> 0.0, List(false) -> 0.0))
-        )
-      ))
-      (d(true).isNaN must beTrue) and (d(false).isNaN must beTrue)
+    val never = BayesNet(
+      List(
+        BayesNode.boolean(coin, Nil, Map(List.empty[Boolean] -> 0.3)),
+        BayesNode.boolean(sure, List(coin), Map(List(true) -> 0.0, List(false) -> 0.0))
+      )
+    )
+    "fail clearly instead of giving NaN, since NORMALIZE would divide by 0" in {
+      (EnumerationAsk(coin, Map(sure -> true), never) must throwA[IllegalArgumentException]) and
+        (EliminationAsk(coin, Map(sure -> true), never) must throwA[IllegalArgumentException]) and
+        (EnumerationAsk.jointAsk(List(coin), Map(sure -> true), never) must throwA[IllegalArgumentException])
+    }
+    "fail clearly when no sample is consistent with the evidence" in {
+      (RejectionSampling(coin, Map(sure -> true), never, 100, new Random(12L)) must
+        throwA[IllegalArgumentException]) and
+        (LikelihoodWeighting(coin, Map(sure -> true), never, 100, new Random(13L)) must
+          throwA[IllegalArgumentException])
     }
   }
 
@@ -111,9 +119,9 @@ class ProbabilityEdgeCasesSpec extends Specification {
       val d = pXY.ask(y, Map(x -> 1))
       (d(1) must beCloseTo(1.0, 1e-12)) and (d(0) must beCloseTo(0.0, 1e-12))
     }
-    "give NaN on evidence of probability 0" in {
+    "fail clearly on evidence of probability 0" in {
       val zero = JointDistribution(List(x, y), Map(List(0, 0) -> 0.5, List(0, 1) -> 0.5))
-      zero.ask(y, Map(x -> 1)).values.forall(_.isNaN) must beTrue
+      zero.ask(y, Map(x -> 1)) must throwA[IllegalArgumentException]
     }
     "give the marginal of the query without evidence" in {
       import DentistDomain._
@@ -127,8 +135,8 @@ class ProbabilityEdgeCasesSpec extends Specification {
   }
 
   "A probability distribution" should {
-    "be undefined (NaN) when the weights sum to 0" in {
-      Distribution.normalize(Map("a" -> 0.0, "b" -> 0.0)).values.forall(_.isNaN) must beTrue
+    "fail clearly when the weights sum to 0" in {
+      Distribution.normalize(Map("a" -> 0.0, "b" -> 0.0)) must throwA[IllegalArgumentException]
     }
     "give probability 1 to its only value" in {
       Distribution.normalize(Map("a" -> 2.5)) must_== Map("a" -> 1.0)

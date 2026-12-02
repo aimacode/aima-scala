@@ -55,9 +55,17 @@ final case class BayesNet[V](nodes: List[BayesNode[V]]) {
 
 object Distribution {
 
-  /** The distribution proportional to the given weights (NORMALIZE in the book). */
+  /** The distribution proportional to the given weights (NORMALIZE in the book). The book does not define it when
+    * the weights sum to 0, i.e., for evidence of probability 0 or for a sampler that kept no sample consistent with
+    * the evidence: as aima-python, which raises an error there, this is a clear failure instead of a distribution
+    * of NaN. Without values the distribution is empty.
+    */
   def normalize[V](weights: Map[V, Double]): Distribution[V] = {
     val total = weights.values.sum
+    if (weights.nonEmpty && total == 0.0)
+      throw new IllegalArgumentException(
+        "cannot normalize weights that sum to 0: the evidence has probability 0, or no sample is consistent with it"
+      )
     weights.map { case (value, w) => (value, w / total) }
   }
 
