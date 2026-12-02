@@ -119,13 +119,13 @@ class Exercises22Spec extends Specification {
     val texts = List(Text.words(AimaTestData.pride), Text.words(AimaTestData.flatland))
     val heldOut = texts.map(t => t.takeRight(3000))
     def charModel(n: Int, ws: List[String]): Map[String, Map[Char, Int]] =
-      ws.flatMap(w => (" " + w).sliding(n).filter(_.length == n).map(g => (g.init, g.last))).groupMapReduce(_._1)(g => Map(g._2 -> 1)) {
+      ws.flatMap(w => (" " + w).toList.sliding(n).filter(_.length == n).map(g => (g.init.mkString, g.last))).groupMapReduce(_._1)(g => Map(g._2 -> 1)) {
         (m1, m2) => (m1.keySet ++ m2.keySet).map(c => c -> (m1.getOrElse(c, 0) + m2.getOrElse(c, 0))).toMap
       }
     def charScore(n: Int)(model: Map[String, Map[Char, Int]], ws: List[String]): Double =
       ws.map { w =>
-        (" " + w).sliding(n).filter(_.length == n).map { g =>
-          model.get(g.init).flatMap(d => d.get(g.last).map(_.toDouble / d.values.sum)).filter(_ > 0).fold(math.log(1e-6))(math.log)
+        (" " + w).toList.sliding(n).filter(_.length == n).map { g =>
+          model.get(g.init.mkString).flatMap(d => d.get(g.last).map(_.toDouble / d.values.sum)).filter(_ > 0).fold(math.log(1e-6))(math.log)
         }.sum
       }.sum
     def correctChunks[M](models: List[M], score: (M, List[String]) => Double): List[(Int, Int)] =
