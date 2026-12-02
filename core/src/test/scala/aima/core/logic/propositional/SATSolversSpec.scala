@@ -93,7 +93,7 @@ class SATSolversSpec extends Specification {
       val aab: Clause = Set(Literal(A), Literal(A), Literal(B))
       (aab.size must_== 2) and
         (CDCLSatisfiable.satisfyingModel((A | A) & !A) must beNone) and
-        (CDCLSatisfiable.satisfyingModel(A | !A).map(_.keySet) must beSome(Set(A))) and
+        (CDCLSatisfiable.satisfyingModel(A | !A).map(_.keySet) must_== Some(Set(A))) and
         (satisfies(
           (A | B) & !A & (!B | C),
           CDCLSatisfiable.satisfyingModel((A | A | B) & (!A | !A) & (!B | C | !B) & (A | !A | C))
