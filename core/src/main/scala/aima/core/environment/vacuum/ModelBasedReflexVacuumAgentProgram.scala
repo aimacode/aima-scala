@@ -12,11 +12,20 @@ final case class VacuumWorldState(
     locationA: Boolean = false,
     locationB: Boolean = false,
     dirty: Boolean = true,
-    batteryLife: Int = 100
-)
+    batteryLife: Int = 100,
+    cleanA: Boolean = false,
+    cleanB: Boolean = false
+) {
+
+  /** The state where the square of the agent, if its location is known, is known to be clean or not. */
+  def withCurrentSquare(clean: Boolean): VacuumWorldState =
+    copy(cleanA = if (locationA) clean else cleanA, cleanB = if (locationB) clean else cleanB)
+}
 
 /**
-  * The model-based reflex agent of figure 2.12 (3rd and 4th edition) for the vacuum world.
+  * The model-based reflex agent of figure 2.12 (3rd and 4th edition) for the vacuum world. Its state remembers which
+  * squares it knows to be clean, after perceiving them clean or sucking them, so that it stops once both are, as
+  * the model-based vacuum agent of aima-python does.
   *
   * @author Shawn Garner
   */
@@ -39,26 +48,29 @@ class ModelBasedReflexVacuumAgentProgram
         batteryLife = currentState.batteryLife - MOVE_BATTERY_COST
       )
     case (currentState, Suck) =>
-      currentState.copy(dirty = false, batteryLife = currentState.batteryLife - SUCK_BATTERY_COST)
+      currentState
+        .copy(dirty = false, batteryLife = currentState.batteryLife - SUCK_BATTERY_COST)
+        .withCurrentSquare(clean = true)
     case (currentState, NoAction) => currentState
   }
 
   lazy val noAction: VacuumAction = NoAction
 
   val rules: RuleMatch = {
-    case VacuumWorldState(_, _, _, batteryLife) if batteryLife < 10 => NoAction //too costly to continue
-    case VacuumWorldState(_, _, dirty, _) if dirty                  => Suck
-    case VacuumWorldState(locationA, _, _, _) if locationA          => RightMoveAction
-    case VacuumWorldState(_, locationB, _, _) if locationB          => LeftMoveAction
-    case _                                                          => NoAction // location not perceived yet
+    case s if s.batteryLife < 10   => NoAction // too costly to continue
+    case s if s.cleanA && s.cleanB => NoAction // both squares known to be clean: nothing is left to do
+    case s if s.dirty              => Suck
+    case s if s.locationA          => RightMoveAction
+    case s if s.locationB          => LeftMoveAction
+    case _                         => NoAction // location not perceived yet
   }
 
   lazy val initialState: VacuumWorldState = VacuumWorldState()
   val updateState: UpdateState = { (s: VacuumWorldState, a: VacuumAction, p: VacuumPercept, m: Model) =>
     val s2 = m(s, a)
     p match {
-      case CleanPercept     => s2.copy(dirty = false)
-      case DirtyPercept     => s2.copy(dirty = true)
+      case CleanPercept     => s2.copy(dirty = false).withCurrentSquare(clean = true)
+      case DirtyPercept     => s2.copy(dirty = true).withCurrentSquare(clean = false)
       case LocationAPercept => s2.copy(locationA = true, locationB = false)
       case LocationBPercept => s2.copy(locationB = true, locationA = false)
       case _                => s2

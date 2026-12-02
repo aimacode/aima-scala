@@ -54,6 +54,12 @@ class ModelBasedReflexVacuumAgentSpec extends Specification {
     List(CleanPercept, LocationAPercept).map(agent.agentFunction.apply) must_== List(NoAction, RightMoveAction)
   }
 
+  "should stop once it knows both squares to be clean, in a world already clean" in new context {
+    // the location percept comes before the status, and until then the square is assumed dirty
+    List(LocationAPercept, CleanPercept, LocationBPercept, CleanPercept, LocationBPercept, CleanPercept)
+      .map(agent.agentFunction.apply) must_== List(Suck, RightMoveAction, Suck, NoAction, NoAction, NoAction)
+  }
+
   "should suck if dirty" in new context {
     agent.agentFunction.apply(DirtyPercept) must beLike {
       case Suck => ok
