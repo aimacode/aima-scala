@@ -62,8 +62,16 @@ class CollectiveDecisionsSpec extends Specification {
     "let the highest bidder win at the second highest bid" in {
       Mechanisms.vickreyAuction(List("a" -> 10.0, "b" -> 8.0, "c" -> 5.0)) must beSome(("a", 8.0))
     }
-    "let a single bidder pay its own bid" in {
-      Mechanisms.vickreyAuction(List("a" -> 10.0)) must beSome(("a", 10.0))
+    "let a single bidder pay the reserve price, 0 by default" in {
+      Mechanisms.vickreyAuction(List("a" -> 10.0)) must beSome(("a", 0.0))
+      Mechanisms.vickreyAuction(List("a" -> 10.0), reserve = 5.0) must beSome(("a", 5.0))
+    }
+    "not take a bid below the reserve price" in {
+      Mechanisms.vickreyAuction(List("a" -> 4.0), reserve = 5.0) must beNone
+    }
+    "let the winner pay the reserve price when the second highest bid is below it" in {
+      Mechanisms.vickreyAuction(List("a" -> 10.0, "b" -> 3.0), reserve = 5.0) must beSome(("a", 5.0))
+      Mechanisms.vickreyAuction(List("a" -> 10.0, "b" -> 8.0), reserve = 5.0) must beSome(("a", 8.0))
     }
   }
 
