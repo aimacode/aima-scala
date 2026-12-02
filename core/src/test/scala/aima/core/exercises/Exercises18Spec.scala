@@ -491,6 +491,10 @@ class Exercises18Spec extends Specification {
     weights("No") must beCloseTo(2.0 / 3, 1e-12)
     // as in the community answer: the gain of Patrons with the value of X1 missing
     import Exercises18Parity.entropy
+    def weightedEntropy(p: Map[String, Double]): Double = {
+      val total = p.values.sum
+      p.values.filter(_ > 0).map { x => val q = x / total; -q * math.log(q) / math.log(2.0) }.sum
+    }
     def remainder(parts: Iterable[Map[String, Double]]): Double =
       parts.map(p => p.values.sum / examples.size * weightedEntropy(p)).sum
     val classes = examples.map(_(data.target)).distinct
@@ -506,10 +510,6 @@ class Exercises18Spec extends Specification {
           case _   => 0.0
         }) + known.count(e => e("Patrons") == v && e(data.target) == c))
       }.toMap
-    }
-    def weightedEntropy(p: Map[String, Double]): Double = {
-      val total = p.values.sum
-      p.values.filter(_ > 0).map { x => val q = x / total; -q * math.log(q) / math.log(2.0) }.sum
     }
     math.abs(before - remainder(weighted) - 0.3989) must beLessThan(1e-4)
   }
