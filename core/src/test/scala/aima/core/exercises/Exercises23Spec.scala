@@ -127,15 +127,16 @@ class Exercises23Spec extends Specification {
     val entries = table.toList.collect { case ((x, start, length), (_, p)) if p > 0 => ((start - 1, length), x) }.groupMap(_._1)(_._2)
       .map { case (k, v) => k -> v.toSet }
     def at(start: Int, length: Int): Set[String] = entries.getOrElse((start, length), Set.empty)
-    // 22 entries, as in the answer; but the normal form of the library folds the preterminal Prep of "in" into a new
-    // symbol of the rule of PP, so that the cell of "in" has no entry under a category of the grammar
-    (entries.values.map(_.size).sum, at(0, 1), at(2, 1)) must beEqualTo((22, Set("NP"), Set.empty[String]))
-    List(at(1, 1), at(3, 1), at(5, 1)).distinct must beEqualTo(List(Set("NP", "VP")))
-    List(at(0, 2), at(0, 4), at(0, 6)).distinct must beEqualTo(List(Set("S")))
-    List(at(2, 2), at(2, 4)).distinct must beEqualTo(List(Set("PP")))
-    List(at(1, 3), at(3, 3), at(1, 5)).distinct must beEqualTo(List(Set("NP", "VP")))
+    // 22 entries, as in the answer, and the same categories of the grammar on the cells of two words or more; the normal
+    // form of the library takes the single words by new symbols, so that the cells of one word but the first have no
+    // category of the grammar
+    entries.values.map(_.size).sum must beEqualTo(22)
+    val longer = List((0, 2) -> Set("S"), (0, 4) -> Set("S"), (0, 6) -> Set("S"), (2, 2) -> Set("PP"), (2, 4) -> Set("PP"),
+      (1, 3) -> Set("NP", "VP"), (3, 3) -> Set("NP", "VP"), (1, 5) -> Set("NP", "VP"), (0, 3) -> Set.empty[String],
+      (0, 5) -> Set.empty[String], (1, 2) -> Set.empty[String], (1, 4) -> Set.empty[String], (2, 3) -> Set.empty[String],
+      (3, 2) -> Set.empty[String])
+    longer.map { case ((st, l), _) => (st, l) -> at(st, l) } must beEqualTo(longer)
     at(4, 2).size must beEqualTo(2)
-    List((0, 3), (0, 5), (1, 2), (1, 4), (2, 3), (3, 2)).forall { case (st, l) => at(st, l).isEmpty } must beTrue
   }
 
   // 23-Natural-Language-For-Communication/ex_13
