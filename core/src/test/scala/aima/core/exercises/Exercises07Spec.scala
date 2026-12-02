@@ -740,6 +740,8 @@ object Exercises07Partial {
     def product(xs: Set[Set[Literal]], ys: Set[Set[Literal]]): Set[Set[Literal]] = for { x <- xs; y <- ys } yield x ++ y
     s match {
       case p: Symbol     => Set(Set(Literal(p, positive)))
+      case True          => if (positive) Set(Set.empty[Literal]) else Set.empty[Set[Literal]]
+      case False         => if (positive) Set.empty[Set[Literal]] else Set(Set.empty[Literal])
       case Not(x)        => dnf(x, !positive)
       case And(x, y)     => if (positive) product(dnf(x, true), dnf(y, true)) else dnf(x, false) ++ dnf(y, false)
       case Or(x, y)      => if (positive) dnf(x, true) ++ dnf(y, true) else product(dnf(x, false), dnf(y, false))
