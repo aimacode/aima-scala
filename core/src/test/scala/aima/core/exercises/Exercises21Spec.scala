@@ -1,5 +1,6 @@
 package aima.core.exercises
 
+import aima.core.agent.StatelessAgent
 import aima.core.learning.reinforcement.FourByThreeWorld.{Cell, Move}
 import aima.core.learning.reinforcement._
 import aima.core.mdp.{GridAction, MDP, ValueIteration}
@@ -138,6 +139,30 @@ class Exercises21Spec extends Specification {
     // the values of scala.util.Random with this seed; the book fixes no outcome
     residuals.zip(List(0.005994535408726161, 0.03802351363131706)).forall {
       case (r, x) => math.abs(r - x) < 1e-12
+    } must beTrue
+    // as in the community answer: the mean absolute errors (tabular, linear) w.r.t. the true utilities, with the
+    // features (1, x, y) scaled to [0, 1]
+    val random = new Random(7L)
+    val errors = List((9, 9), (4, 4)).map { goal =>
+      val world = new Grid10(goal, deterministic = false, gamma = 0.999)
+      dueErrors(world.environment, MDP.bestPolicy(world, ValueIteration(world, 1e-4)),
+        (s: (Int, Int)) => Vector(1.0, s._1 / 9.0, s._2 / 9.0), random)
+    } :+ dueErrors(FourByThreeWorld.environment, FourByThreeWorld.optimalPolicy,
+      (c: Cell) => Vector(1.0, (c.x - 1) / 3.0, (c.y - 1) / 2.0), random)
+    // U is about linear in x and y with the goal in the corner, not in the middle: there the linear estimates are
+    // close to the tabular ones and to the true utilities, elsewhere worse than the tabular ones; unlike the community
+    // answer, the linear ones are not better than the tabular ones in the corner, since this DUE keeps the running
+    // average of the rewards-to-go, while that of aima-python halves the old estimate at each trial
+    val List(corner, middle, fourByThree) = errors
+    corner(1) must beLessThan(middle(1) / 2)
+    middle(1) must beGreaterThan(middle(0))
+    fourByThree(1) must beGreaterThan(fourByThree(0))
+    corner(2) must beLessThan(middle(2) / 2)
+    // the values of scala.util.Random with this seed; they cannot equal those of aima-python, (0.044, 0.020),
+    // (0.030, 0.145) and (0.076, 0.117)
+    errors.flatMap(_.take(2)).zip(List(0.024053116058670276, 0.03653408465607462, 0.02036099014884752,
+      0.15361353657984764, 0.029291178406362497, 0.11268353785308391)).forall {
+      case (e, x) => math.abs(e - x) < 1e-12
     } must beTrue
   }
 
@@ -331,10 +356,10 @@ object Exercises21Partial {
   /** A 10x10 world of reward -0.04 per step with one terminal square of +1, with the moves of the 4x3 world or
     * deterministic ones; the reward of the goal comes on entering it.
     */
-  final class Grid10(goal: (Int, Int), deterministic: Boolean) extends MDP[(Int, Int), GridAction] {
+  final class Grid10(goal: (Int, Int), deterministic: Boolean, val gamma: Double = 0.9)
+      extends MDP[(Int, Int), GridAction] {
     val states: List[(Int, Int)] = for { x <- (0 until 10).toList; y <- (0 until 10).toList } yield (x, y)
     val initialState: (Int, Int) = (0, 0)
-    val gamma: Double            = 0.9
     def actions(s: (Int, Int)): List[GridAction] = if (s == goal) Nil else GridAction.all
     private def go(s: (Int, Int), d: GridAction): (Int, Int) = {
       val next = d match {
@@ -357,6 +382,65 @@ object Exercises21Partial {
     /** The world for the passive agents, with the rewards in the states. */
     def environment: RLEnvironment[(Int, Int), GridAction] =
       RLEnvironment(states, initialState, actions, transition, s => if (s == goal) 1.0 else -0.04, isTerminal)
+  }
+
+  /** Direct utility estimation with U(s) = theta . features(s): at the end of each trial theta moves by Widrow-Hoff
+    * on the reward-to-go of each state of the trial, with gamma = 1; the agent state is theta and the trial so far.
+    */
+  final class LinearDUEAgent[S, A](
+      pi: Map[S, A],
+      isTerminal: S => Boolean,
+      features: S => Vector[Double],
+      alpha: Double
+  ) extends StatelessAgent[StateReward[S], Option[A], (Vector[Double], List[(S, Double)])] {
+    override val agentFunction: AgentFunction = {
+      case (StateReward(sPrime, rPrime), (theta, prior)) =>
+        val history = (sPrime, rPrime) :: prior
+        if (isTerminal(sPrime)) {
+          val samples = history.map(_._1).zip(history.scanLeft(0.0)(_ + _._2).tail).reverse
+          (None, (samples.foldLeft(theta) {
+            case (t, (s, u)) =>
+              val f     = features(s)
+              val error = u - t.zip(f).map { case (a, b) => a * b }.sum
+              t.zip(f).map { case (a, b) => a + alpha * error * b }
+          }, Nil))
+        } else (pi.get(sPrime), (theta, history))
+    }
+  }
+
+  /** The mean absolute errors of the tabular and of the linear DUE estimates w.r.t. the utilities of the policy, and
+    * their mean gap, over the visited nonterminal states, after 300 trials of each agent from random starts.
+    */
+  def dueErrors[S, A](env: RLEnvironment[S, A], pi: Map[S, A], features: S => Vector[Double], random: Random)
+      : List[Double] = {
+    // policy evaluation on the true model, with discount 1
+    val truth = (1 to 2000).foldLeft(env.states.map(_ -> 0.0).toMap) { (u, _) =>
+      env.states.map { s =>
+        val future = pi.get(s).filterNot(_ => env.isTerminal(s)).fold(0.0) { a =>
+          env.transition(s, a).map { case (t, p) => p * u(t) }.sum
+        }
+        s -> (env.reward(s) + future)
+      }.toMap
+    }
+    val tabular = new PassiveDUEAgent[S, A](pi, env.isTerminal, 1.0)
+    val linear  = new LinearDUEAgent[S, A](pi, env.isTerminal, features, 0.05)
+    val starts  = env.states.filterNot(env.isTerminal)
+    val (tab, (theta, _)) = (1 to 300).foldLeft(
+      (PassiveDUEAgentState[S], (Vector.fill(features(starts.head).size)(0.0), List.empty[(S, Double)]))
+    ) {
+      case ((t, l), _) =>
+        val from = env.copy(initialState = starts(random.nextInt(starts.size)))
+        val next = from.runTrial(tabular, t, random)
+        (next, from.runTrial(linear, l, random))
+    }
+    def approx(s: S): Double = theta.zip(features(s)).map { case (a, b) => a * b }.sum
+    val seen = starts.filter(tab.u.contains)
+    def mean(f: S => Double): Double = seen.map(f).sum / seen.size
+    List(
+      mean(s => math.abs(tab.u(s) - truth(s))),
+      mean(s => math.abs(approx(s) - truth(s))),
+      mean(s => math.abs(approx(s) - tab.u(s)))
+    )
   }
 
   /** The residual sum of squares of the least-squares fit of ys on the rows of features, by Gauss-Jordan elimination
