@@ -135,7 +135,10 @@ class Exercises21Spec extends Specification {
       leastSquaresResidual(seen.map { case (x, y) => Vector(1.0, x.toDouble, y.toDouble) }, seen.map(learned.u)) / seen.size
     }
     residuals.head must beLessThan(residuals(1) / 4)
-    failure("PIN7 " + residuals.mkString(" "))
+    // the values of scala.util.Random with this seed; the book fixes no outcome
+    residuals.zip(List(0.005994535408726161, 0.03802351363131706)).forall {
+      case (r, x) => math.abs(r - x) < 1e-12
+    } must beTrue
   }
 
   // 21-Reinforcement-Learning/ex_9
@@ -164,7 +167,12 @@ class Exercises21Spec extends Specification {
     val List(untrainedX, untrainedO) = untrainedResults.map(_._3)
     learnedX must_== 0
     learnedX + learnedO must beLessThan(untrainedX + untrainedO)
-    failure("PIN9 " + weights.mkString(" ") + " | " + learnedResults + " " + untrainedResults)
+    // the values of scala.util.Random with this seed; the book fixes no outcome
+    val expected = List(0.004681312166578181, 0.09601049212183355, 0.35504427601263244, -0.08544475822280284,
+      0.49622601142548434, -0.070742844100394, 0.07464098240718153, -1.2573566279625445)
+    weights.toList.zip(expected).forall { case (w, x) => math.abs(w - x) < 1e-12 } must beTrue
+    learnedResults must beEqualTo(List((99, 1, 0), (78, 22, 0)))
+    untrainedResults must beEqualTo(List((96, 3, 1), (76, 10, 14)))
   }
 
   // 21-Reinforcement-Learning/ex_10
