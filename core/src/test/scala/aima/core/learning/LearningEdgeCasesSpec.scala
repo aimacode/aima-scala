@@ -38,6 +38,12 @@ class LearningEdgeCasesSpec extends Specification {
       (empty.targetValues must beEmpty) and (DataSet.errorRate(_ => "yes", Nil, "T") must_== 0.0) and
         (one.values("A") must_== List("a")) and (one.targetValues must_== List("yes"))
     }
+    "keep in a subset of its examples the values that the subset misses" in {
+      val subset = branching.withExamples(branching.examples.filter(_("A") == "a"))
+      (subset.values("B") must_== List("p", "q", "r")) and (subset.values("A") must_== List("a", "b")) and
+        (branching.withExamples(Nil).targetValues must_== List("yes", "no")) and
+        (DecisionTreeLearning(subset, new Random(3L)).classify(example("A" -> "a", "B" -> "r")) must_== "yes")
+    }
   }
 
   "Decision tree learning" should {

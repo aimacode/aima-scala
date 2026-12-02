@@ -8,16 +8,26 @@ package aima.core.learning
   *
   * @author Donato Meoli
   */
-final case class DataSet(examples: List[DataSet.Example], attributes: List[String], target: String) {
+final case class DataSet(
+    examples: List[DataSet.Example],
+    attributes: List[String],
+    target: String,
+    domains: Map[String, List[String]] = Map.empty
+) {
 
   /** The values of an attribute, in the order in which they first appear among all the examples of the data set
-    * (so that a subset of the examples still knows the values it misses).
+    * (so that a subset of the examples still knows the values it misses, as the values of aima-python's DataSet).
+    * The values of a data set built with [[withExamples]] are those of the data set it comes from, unless the
+    * domains are given explicitly.
     */
-  def values(attribute: String): List[String] = examples.flatMap(_.get(attribute)).distinct
+  def values(attribute: String): List[String] =
+    domains.getOrElse(attribute, examples.flatMap(_.get(attribute)).distinct)
 
   def targetValues: List[String] = values(target)
 
-  def withExamples(newExamples: List[DataSet.Example]): DataSet = copy(examples = newExamples)
+  /** The same data set with other examples (e.g., a subset of them), which keeps the values of every attribute. */
+  def withExamples(newExamples: List[DataSet.Example]): DataSet =
+    copy(examples = newExamples, domains = (attributes :+ target).map(a => (a, values(a))).toMap)
 }
 
 object DataSet {
