@@ -8,7 +8,7 @@ import scala.util.Random
 /** The edge cases of the probability models and of inference in Bayesian networks: evidence on the query variable,
   * which gives the point mass on the observed value (the extension of e with another value of X is contradictory),
   * networks of a single variable, no evidence, and evidence of probability 0, for which NORMALIZE would divide by
-  * 0: the book does not define it, and as in aima-python it is a clear failure instead of an estimate of NaN.
+  * 0: the book does not define it, and as in aima-python it throws an exception, not NaN.
   *
   * @author Donato Meoli
   */

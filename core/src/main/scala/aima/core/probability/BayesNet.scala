@@ -57,8 +57,8 @@ object Distribution {
 
   /** The distribution proportional to the given weights (NORMALIZE in the book). The book does not define it when
     * the weights sum to 0, i.e., for evidence of probability 0 or for a sampler that kept no sample consistent with
-    * the evidence: as aima-python, which raises an error there, this is a clear failure instead of a distribution
-    * of NaN. Without values the distribution is empty.
+    * the evidence: there, as in aima-python, it throws an IllegalArgumentException instead of returning a
+    * distribution of NaN. Without values the distribution is empty.
     */
   def normalize[V](weights: Map[V, Double]): Distribution[V] = {
     val total = weights.values.sum
