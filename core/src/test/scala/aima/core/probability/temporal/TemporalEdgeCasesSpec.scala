@@ -90,6 +90,10 @@ class TemporalEdgeCasesSpec extends Specification {
         "b" -> Vector(0.0, 1.0)), Vector(1.0, 0.0))
       sure.sample(3, new Random(3L)) must_== ((List(0, 0, 0), List("a", "a", "a")))
     }
+    "fail clearly instead of giving NaN on evidence that no state can produce" in {
+      val never = HiddenMarkovModel(umbrella.transition, Map(true -> Vector(0.0, 0.0)), umbrella.prior)
+      never.forward(never.prior, true) must throwA[IllegalArgumentException]
+    }
     "be its own mixture with weight 1" in {
       HiddenMarkovModel.mixture(List(umbrella), List(1.0)) must_== umbrella
     }

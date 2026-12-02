@@ -19,8 +19,10 @@ object Matrix {
   /** The elementwise product of two vectors. */
   def pointwise(a: Vector[Double], b: Vector[Double]): Vector[Double] = a.zip(b).map { case (x, y) => x * y }
 
+  /** The vector scaled to sum to 1 (the &alpha; of the book), undefined for evidence of probability 0. */
   def normalize(v: Vector[Double]): Vector[Double] = {
     val total = v.sum
+    require(total > 0, "cannot normalize a vector that sums to 0: the evidence has probability 0")
     v.map(_ / total)
   }
 
