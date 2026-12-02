@@ -309,6 +309,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 In order of the lines they wrote in the current files: [Donato Meoli](https://github.com/dmeoli), [Shawn Garner](https://github.com/BusyByte); see also [all the contributors](https://github.com/aimacode/aima-scala/graphs/contributors).
 
+I also thank, for their earlier contributions, [Damien Favre](https://github.com/benderpremier).
+
 ## Other aimacode projects
 
 [`aima-python`](https://github.com/aimacode/aima-python) · [`aima-java`](https://github.com/aimacode/aima-java) · [`aima-csharp`](https://github.com/aimacode/aima-csharp) · [`aima-julia`](https://github.com/aimacode/aima-julia) · [`aima-lisp`](https://github.com/aimacode/aima-lisp) · [`aima-javascript`](https://github.com/aimacode/aima-javascript) · [`aima-pseudocode`](https://github.com/aimacode/aima-pseudocode) · [`aima-exercises`](https://github.com/aimacode/aima-exercises) · [`aima-data`](https://github.com/aimacode/aima-data) · [`aima-glossary`](https://github.com/aimacode/aima-glossary)
