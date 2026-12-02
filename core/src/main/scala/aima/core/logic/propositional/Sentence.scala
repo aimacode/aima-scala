@@ -1,8 +1,8 @@
 package aima.core.logic.propositional
 
 /**
-  * A sentence of propositional logic (section 7.4.1): a proposition symbol, or a complex sentence built with the
-  * connectives not, and, or, implies and iff.
+  * A sentence of propositional logic (section 7.4.1): a proposition symbol, one of the constants True and False, or a
+  * complex sentence built with the connectives not, and, or, implies and iff.
   *
   * The operators below build sentences, but Scala gives `==>` and `<=>` a higher precedence than `&` and `|`, so
   * the operands of a complex sentence should be parenthesized.
@@ -21,6 +21,14 @@ sealed trait Sentence {
 
 final case class Symbol(name: String) extends Sentence {
   override def toString: String = name
+}
+/** The constant True of the grammar of figure 7.7, an atomic sentence true in every model. */
+case object True extends Sentence {
+  override def toString: String = "True"
+}
+/** The constant False of the grammar of figure 7.7, an atomic sentence false in every model. */
+case object False extends Sentence {
+  override def toString: String = "False"
 }
 final case class Not(sentence: Sentence) extends Sentence {
   override def toString: String = s"~$sentence"
@@ -45,6 +53,7 @@ object Sentence {
 
   private def occurrences(s: Sentence): List[Symbol] = s match {
     case p: Symbol        => List(p)
+    case True | False     => Nil
     case Not(a)           => occurrences(a)
     case And(a, b)        => occurrences(a) ++ occurrences(b)
     case Or(a, b)         => occurrences(a) ++ occurrences(b)
@@ -64,6 +73,8 @@ object Sentence {
     */
   def plTrue(s: Sentence, model: Model): Option[Boolean] = s match {
     case p: Symbol => model.get(p)
+    case True      => Some(true)
+    case False     => Some(false)
     case Not(a)    => plTrue(a, model).map(!_)
     case And(a, b) =>
       (plTrue(a, model), plTrue(b, model)) match {
@@ -101,7 +112,8 @@ final case class Literal(symbol: Symbol, positive: Boolean = true) {
 /**
   * The conversion of a sentence into conjunctive normal form (section 7.5.2): biconditionals and implications are
   * eliminated, negations are moved inwards and disjunctions are distributed over conjunctions, all in one pass that
-  * carries the polarity of each subsentence; the result is a set of clauses.
+  * carries the polarity of each subsentence; the result is a set of clauses. True gives no clause and False the
+  * empty clause, so that True absorbs a disjunction and False a conjunction, and no constant is left as a symbol.
   */
 object CNF {
 
@@ -117,6 +129,8 @@ object CNF {
 
   private def cnf(s: Sentence, positive: Boolean): Set[Clause] = s match {
     case p: Symbol     => Set(Set(Literal(p, positive)))
+    case True          => if (positive) Set.empty[Clause] else Set(Set.empty[Literal])
+    case False         => if (positive) Set(Set.empty[Literal]) else Set.empty[Clause]
     case Not(a)        => cnf(a, !positive)
     case And(a, b)     => if (positive) cnf(a, positive) ++ cnf(b, positive) else disjoin(cnf(a, positive), cnf(b, positive))
     case Or(a, b)      => if (positive) disjoin(cnf(a, positive), cnf(b, positive)) else cnf(a, positive) ++ cnf(b, positive)

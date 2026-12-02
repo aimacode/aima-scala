@@ -27,8 +27,11 @@ import scala.annotation.tailrec
   */
 object PLResolution {
 
-  def apply(kb: Sentence, alpha: Sentence): Boolean =
-    resolve(CNF(And(kb, Not(alpha))).filterNot(CNF.isTautology))
+  def apply(kb: Sentence, alpha: Sentence): Boolean = {
+    val clauses = CNF(And(kb, Not(alpha))).filterNot(CNF.isTautology)
+    // the constant False gives the empty clause before any resolution step
+    clauses.contains(Set.empty[Literal]) || resolve(clauses)
+  }
 
   @tailrec private def resolve(clauses: Set[Clause]): Boolean = {
     val indexed = clauses.toVector
