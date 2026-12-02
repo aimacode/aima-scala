@@ -46,6 +46,11 @@ class NlpEdgeCasesSpec extends Specification {
     "give probability 0 to an n-gram never seen" in {
       NgramWordModel(2, List("a", "b", "c"))(List("x", "y")) must_== 0.0
     }
+    "give probability 0 to a pair of characters never seen, and its share to a pair seen" in {
+      // the model of "ab" counts the bigrams " a" and "ab", the blank marking the beginning of the word
+      val model = NgramCharModel(2, List("ab"))
+      (model(List('x', 'y')) must_== 0.0) and (model(List('a', 'b')) must_== 0.5)
+    }
   }
 
   "Viterbi segmentation" should {
