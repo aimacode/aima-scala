@@ -52,8 +52,9 @@ class NeuralEdgeCasesSpec extends Specification {
       Layers1D.batchNormalization(Vector.fill(4)(5.0), 2.0, 0.5) must_== Vector.fill(4)(0.5)
     }
     "keep the size of the input with a kernel longer than the input" in {
-      // the book does not define the output there; the convolution keeps the size of x, with 0 outside it
-      Layers1D.convolve(Vector(1.0), Vector(1.0, 1.0, 1.0)) must_== Vector(1.0)
+      // equation 21.8 with zero padding: the convolution keeps the size of x, with 0 outside it
+      (Layers1D.convolve(Vector(1.0), Vector(1.0, 1.0, 1.0)) must_== Vector(1.0)) and
+        (Layers1D.convolve(Vector(1.0, 2.0, 3.0), Vector(1.0, 2.0, 3.0, 4.0, 5.0)) must_== Vector(26.0, 20.0, 14.0))
     }
   }
 

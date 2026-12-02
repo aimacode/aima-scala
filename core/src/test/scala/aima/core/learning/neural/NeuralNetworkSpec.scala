@@ -107,9 +107,14 @@ class NeuralNetworkSpec extends Specification {
   }
 
   "The one-dimensional layers" should {
-    "convolve as numpy's convolve in mode same" in {
-      (Layers1D.convolve(Vector(1.0, 2.0, 3.0, 4.0), Vector(0.0, 1.0, 0.5)) must_== Vector(1.0, 2.5, 4.0, 5.5)) and
-        (Layers1D.convolve(Vector(1.0, 2.0, 3.0, 4.0, 5.0), Vector(1.0, 2.0)) must_== Vector(1.0, 4.0, 7.0, 10.0, 13.0))
+    "convolve as equation 21.8, the kernel not flipped and the input padded with zeros" in {
+      (Layers1D.convolve(Vector(1.0, 2.0, 3.0, 4.0), Vector(0.0, 1.0, 0.5)) must_== Vector(2.0, 3.5, 5.0, 4.0)) and
+        (Layers1D.convolve(Vector(1.0, 2.0, 3.0, 4.0), Vector(1.0, 0.0, -1.0)) must_== Vector(-2.0, -2.0, -2.0, 3.0))
+    }
+    "cover one element more to the right of x_i with an even kernel" in {
+      (Layers1D.convolve(Vector(1.0, 2.0, 3.0, 4.0, 5.0), Vector(1.0, 2.0)) must_==
+        Vector(5.0, 8.0, 11.0, 14.0, 5.0)) and
+        (Layers1D.convolve(Vector(1.0, 2.0, 3.0, 4.0), Vector(1.0, -1.0)) must_== Vector(-1.0, -1.0, -1.0, 4.0))
     }
     "pool the maximum of each window" in {
       Layers1D.maxPooling(Vector(1.0, 3.0, 2.0, 5.0, 4.0), 3) must_== Vector(3.0, 5.0, 5.0)
