@@ -307,7 +307,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Authors
 
-In order of the lines they wrote in the current files: [Donato Meoli](https://github.com/dmeoli), [Shawn Garner](https://github.com/BusyByte), [Damien Favre](https://github.com/benderpremier); see also [all the contributors](https://github.com/aimacode/aima-scala/graphs/contributors).
+In order of the lines they wrote in the current files: [Donato Meoli](https://github.com/dmeoli), [Shawn Garner](https://github.com/BusyByte); see also [all the contributors](https://github.com/aimacode/aima-scala/graphs/contributors).
 
 ## Other aimacode projects
 
