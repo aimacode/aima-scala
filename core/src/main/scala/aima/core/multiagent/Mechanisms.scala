@@ -7,15 +7,18 @@ package aima.core.multiagent
   */
 object Mechanisms {
 
-  /** The sealed-bid second-price (Vickrey) auction of section 18.4.2: the highest bidder wins (the first one on ties)
-    * and pays the second highest bid, or its own bid if it is the only bidder. Bidding the true value is a dominant
-    * strategy. With no bids there is no sale, and the result is None.
+  /** The sealed-bid second-price (Vickrey) auction of section 18.4.2: a bid below the reserve price of the seller is
+    * not taken, and the highest bidder wins (the first one on ties) and pays the second highest bid, but never less
+    * than the reserve; so a single bidder pays the reserve price, 0 by default. Bidding the true value is a dominant
+    * strategy. With no bid left there is no sale, and the result is None.
     */
-  def vickreyAuction[B](bids: List[(B, Double)]): Option[(B, Double)] =
-    bids.reduceLeftOption((best, bid) => if (bid._2 > best._2) bid else best).map { winner =>
-      val price = bids.diff(List(winner)).map(_._2).reduceOption((p, q) => math.max(p, q)).getOrElse(winner._2)
+  def vickreyAuction[B](bids: List[(B, Double)], reserve: Double = 0.0): Option[(B, Double)] = {
+    val valid = bids.filter(_._2 >= reserve)
+    valid.reduceLeftOption((best, bid) => if (bid._2 > best._2) bid else best).map { winner =>
+      val price = valid.diff(List(winner)).map(_._2).foldLeft(reserve)((p, q) => math.max(p, q))
       (winner._1, price)
     }
+  }
 
   /** The contract net protocol of section 18.4.1: for each task, the manager announces it, each agent bids through
     * bid(agent, task) (None if it cannot or will not do the task), and the task is awarded to the agent with the best
