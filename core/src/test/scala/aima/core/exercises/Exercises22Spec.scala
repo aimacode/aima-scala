@@ -143,7 +143,7 @@ class Exercises22Spec extends Specification {
     List(1 -> List((9, 7), (71, 58), (185, 163)), 2 -> List((10, 10), (89, 82), (232, 204)), 3 -> List((10, 10), (90, 89), (240, 215)))
       .forall { case (n, expected) => correctChunks(texts.map(t => charModel(n, t.take(15000))), charScore(n)) == expected } must beTrue
     val wordModels = texts.map(t => UnigramWordModel(t.take(15000)))
-    correctChunks[UnigramWordModel](wordModels, (m, ws) => ws.map(w => if (m(w) > 0) math.log(m(w)) else math.log(1e-6)).sum) must
+    correctChunks[aima.core.nlp.CountingProbDist[String]](wordModels, (m, ws) => ws.map(w => if (m(w) > 0) math.log(m(w)) else math.log(1e-6)).sum) must
       beEqualTo(List((10, 10), (95, 77), (267, 197)))
   }
 
