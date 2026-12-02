@@ -237,12 +237,28 @@ class Exercises20Spec extends Specification {
     val learned = NaiveBayes.discrete(restaurant)
     restaurant.examples.zipWithIndex.collect { case (e, i) if learned(e) != e(restaurant.target) => i + 1 } must beEqualTo(List(4, 12))
     single must beCloseTo(2.0 / 12, 1e-12)
+    // with the add-one smoothing of the library 6 of 12 in leave-one-out; with the maximum-likelihood estimates of the
+    // answer 7 of 12, 4 of them ties at probability 0 that go to Yes, the first class
     restaurant.examples.indices.count { i =>
       val e = restaurant.examples(i)
       NaiveBayes.discrete(restaurant.withExamples(restaurant.examples.patch(i, Nil, 1)))(e) == e(restaurant.target)
     } must beEqualTo(6)
-    val boosted10 = AdaBoost(restaurant, (d, w) => weighted(d, w.toList), 10)
-    DataSet.errorRate(boosted10, restaurant.examples, restaurant.target) must beEqualTo(0.0)
+    val classes = List("Yes", "No")
+    def maximumLikelihood(training: List[Map[String, String]])(e: Map[String, String]): String = classes.maxBy { c =>
+      val ofClass = training.filter(_(restaurant.target) == c)
+      ofClass.size.toDouble / training.size *
+        restaurant.attributes.map(a => if (ofClass.isEmpty) 0.0 else ofClass.count(_(a) == e(a)).toDouble / ofClass.size).product
+    }
+    val leaveOneOut = restaurant.examples.indices.map { i =>
+      val others = restaurant.examples.patch(i, Nil, 1)
+      val e      = restaurant.examples(i)
+      val tie    = classes.forall(c => restaurant.attributes.exists(a => others.filter(_(restaurant.target) == c).forall(_(a) != e(a))))
+      (maximumLikelihood(others)(e) == e(restaurant.target), tie)
+    }
+    leaveOneOut.count(_._1) must beEqualTo(7)
+    leaveOneOut.zipWithIndex.collect { case ((_, true), i) => i + 1 } must beEqualTo(List(1, 3, 5, 6))
+    // with K = 5 boosting fits all 12 training examples
+    boostedErr must beEqualTo(0.0)
   }
 }
 

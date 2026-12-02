@@ -223,22 +223,23 @@ class Exercises18Spec extends Specification {
       math.round((entropyOf(rows) - remainder) * 1000)
     } must beEqualTo(List(408L, 15L, 61L, 15L, 15L, 15L))
     // as in the community answer: the perceptron of the answer, with the bias first, zero initial weights and output 1
-    // when w.x > 0; the epoch after the last one listed is error-free (4 epochs with rate 1, 10 with rate 0.1)
-    def perceptron(rate: Double): (Vector[Double], Int) = {
-      val examples = rows.map(r => (1.0 +: r.init.map(_.toDouble).toVector, r.last))
-      def output(w: Vector[Double], x: Vector[Double]): Int = if (w.zip(x).map { case (a, b) => a * b }.sum > 0) 1 else 0
+    // when w.x > 0, in exact decimal arithmetic; the epoch after the last one listed is error-free (4 epochs with either
+    // rate): from zero weights the rate only scales them, so the rate 1/10 gives the same epochs and one tenth of the
+    // weights (the rate 0.1 in floating point leaves w.x near 1e-17 instead of 0, and takes 9 epochs)
+    def perceptron(rate: BigDecimal): (Vector[BigDecimal], Int) = {
+      val examples = rows.map(r => (BigDecimal(1) +: r.init.map(BigDecimal(_)).toVector, r.last))
+      def output(w: Vector[BigDecimal], x: Vector[BigDecimal]): Int = if (w.zip(x).map { case (a, b) => a * b }.sum > 0) 1 else 0
       @scala.annotation.tailrec
-      def loop(w: Vector[Double], epochs: Int): (Vector[Double], Int) = {
+      def loop(w: Vector[BigDecimal], epochs: Int): (Vector[BigDecimal], Int) = {
         val next = examples.foldLeft(w) { case (v, (x, t)) => v.zip(x).map { case (a, b) => a + rate * (t - output(v, x)) * b } }
         if (examples.forall { case (x, t) => output(next, x) == t } || epochs >= 1000) (next, epochs + 1) else loop(next, epochs + 1)
       }
-      loop(Vector.fill(7)(0.0), 0)
+      loop(Vector.fill(7)(BigDecimal(0)), 0)
     }
-    val (w1, epochs1) = perceptron(1.0)
-    (w1, epochs1) must beEqualTo((Vector(0.0, 2.0, 0.0, 1.0, -1.0, -2.0, 1.0), 3))
-    val (w01, epochs01) = perceptron(0.1)
-    w01.zip(List(-0.1, 0.4, 0.0, 0.2, -0.1, -0.3, 0.1)).forall { case (a, b) => math.abs(a - b) < 1e-9 } must beTrue
-    epochs01 must beEqualTo(9)
+    val (w1, epochs1) = perceptron(BigDecimal(1))
+    (w1, epochs1) must beEqualTo((Vector(0, 2, 0, 1, -1, -2, 1).map(BigDecimal(_)), 3))
+    val (w01, epochs01) = perceptron(BigDecimal("0.1"))
+    (w01, epochs01) must beEqualTo((Vector("0", "0.2", "0", "0.1", "-0.1", "-0.2", "0.1").map(BigDecimal(_)), 3))
     // the tree of the answer: under I1 = 0, I3 and I5 tie, and the learner breaks the ties at random
     tree must beLike {
       case DecisionFork("I1", branches, _) =>
@@ -485,10 +486,26 @@ class Exercises18Spec extends Specification {
       val damaged = random.shuffle(data.attributes).take(3).foldLeft(e)(_ - _)
       math.abs(classifyWithMissing(tree, damaged, examples, data.target).values.sum - 1) < 1e-9
     } must beTrue
-    // as in the community answer: X1 with Patrons missing is Yes with weight 4/12 (the Some branch)
-    val weights = classifyWithMissing(tree, examples.head - "Patrons", examples, data.target)
-    weights("Yes") must beCloseTo(1.0 / 3, 1e-12)
-    weights("No") must beCloseTo(2.0 / 3, 1e-12)
+    // as in the community answer: with the tree of figure 18.6, X1 with Patrons missing is Yes with weight 10/12 (the
+    // Some branch, and the Full branch through Hungry and French)
+    def leaf(v: String): DecisionTree = DecisionLeaf(v)
+    val figure186 = DecisionFork("Patrons", Map("None" -> leaf("No"), "Some" -> leaf("Yes"),
+      "Full" -> DecisionFork("Hungry", Map("No" -> leaf("No"), "Yes" -> DecisionFork("Type", Map("French" -> leaf("Yes"),
+        "Italian" -> leaf("No"), "Thai" -> DecisionFork("Fri/Sat", Map("No" -> leaf("No"), "Yes" -> leaf("Yes")), "No"),
+        "Burger" -> leaf("Yes")), "Yes")), "No")), "Yes")
+    examples.forall(e => figure186.classify(e) == e(data.target)) must beTrue
+    val weights = classifyWithMissing(figure186, examples.head - "Patrons", examples, data.target)
+    weights("Yes") must beCloseTo(5.0 / 6, 1e-12)
+    weights("No") must beCloseTo(1.0 / 6, 1e-12)
+    // five attributes tie at the Full node: Hungry, Price, Reservation, Type and WaitEstimate
+    def gainAt(exs: List[Map[String, String]], a: String): Double = {
+      import Exercises18Parity.entropy
+      def h(part: List[Map[String, String]]): Double = entropy(part.groupBy(_(data.target)).values.map(_.size))
+      h(exs) - exs.groupBy(_(a)).values.map(part => part.size.toDouble / exs.size * h(part)).sum
+    }
+    val full = examples.filter(_("Patrons") == "Full")
+    data.attributes.filter(a => math.abs(gainAt(full, a) - gainAt(full, "Hungry")) < 1e-12) must
+      beEqualTo(List("Hungry", "Price", "Reservation", "Type", "WaitEstimate"))
     // as in the community answer: the gain of Patrons with the value of X1 missing
     import Exercises18Parity.entropy
     def weightedEntropy(p: Map[String, Double]): Double = {
