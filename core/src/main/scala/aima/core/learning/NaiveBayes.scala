@@ -25,7 +25,7 @@ object NaiveBayes {
     * probability 0. The classes are tried in the given order, which breaks the ties (all the classes at probability 0,
     * for instance, with the maximum-likelihood estimates) toward the first.
     */
-  def discrete(dataSet: DataSet, pseudocount: Int = 1, classes: List[String] = Nil): Hypothesis = {
+  def discrete(dataSet: DataSet, pseudocount: Int, classes: List[String] = Nil): Hypothesis = {
     require(pseudocount >= 0, "the pseudocount must not be negative")
     val target  = dataSet.target
     val order   = if (classes.isEmpty) dataSet.targetValues else classes
@@ -47,6 +47,9 @@ object NaiveBayes {
         ratio(pseudocount + examples.size, total) * dataSet.attributes.map(a => p(a, example.get(a), examples)).product
       }
   }
+
+  /** The classifier of discrete examples with add-one smoothing, in the order of the classes of the data set. */
+  def discrete(dataSet: DataSet): Hypothesis = discrete(dataSet, 1)
 
   /** The means and the sample standard deviations of the inputs of each class. */
   def statistics[T](examples: List[(Vector[Double], T)]): Map[T, ClassStatistics] =
