@@ -93,6 +93,15 @@ class Exercises19Spec extends Specification {
     (people.size, answerPos.size, answerNeg.size) must beEqualTo((10, 20, 80))
     val (answerClauses, _) = kb.foil(answerPos, answerNeg, Literal("Ancestor", List(x, y)))
     answerClauses.head must beEqualTo(HornClause(Literal("Ancestor", List(x, y)), List(Literal("Parent", List(x, y)))))
+    // the tie of the second clause is broken in the order in which the new literals are generated: the clause is
+    // Ancestor(x, y) <= Ancestor(x, z) & Ancestor(z, w) & Ancestor(u, y), with the new variables renamed in order
+    val fresh = answerClauses(1).body.flatMap(_.args).filterNot(t => t == x || t == y).distinct
+    val rename: Map[aima.core.learning.knowledge.Term, aima.core.learning.knowledge.Term] =
+      fresh.zip(List("z", "w", "u").map(Variable(_))).toMap
+    answerClauses(1).body.map(l => Literal(l.predicate, l.args.map(a => rename.getOrElse(a, a)))) must beEqualTo(List(
+      Literal("Ancestor", List(x, Variable("z"))), Literal("Ancestor", List(Variable("z"), Variable("w"))),
+      Literal("Ancestor", List(Variable("u"), y))
+    ))
     val (z, w) = (Variable("z"), Variable("w"))
     def log2(v: Double): Double = math.log(v) / math.log(2)
     kb.gain(Literal("Parent", List(x, y)), answerPos, answerNeg) must beCloseTo(12 * -log2(0.2), 1e-9)
