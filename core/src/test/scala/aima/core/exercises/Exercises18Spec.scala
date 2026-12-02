@@ -298,6 +298,9 @@ class Exercises18Spec extends Specification {
     val training = data.withExamples(shuffled.drop(math.round(0.25 * shuffled.size).toInt))
     val errors   = (1 to selected.size).map(size => ModelSelection.crossValidation(learner, size, training, 4))
     errors(selected.size - 1) must beCloseTo(errors.min, 1e-12)
+    // the values of scala.util.Random with these seeds; the book fixes no outcome
+    selected.size must beEqualTo(2)
+    errors.toList.zip(List(0.625, 0.5)).forall { case (e, x) => math.abs(e - x) < 1e-12 } must beTrue
   }
 
   import Exercises18Partial._
