@@ -88,7 +88,12 @@ class Exercises17Spec extends Specification {
     occupancy.values.forall(_ >= 0.0) must beTrue
     occupancy.forall { case (s, p) => math.abs(after.getOrElse(s, 0.0) - p) < 1e-6 } must beTrue
     // as in the community answer: the policy selected, and 1/5 of the time in each of five squares, from (1,1)
-    val answerPolicy = MDP.bestPolicy(world, ValueIteration(world, 0.0001))
+    // in (1,1), (1,2) and (1,3) Right and Up tie, and the library takes Up where the answer takes Right
+    val utility0001 = ValueIteration(world, 0.0001)
+    val answerPolicy = MDP.bestPolicy(world, utility0001) ++ List((1, 1), (1, 2), (1, 3)).map(_ -> (Right: GridAction))
+    List((1, 1), (1, 2), (1, 3)).forall { s =>
+      math.abs(MDP.qValue(world, s, Right, utility0001) - MDP.qValue(world, s, Up, utility0001)) < 1e-9
+    } must beTrue
     answerPolicy must beEqualTo(Map[(Int, Int), GridAction]((1, 1) -> Right, (2, 1) -> GridAction.Left, (3, 1) -> GridAction.Left,
       (4, 1) -> GridAction.Down, (1, 2) -> Right, (3, 2) -> GridAction.Left, (1, 3) -> Right, (2, 3) -> GridAction.Left,
       (3, 3) -> GridAction.Left))
