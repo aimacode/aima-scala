@@ -192,17 +192,18 @@ class Exercises09Spec extends Specification {
     rewrite(atom("Q", times(plus(B, zero), A))) must beEqualTo(List(FOLLiteral(atom("Q", times(B, A)))))
     rewrite(atom("Q", plus(A, B))) must beEqualTo(List(FOLLiteral(atom("Q", plus(A, B)))))
     // as in the community answer: the derivatives, simplified as by the differentiation program of the answer
-    import Exercises09Algebra._
+    import aima.core.logic.symbolic.{Expr, Num, Sym}
+    import Expr.{d, evaluate, log}
     val v = Sym("x")
-    d(v * v - v) must beEqualTo(2 * v - 1)
-    d((v ** 3) + 2 * v) must beEqualTo(3 * (v ** 2) + 2)
-    d(v ** v) must beEqualTo(v * (v ** (v - 1)) + (v ** v) * log(v))
-    d(log(v * v)) must beEqualTo((2 * v) / (v ** 2))
-    List(v * v - v, (v ** 3) + 2 * v, (v + 1) / (v * v), log(v * v), v ** v, v - (-v), (v * 2) / (-(v * 2)), (v ** 2) / v).forall { e =>
+    d(v * v - v, v) must beEqualTo(Num(2) * v - 1)
+    d((v ** 3) + Num(2) * v, v) must beEqualTo(Num(3) * (v ** 2) + 2)
+    d(v ** v, v) must beEqualTo(v * (v ** (v - 1)) + (v ** v) * log(v))
+    d(log(v * v), v) must beEqualTo((Num(2) * v) / (v ** 2))
+    List(v * v - v, (v ** 3) + Num(2) * v, (v + 1) / (v * v), log(v * v), v ** v, v - (-v), (v * 2) / (-(v * 2)), (v ** 2) / v).forall { e =>
       List(0.7, 1.3, 2.5).forall { point =>
         val h       = 1e-6
         val numeric = (evaluate(e, point + h) - evaluate(e, point - h)) / (2 * h)
-        math.abs(evaluate(d(e), point) - numeric) <= math.max(1e-4 * math.abs(numeric), 1e-6)
+        math.abs(evaluate(d(e, v), point) - numeric) <= math.max(1e-4 * math.abs(numeric), 1e-6)
       }
     } must beTrue
   }
@@ -692,113 +693,3 @@ object Exercises09Parity {
   }
 }
 
-/** The symbolic differentiation of the answer of exercise 9.21: DIFF and its simplification SIMP, on expressions whose
-  * operations on two numbers are carried out at once, as in the program of the answer.
-  */
-object Exercises09Algebra {
-  sealed trait Ex {
-    def +(o: Ex): Ex  = Exercises09Algebra.op("+", this, o)
-    def -(o: Ex): Ex  = Exercises09Algebra.op("-", this, o)
-    def *(o: Ex): Ex  = Exercises09Algebra.op("*", this, o)
-    def /(o: Ex): Ex  = Exercises09Algebra.op("/", this, o)
-    def **(o: Ex): Ex = Exercises09Algebra.op("**", this, o)
-    def unary_- : Ex = this match {
-      case Num(n) => Num(-n)
-      case _      => Op("-", List(this))
-    }
-  }
-  final case class Num(n: Double) extends Ex
-  final case class Sym(name: String) extends Ex
-  final case class Op(name: String, args: List[Ex]) extends Ex
-
-  import scala.language.implicitConversions
-
-  implicit def number(n: Int): Ex = Num(n.toDouble)
-
-  def op(name: String, a: Ex, b: Ex): Ex = (a, b) match {
-    case (Num(x), Num(y)) =>
-      Num(name match {
-        case "+" => x + y
-        case "-" => x - y
-        case "*" => x * y
-        case "/" => x / y
-        case _   => math.pow(x, y)
-      })
-    case _ => Op(name, List(a, b))
-  }
-
-  def log(e: Ex): Ex = Op("log", List(e))
-
-  def diff(y: Ex, x: Ex): Ex =
-    if (y == x) Num(1)
-    else
-      y match {
-        case Op(o, args) =>
-          val (u, v) = (args.head, args.last)
-          o match {
-            case "+"                     => diff(u, x) + diff(v, x)
-            case "-" if args.size == 1   => -diff(u, x)
-            case "-"                     => diff(u, x) - diff(v, x)
-            case "*"                     => u * diff(v, x) + v * diff(u, x)
-            case "/"                     => (v * diff(u, x) - u * diff(v, x)) / (v * v)
-            case "**" if v.isInstanceOf[Num] => v * (u ** (v - 1)) * diff(u, x)
-            case "**"                    => v * (u ** (v - 1)) * diff(u, x) + (u ** v) * log(u) * diff(v, x)
-            case _                       => diff(u, x) / u
-          }
-        case _ => Num(0)
-      }
-
-  private def isZero(e: Ex): Boolean = e == Num(0)
-  private def isOne(e: Ex): Boolean  = e == Num(1)
-
-  def simp(e: Ex): Ex = e match {
-    case Op(o, raw) =>
-      val args   = raw.map(simp)
-      val (u, v) = (args.head, args.last)
-      def neg(t: Ex): Ex = -t
-      val simplified: Option[Ex] = o match {
-        case "+" =>
-          if (isZero(v)) Some(u) else if (isZero(u)) Some(v) else if (u == v) Some(Num(2) * u)
-          else if (u == neg(v) || v == neg(u)) Some(Num(0)) else None
-        case "-" if args.size == 1 =>
-          u match {
-            case Num(n)                            => Some(Num(-n))
-            case Op("-", List(inner))              => Some(inner)
-            case _                                 => None
-          }
-        case "-" =>
-          if (isZero(v)) Some(u) else if (isZero(u)) Some(neg(v)) else if (u == v) Some(Num(0))
-          else if (u == neg(v) || v == neg(u)) Some(Num(2) * u) else None
-        case "*" =>
-          if (isZero(u) || isZero(v)) Some(Num(0)) else if (isOne(u)) Some(v) else if (isOne(v)) Some(u)
-          else if (u == v) Some(u ** 2) else None
-        case "/" =>
-          if (isZero(u)) Some(Num(0)) else if (isZero(v)) Some(Sym("Undefined")) else if (u == v) Some(Num(1))
-          else if (u == neg(v) || v == neg(u)) Some(Num(-1)) else None
-        case "**" =>
-          if (isZero(u)) Some(Num(0)) else if (isZero(v)) Some(Num(1)) else if (isOne(u)) Some(Num(1)) else if (isOne(v)) Some(u) else None
-        case _ => if (isOne(u)) Some(Num(0)) else None
-      }
-      simplified.getOrElse(Op(o, args))
-    case other => other
-  }
-
-  def d(y: Ex): Ex = simp(diff(y, Sym("x")))
-
-  def evaluate(e: Ex, x: Double): Double = e match {
-    case Num(n)                 => n
-    case Sym(_)                 => x
-    case Op("log", List(a))     => math.log(evaluate(a, x))
-    case Op("-", List(a))       => -evaluate(a, x)
-    case Op(o, List(a, b)) =>
-      val (p, q) = (evaluate(a, x), evaluate(b, x))
-      o match {
-        case "+" => p + q
-        case "-" => p - q
-        case "*" => p * q
-        case "/" => p / q
-        case _   => math.pow(p, q)
-      }
-    case _ => Double.NaN
-  }
-}
