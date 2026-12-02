@@ -87,6 +87,18 @@ class SATSolversSpec extends Specification {
       CDCLSatisfiable.satisfyingModel(A & !B) must_== Some(Map(A -> true, B -> false))
       CDCLSatisfiable.satisfyingModel(contradiction) must beNone
     }
+    "handle repeated literals and tautologies (test_cdcl_repeated_literals_and_tautologies of aima-python)" in {
+      // a clause is a set of literals, so a repeated literal cannot take both watches of its clause, and the
+      // tautologies, which would watch the two literals of one symbol, are dropped
+      val aab: Clause = Set(Literal(A), Literal(A), Literal(B))
+      (aab.size must_== 2) and
+        (CDCLSatisfiable.satisfyingModel((A | A) & !A) must beNone) and
+        (CDCLSatisfiable.satisfyingModel(A | !A).map(_.keySet) must beSome(Set(A))) and
+        (satisfies(
+          (A | B) & !A & (!B | C),
+          CDCLSatisfiable.satisfyingModel((A | A | B) & (!A | !A) & (!B | C | !B) & (A | !A | C))
+        ) must beTrue)
+    }
     "find a model, or none, with every restart strategy" in {
       val strategies = List(noRestart, luby, glucose, lubyWith(1), glucoseWith(1, 2.0))
       strategies.map(r => satisfies(sat2, CDCLSatisfiable.satisfyingModel(sat2, r))) must_== strategies.map(_ => true)
