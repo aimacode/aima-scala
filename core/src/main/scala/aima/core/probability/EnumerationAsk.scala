@@ -51,7 +51,7 @@ object EnumerationAsk {
   }
 
   /** The joint posterior P(variables | e), by enumeration: each assignment of the variables that are not in e,
-    * extended with e, and its probability.
+    * extended with e, and its probability; a clear failure if e has probability 0.
     */
   def jointAsk[V](variables: List[RandomVariable[V]], e: Event[V], bn: BayesNet[V]): List[(Event[V], Double)] = {
     val free     = variables.distinct.filterNot(e.contains)
@@ -60,6 +60,7 @@ object EnumerationAsk {
       (event, enumerateAll(bn.nodes, event))
     }
     val total = weighted.map(_._2).sum
+    if (total == 0.0) throw new IllegalArgumentException("the evidence has probability 0")
     weighted.map { case (event, w) => (event, w / total) }
   }
 }
