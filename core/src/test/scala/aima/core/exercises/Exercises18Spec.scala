@@ -298,6 +298,7 @@ class Exercises18Spec extends Specification {
     val training = data.withExamples(shuffled.drop(math.round(0.25 * shuffled.size).toInt))
     val errors   = (1 to selected.size).map(size => ModelSelection.crossValidation(learner, size, training, 4))
     errors(selected.size - 1) must beCloseTo(errors.min, 1e-12)
+    failure("PIN32 " + errors.mkString(" ") + " | " + selected.size)
   }
 
   import Exercises18Partial._
