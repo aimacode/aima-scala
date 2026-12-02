@@ -19,28 +19,32 @@ final case class ClassStatistics(means: Vector[Double], deviations: Vector[Doubl
   */
 object NaiveBayes {
 
-  /** The classifier of discrete examples: the probabilities are counts with add-one smoothing, every value of the
-    * target and of each attribute in the data set starting with a count of 1, and a value never seen in the data set
-    * has probability 0.
+  /** The classifier of discrete examples: the probabilities are counts with the given pseudocount (NaiveBayesDiscrete of
+    * aima-python with smoothing = k), every value of the target and of each attribute in the data set starting with a
+    * count of k: 1 is add-one smoothing, 0 the maximum-likelihood estimates; a value never seen in the data set has
+    * probability 0. The classes are tried in the given order, which breaks the ties (all the classes at probability 0,
+    * for instance, with the maximum-likelihood estimates) toward the first.
     */
-  def discrete(dataSet: DataSet): Hypothesis = {
+  def discrete(dataSet: DataSet, pseudocount: Int = 1, classes: List[String] = Nil): Hypothesis = {
+    require(pseudocount >= 0, "the pseudocount must not be negative")
     val target  = dataSet.target
-    val classes = dataSet.targetValues
-    val total   = dataSet.examples.size + classes.size
-    val byClass = classes.map(c => (c, dataSet.examples.filter(_.get(target).contains(c)))).toMap
+    val order   = if (classes.isEmpty) dataSet.targetValues else classes
+    val total   = dataSet.examples.size + pseudocount * order.size
+    val byClass = order.map(c => (c, dataSet.examples.filter(_.get(target).contains(c)))).toMap
     val values  = dataSet.attributes.map(a => (a, dataSet.values(a))).toMap
+
+    def ratio(count: Int, size: Int): Double = if (size == 0) 0.0 else count.toDouble / size
 
     def p(attribute: String, value: Option[String], examples: List[Example]): Double = value match {
       case Some(v) if values(attribute).contains(v) =>
-        (1 + examples.count(_.get(attribute).contains(v))).toDouble / (values(attribute).size + examples.size)
+        ratio(pseudocount + examples.count(_.get(attribute).contains(v)), pseudocount * values(attribute).size + examples.size)
       case _ => 0.0
     }
 
     (example: Example) =>
-      classes.maxBy { c =>
+      order.maxBy { c =>
         val examples = byClass(c)
-        (1 + examples.size).toDouble / total *
-          dataSet.attributes.map(a => p(a, example.get(a), examples)).product
+        ratio(pseudocount + examples.size, total) * dataSet.attributes.map(a => p(a, example.get(a), examples)).product
       }
   }
 

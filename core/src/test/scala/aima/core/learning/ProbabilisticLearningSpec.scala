@@ -51,6 +51,20 @@ class ProbabilisticLearningSpec extends Specification {
       val h = NaiveBayes.discrete(Restaurant.dataSet)
       DataSet.errorRate(h, Restaurant.examples, Restaurant.target) must beLessThan(0.25)
     }
+    "estimate by maximum likelihood with the pseudocount 0, a value never seen with a class ruling it out" in {
+      val dataSet = DataSet(
+        List(Map("A" -> "a", "C" -> "yes"), Map("A" -> "a", "C" -> "yes"), Map("A" -> "b", "C" -> "no")),
+        List("A"),
+        "C"
+      )
+      // add-one smoothing: P(yes) P(b | yes) = 3/5 * 1/4 against P(no) P(b | no) = 2/5 * 2/3
+      NaiveBayes.discrete(dataSet)(Map("A" -> "b")) must_== "no"
+      NaiveBayes.discrete(dataSet, pseudocount = 0)(Map("A" -> "b")) must_== "no"
+      NaiveBayes.discrete(dataSet, pseudocount = 0)(Map("A" -> "a")) must_== "yes"
+      // a value never seen in the data set gives probability 0 to every class: the tie goes to the first class given
+      NaiveBayes.discrete(dataSet, pseudocount = 0, classes = List("no", "yes"))(Map("A" -> "c")) must_== "no"
+      NaiveBayes.discrete(dataSet, pseudocount = 0)(Map("A" -> "c")) must_== "yes"
+    }
     "classify sequences of letters with the distributions of three classes" in {
       def counts(text: String): Char => Double = {
         val frequencies = text.toList.groupMapReduce(identity)(_ => 1)(_ + _)
