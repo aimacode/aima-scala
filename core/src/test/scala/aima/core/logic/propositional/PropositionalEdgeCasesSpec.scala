@@ -139,7 +139,7 @@ class PropositionalEdgeCasesSpec extends Specification {
     "be decided by DPLL and CDCL, which find no model of False" in {
       (all.map(DPLLSatisfiable(_)) must_== List(false, false, true, true, true, true)) and
         (all.map(CDCLSatisfiable(_)) must_== List(false, false, true, true, true, true)) and
-        (DPLLSatisfiable.satisfyingModel(A | False) must beSome(Map(A -> true)))
+        (DPLLSatisfiable.satisfyingModel(A | False) must_== Some(Map[Symbol, Boolean](A -> true)))
     }
     "be decided by WALKSAT and the truth table" in {
       (all.map(s => WalkSAT(CNF(s), 0.5, 100, new Random(1L)).isDefined) must_==
