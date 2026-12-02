@@ -20,15 +20,18 @@ object Layers1D {
     }
   }
 
-  /** The convolution z<sub>i</sub> = &sum;<sub>j</sub> k<sub>j</sub> x<sub>i+j&minus;l</sub> of x with the kernel
-    * k of size 2l + 1 (section 21.3), with the inputs outside x taken as 0, so that z has the size of x (the
-    * convolution of numpy's mode "same"). The kernel is flipped as in the mathematical convolution.
+  /** The convolution of equation (21.8), z<sub>i</sub> = &sum;<sub>j=1..l</sub> k<sub>j</sub>
+    * x<sub>j+i&minus;(l+1)/2</sub>, of x with the kernel k of size l. As in the book (footnote 4 of chapter 21),
+    * the kernel is not flipped, i.e., this is the cross-correlation of signal processing, and as in figure 21.5 the
+    * inputs outside x are taken as 0, so that z has the size of x also when k is longer than x. For an even l,
+    * (l+1)/2 is rounded down: the kernel covers one element more to the right of x<sub>i</sub> than to the left,
+    * as the "same" padding of the deep-learning libraries.
     */
   def convolve(x: Vector[Double], kernel: Vector[Double]): Vector[Double] = {
-    val offset = (kernel.size - 1) / 2
+    val left = (kernel.size - 1) / 2
     Vector.tabulate(x.size) { i =>
       kernel.indices.map { j =>
-        val index = i + offset - j
+        val index = i + j - left
         if (index >= 0 && index < x.size) kernel(j) * x(index) else 0.0
       }.sum
     }
