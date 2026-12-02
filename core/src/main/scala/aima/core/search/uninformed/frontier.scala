@@ -8,6 +8,7 @@ import scala.util.Try
 
 /**
  * @author Shawn Garner
+ * @author Donato Meoli
  */
 class FIFOQueueFrontier[State, Action, Node <: SearchNode[State, Action]](queue: Queue[Node], stateSet: Set[State])
     extends Frontier[State, Action, Node] { self =>

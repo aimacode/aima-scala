@@ -8,6 +8,7 @@ import org.specs2.specification.Scope
 import scala.reflect.{ClassTag, classTag}
 
 /**
+  * @author Donato Meoli
   * @author Shawn Garner
   */
 class RomaniaUniformCostSearchSpec extends Specification {

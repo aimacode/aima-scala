@@ -3,6 +3,10 @@ import sbtcrossproject.CrossPlugin.autoImport.{crossProject, CrossType}
 
 lazy val commonSettings = Seq(
     organization := "io.github.aimacode",
+    developers := List(
+      Developer("dmeoli", "Donato Meoli", "donato.meoli@outlook.com", url("https://github.com/dmeoli")),
+      Developer("BusyByte", "Shawn Garner", "", url("https://github.com/BusyByte"))
+    ),
     version := "0.1.0-SNAPSHOT",
     scalaVersion := "2.13.1",
     scalafmtConfig := file(".scalafmt"),
