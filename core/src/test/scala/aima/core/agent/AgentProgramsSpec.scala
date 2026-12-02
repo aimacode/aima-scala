@@ -187,5 +187,14 @@ class AgentProgramsSpec extends Specification {
       (EnvironmentSimulator.simulate(counterAgent(List(reader), Nil), 5, 2).states must_== List(5, 5, 5)) and
         (EnvironmentSimulator.simulate(counterAgent(List(reader), List(adder)), 5, 2).states must_== List(5, 6, 7))
     }
+    "reject an empty list of environments, on which no average score is defined" in {
+      val counted: PerformanceMeasure[Int, Int, Int] = new PerformanceMeasure[Int, Int, Int] {
+        def apply(history: EnvironmentHistory[Int, Int, Int]): Double = history.states.last.toDouble
+      }
+      val factory                             = () => counterAgent(List(reader), List(adder))
+      val atFive: Agent[Int, Int, Int] => Int = _ => 5
+      (EnvironmentSimulator.testAgent(factory, Nil, 3, counted) must throwA[IllegalArgumentException]) and
+        (EnvironmentSimulator.testAgent(factory, List(atFive), 3, counted) must_== 8.0)
+    }
   }
 }
