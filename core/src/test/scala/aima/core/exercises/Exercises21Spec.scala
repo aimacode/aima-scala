@@ -149,7 +149,13 @@ class Exercises21Spec extends Specification {
         (s: (Int, Int)) => Vector(1.0, s._1 / 9.0, s._2 / 9.0), random)
     } :+ dueErrors(FourByThreeWorld.environment, FourByThreeWorld.optimalPolicy,
       (c: Cell) => Vector(1.0, (c.x - 1) / 3.0, (c.y - 1) / 2.0), random)
-    errors.map(_.mkString(" ")).mkString(" | ") must_== "probe"
+    val variants = List((0.01, 300), (0.05, 1000), (0.01, 1000)).map {
+      case (alpha, trials) =>
+        val world = new Grid10((9, 9), deterministic = false, gamma = 0.999)
+        dueErrors(world.environment, MDP.bestPolicy(world, ValueIteration(world, 1e-4)),
+          (s: (Int, Int)) => Vector(1.0, s._1 / 9.0, s._2 / 9.0), new Random(7L), alpha, trials)
+    }
+    (errors ++ variants).map(_.mkString(" ")).mkString(" | ") must_== "probe"
   }
 
   // 21-Reinforcement-Learning/ex_9
@@ -397,8 +403,14 @@ object Exercises21Partial {
   /** The mean absolute errors of the tabular and of the linear DUE estimates w.r.t. the utilities of the policy, and
     * their mean gap, over the visited nonterminal states, after 300 trials of each agent from random starts.
     */
-  def dueErrors[S, A](env: RLEnvironment[S, A], pi: Map[S, A], features: S => Vector[Double], random: Random)
-      : List[Double] = {
+  def dueErrors[S, A](
+      env: RLEnvironment[S, A],
+      pi: Map[S, A],
+      features: S => Vector[Double],
+      random: Random,
+      alpha: Double = 0.05,
+      trials: Int = 300
+  ): List[Double] = {
     // policy evaluation on the true model, with discount 1
     val truth = (1 to 2000).foldLeft(env.states.map(_ -> 0.0).toMap) { (u, _) =>
       env.states.map { s =>
@@ -409,9 +421,9 @@ object Exercises21Partial {
       }.toMap
     }
     val tabular = new PassiveDUEAgent[S, A](pi, env.isTerminal, 1.0)
-    val linear  = new LinearDUEAgent[S, A](pi, env.isTerminal, features, 0.05)
+    val linear  = new LinearDUEAgent[S, A](pi, env.isTerminal, features, alpha)
     val starts  = env.states.filterNot(env.isTerminal)
-    val (tab, (theta, _)) = (1 to 300).foldLeft(
+    val (tab, (theta, _)) = (1 to trials).foldLeft(
       (PassiveDUEAgentState[S], (Vector.fill(features(starts.head).size)(0.0), List.empty[(S, Double)]))
     ) {
       case ((t, l), _) =>
