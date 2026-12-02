@@ -1,5 +1,7 @@
 package aima.core.agent
 
+import scala.annotation.tailrec
+
 /**
   * One time step of a simulation: what the agent perceived and did (one call of [[Agent.run]]), and the environment
   * its actions left.
@@ -37,25 +39,34 @@ trait PerformanceMeasure[ENVIRONMENT, PERCEPT, ACTION] {
   * same list.
   *
   * An environment is given as a function that places a new agent in it, so that the agent's location is part of
-  * the configuration and every agent starts from the same one.
+  * the configuration and every agent starts from the same one. As aima-python's Environment.run, which stops
+  * when is_done() holds, the simulation ends before the given number of steps if the environment reaches a
+  * terminal state (e.g., the agent died or climbed out of the wumpus cave); by default no state is terminal.
   *
   * @author Donato Meoli
   */
 object EnvironmentSimulator {
 
-  /** Runs the agent in the environment for the given number of time steps, and returns the history. */
+  /** Runs the agent in the environment for the given number of time steps, or until the environment is in a
+    * terminal state, and returns the history.
+    */
   def simulate[ENVIRONMENT, PERCEPT, ACTION](
       agent: Agent[ENVIRONMENT, PERCEPT, ACTION],
       environment: ENVIRONMENT,
-      steps: Int
+      steps: Int,
+      isTerminal: ENVIRONMENT => Boolean = (_: ENVIRONMENT) => false
   ): EnvironmentHistory[ENVIRONMENT, PERCEPT, ACTION] = {
-    val (_, timeSteps) =
-      (1 to steps).foldLeft((environment, List.empty[TimeStep[ENVIRONMENT, PERCEPT, ACTION]])) {
-        case ((current, acc), _) =>
-          val (next, summary) = agent.run(current)
-          (next, TimeStep(summary, next) :: acc)
+    @tailrec def loop(
+        current: ENVIRONMENT,
+        left: Int,
+        acc: List[TimeStep[ENVIRONMENT, PERCEPT, ACTION]]
+    ): List[TimeStep[ENVIRONMENT, PERCEPT, ACTION]] =
+      if (left <= 0 || isTerminal(current)) acc.reverse
+      else {
+        val (next, summary) = agent.run(current)
+        loop(next, left - 1, TimeStep(summary, next) :: acc)
       }
-    EnvironmentHistory(environment, timeSteps.reverse)
+    EnvironmentHistory(environment, loop(environment, steps, Nil))
   }
 
   /**
@@ -66,12 +77,13 @@ object EnvironmentSimulator {
       agentFactory: () => Agent[ENVIRONMENT, PERCEPT, ACTION],
       environments: List[Agent[ENVIRONMENT, PERCEPT, ACTION] => ENVIRONMENT],
       steps: Int,
-      performanceMeasure: PerformanceMeasure[ENVIRONMENT, PERCEPT, ACTION]
+      performanceMeasure: PerformanceMeasure[ENVIRONMENT, PERCEPT, ACTION],
+      isTerminal: ENVIRONMENT => Boolean = (_: ENVIRONMENT) => false
   ): Double = {
     require(environments.nonEmpty, "at least one environment is needed")
     val scores = environments.map { place =>
       val agent = agentFactory()
-      performanceMeasure(simulate(agent, place(agent), steps))
+      performanceMeasure(simulate(agent, place(agent), steps, isTerminal))
     }
     scores.sum / scores.size
   }
@@ -81,7 +93,8 @@ object EnvironmentSimulator {
       agentFactories: List[() => Agent[ENVIRONMENT, PERCEPT, ACTION]],
       environments: List[Agent[ENVIRONMENT, PERCEPT, ACTION] => ENVIRONMENT],
       steps: Int,
-      performanceMeasure: PerformanceMeasure[ENVIRONMENT, PERCEPT, ACTION]
+      performanceMeasure: PerformanceMeasure[ENVIRONMENT, PERCEPT, ACTION],
+      isTerminal: ENVIRONMENT => Boolean = (_: ENVIRONMENT) => false
   ): List[Double] =
-    agentFactories.map(testAgent(_, environments, steps, performanceMeasure))
+    agentFactories.map(testAgent(_, environments, steps, performanceMeasure, isTerminal))
 }
