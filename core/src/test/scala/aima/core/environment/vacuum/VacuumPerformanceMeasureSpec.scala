@@ -71,6 +71,17 @@ class VacuumPerformanceMeasureSpec extends Specification {
     history.states.map(VacuumPerformanceMeasure.cleanSquares).take(3) must beEqualTo(List(0, 1, 2))
   }
 
+  "the simulation stops when the environment reaches a terminal state" in {
+    val agent   = reflexAgent()
+    val initial = configuration(Vector(DirtyPercept, DirtyPercept), 0)(agent)
+    // both squares are clean after two steps, and the third one is not taken
+    val history = EnvironmentSimulator.simulate(agent, initial, steps, (e: VacuumEnvironment) =>
+      VacuumPerformanceMeasure.cleanSquares(e) == 2)
+    (history.steps.size must beEqualTo(2)) and
+      (history.states.map(VacuumPerformanceMeasure.cleanSquares) must beEqualTo(List(0, 1, 2))) and
+      (EnvironmentSimulator.simulate(agent, initial, steps, (_: VacuumEnvironment) => true).steps must beEmpty)
+  }
+
   "compareAgents ranks the random agent below the reflex one on the same environments" in {
     val environments = {
       val random = new Random(42L)
