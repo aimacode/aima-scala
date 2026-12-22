@@ -38,6 +38,28 @@ class CollectiveDecisionsSpec extends Specification {
     }
   }
 
+  "A point of the core" should {
+    "be the single point of the glove market, which gives everything to player 3" in {
+      CooperativeGames.corePoint(players, gloves) must beLike {
+        case Some(x) =>
+          (players.forall(i => math.abs(x(i) - Map(1 -> 0.0, 2 -> 0.0, 3 -> 1.0)(i)) < 1e-9) must beTrue) and
+            (CooperativeGames.isInCore(players, gloves, x) must beTrue)
+      }
+    }
+    "not exist in the three-player majority game, where some pair always gets less than 1" in {
+      def majority(coalition: Set[Int]): Double = if (coalition.size >= 2) 1.0 else 0.0
+      (CooperativeGames.corePoint(players, majority) must beNone) and
+        (CooperativeGames.isCoreEmpty(players, majority) must beTrue) and
+        (CooperativeGames.isCoreEmpty(players, gloves) must beFalse)
+    }
+    "be in the large core of a superadditive game" in {
+      val square = (coalition: Set[Char]) => coalition.size.toDouble * coalition.size
+      CooperativeGames.corePoint(List('a', 'b', 'c'), square) must beLike {
+        case Some(x) => CooperativeGames.isInCore(List('a', 'b', 'c'), square, x) must beTrue
+      }
+    }
+  }
+
   // Condorcet's paradox, where the majority preferences are cyclic, and an election where the three rules disagree
   val condorcetParadox: List[List[String]] = List(List("a", "b", "c"), List("c", "a", "b"), List("b", "c", "a"))
   val election: List[List[String]] =
