@@ -89,6 +89,20 @@ class CSPEdgeCasesSpec extends Specification {
     "return the initial assignment when it is already a solution" in {
       MinConflicts(solved, 1, new Random(1L)) must beSome(Map("T" -> "red"))
     }
+    "give a variable a value with the fewest conflicts, and every such value on ties" in {
+      // X must differ from Y = 1 and Z = 2: 3 has no conflict, 1 and 2 have one each
+      val differ = (_: String, a: Int, _: String, b: Int) => a != b
+      val csp = CSP[String, Int](
+        List("X", "Y", "Z"),
+        Map("X" -> List(1, 2, 3), "Y" -> List(1), "Z" -> List(2)),
+        Map("X" -> List("Y", "Z"), "Y" -> List("X"), "Z" -> List("X")),
+        differ
+      )
+      val random = new Random(5L)
+      MinConflicts.minConflictsValue(csp, "X", Map("Y" -> 1, "Z" -> 2), random) must_== 3
+      val tied = List.fill(50)(MinConflicts.minConflictsValue(csp, "X", Map("Y" -> 1, "Z" -> 1), random)).toSet
+      tied must_== Set(2, 3)
+    }
   }
 
   "The ordering heuristics" should {
