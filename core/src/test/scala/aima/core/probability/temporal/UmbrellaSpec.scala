@@ -25,6 +25,41 @@ class UmbrellaSpec extends Specification {
     }
   }
 
+  "The likelihood of the evidence" should {
+    "be 1 for no evidence and P(u1) = 0.5 * 0.9 + 0.5 * 0.2 = 0.55 for one umbrella" in {
+      (umbrella.likelihood(Nil) must beCloseTo(1.0, 1e-12)) and
+        (umbrella.likelihood(List(true)) must beCloseTo(0.55, 1e-12))
+    }
+    "be P(u1, u2) = 0.3515, from the message <0.45, 0.1>, its prediction <0.345, 0.205> and <0.3105, 0.041>" in {
+      umbrella.likelihood(List(true, true)) must beCloseTo(0.3515, 1e-12)
+    }
+    "sum to 1 over the evidence sequences of each length" in {
+      (1 to 4).forall { t =>
+        val sequences = List.fill(t)(List(true, false)).foldRight(List(List.empty[Boolean])) { (values, rest) =>
+          for {
+            e    <- values
+            tail <- rest
+          } yield e :: tail
+        }
+        math.abs(sequences.map(umbrella.likelihood).sum - 1.0) < 1e-12
+      } must beTrue
+    }
+    "be the sum over the hidden sequences of the joint probability" in {
+      val ev = List(true, true, false, true)
+      val joint = List.fill(ev.size + 1)(List(0, 1)).foldRight(List(List.empty[Int])) { (values, rest) =>
+        for {
+          x    <- values
+          tail <- rest
+        } yield x :: tail
+      }.map { xs =>
+        ev.indices.foldLeft(umbrella.prior(xs.head)) { (p, i) =>
+          p * umbrella.transition(xs(i))(xs(i + 1)) * umbrella.sensor(ev(i))(xs(i + 1))
+        }
+      }.sum
+      umbrella.likelihood(ev) must beCloseTo(joint, 1e-12)
+    }
+  }
+
   "Fixed-Lag-Smoothing" should {
     "give nothing for the first d steps and then P(X(t - d) | e(1:t)) as forward-backward" in {
       val d = 2
