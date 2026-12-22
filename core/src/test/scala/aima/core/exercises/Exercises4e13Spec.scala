@@ -940,7 +940,7 @@ object Exercises4e13Spec {
   def fits(g: BayesNet[Boolean], p: JointDistribution[Boolean]): Boolean =
     events(p.variables).forall { e =>
       val q = g.nodes.map { n =>
-        prob(p, (n.variable :: n.parents).map(x => (x, e(x))).toMap) / prob(p, n.parents.map(x => (x, e(x))).toMap)
+        prob[Boolean](p, (n.variable :: n.parents).map(x => (x, e(x))).toMap) / prob[Boolean](p, n.parents.map(x => (x, e(x))).toMap)
       }.product
       isClose(prob(p, e), q)
     }
