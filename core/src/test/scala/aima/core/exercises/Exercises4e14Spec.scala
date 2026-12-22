@@ -107,13 +107,13 @@ class Exercises4e14Spec extends Specification {
         val given0 = e0.fold(ev())(x => ev("E_0" -> x))
         val e      = evidenceOf(observations.map(o => Map("E" -> o))) ++ given0
         // the prior belief over the pair at slice 0, by enumeration
-        val prior = pairs.map {
+        val prior = xzValues.map {
           case (a, b) =>
             EnumerationAsk(v("X_0"), given0 + (v("Z_0") -> b), dbn.unroll(0))(a) * EnumerationAsk(v("Z_0"), given0, dbn.unroll(0))(b)
         }.toVector
         val belief = pairFilter(observations, prior, transition, (o, b) => bern(sensorCpt(List(b._1, b._2)), o), e0)
         // the filtered beliefs over the pair agree with enumeration on the unrolled net
-        pairs.zip(belief).forall {
+        xzValues.zip(belief).forall {
           case ((a, b), p) =>
             close(p, EnumerationAsk(v(s"X_$steps"), e + (v(s"Z_$steps") -> b), net)(a) * EnumerationAsk(v(s"Z_$steps"), e, net)(b))
         } && close(belief.sum, 1.0)
@@ -258,7 +258,7 @@ object Exercises4e14Spec {
 
   type Pair = (Boolean, Boolean)
 
-  val pairs: List[Pair] = List((true, true), (true, false), (false, true), (false, false))
+  val xzValues: List[Pair] = List((true, true), (true, false), (false, true), (false, false))
 
   def close(x: Double, y: Double, tolerance: Double = 1e-9): Boolean = math.abs(x - y) <= tolerance
 
@@ -280,7 +280,7 @@ object Exercises4e14Spec {
       case (obs, i) => obs.map { case (name, value) => (v(s"${name}_${i + 1}"), value) }
     }.toMap
 
-  /** Filtering over the pairs (X, Z), each step a forward step of a hidden Markov model whose transition (built from
+  /** Filtering over the xzValues (X, Z), each step a forward step of a hidden Markov model whose transition (built from
     * the CPTs, and given the previous evidence) and sensor are the arguments.
     */
   def pairFilter(
@@ -293,8 +293,8 @@ object Exercises4e14Spec {
     observations
       .foldLeft((prior, previous)) {
         case ((belief, before), e) =>
-          val hmm = HiddenMarkovModel[Boolean](pairs.map(a => pairs.map(b => transition(a, b, before)).toVector).toVector,
-            Map(e -> pairs.map(b => sensor(e, b)).toVector), belief)
+          val hmm = HiddenMarkovModel[Boolean](xzValues.map(a => xzValues.map(b => transition(a, b, before)).toVector).toVector,
+            Map(e -> xzValues.map(b => sensor(e, b)).toVector), belief)
           (hmm.forward(belief, e), Some(e))
       }
       ._1
