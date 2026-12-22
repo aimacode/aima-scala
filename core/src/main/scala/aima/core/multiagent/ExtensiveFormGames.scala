@@ -30,7 +30,8 @@ object BackwardInduction {
   private def solve[A](tree: GameTree[A], history: List[A]): (Vector[Double], Map[List[A], A]) = tree match {
     case Leaf(payoffs) => (payoffs, Map.empty)
     case Decision(player, moves) =>
-      val solved = moves.map { case (action, subtree) => (action, solve(subtree, action :: history)) }
+      val choices: List[(A, GameTree[A])] = moves
+      val solved = choices.map { case (action, subtree) => (action, solve(subtree, action :: history)) }
       val (best, (payoffs, _)) = solved.reduceLeft { (chosen, next) =>
         if (next._2._1(player) > chosen._2._1(player)) next else chosen
       }
