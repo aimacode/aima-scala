@@ -53,6 +53,21 @@ class ChomskyNormalFormSpec extends Specification {
         sentences.map(s => ChartParse.parses(withCategories, s).nonEmpty)
       sentences.map(s => ChartParse.parses(withCategories, s).nonEmpty) must_== List(true, true, true, false, false, false)
     }
+    "give a probabilistic grammar binary rules whose probabilities multiply along the unit rules" in {
+      val cnf = ChomskyNormalForm.probabilistic(ProbGrammar.eProb)
+      val rules = cnf.rules.values.flatten
+      // NP -> Pronoun [0.2] and Pronoun -> he [0.3] become NP -> he [0.06]
+      (rules.forall(_._1.size == 2) must beTrue) and
+        (cnf.lexicon("NP").find(_._1 == "he").map(_._2) must beSome(beCloseTo(0.2 * 0.3, 1e-15)))
+    }
+    "reject a cycle of unit rules in a probabilistic grammar" in {
+      val cyclic = ProbGrammar(
+        "C",
+        ProbGrammar.rulesOf("S" -> "A B [1]", "A" -> "B [0.5] | a [0.5]", "B" -> "A [0.5] | b [0.5]"),
+        Map.empty[String, List[(String, Double)]]
+      )
+      ChomskyNormalForm.probabilistic(cyclic) must throwA[IllegalArgumentException]
+    }
     "make CYK a recognizer with rules of probability 1, also of the words inside the rules" in {
       val recognizer = ChomskyNormalForm.recognizer(ChomskyNormalForm(longer))
       CYKParse.parse(Grammar.tokenize("John gives Mary to John"), recognizer).map(_._2) must beSome(1.0)
