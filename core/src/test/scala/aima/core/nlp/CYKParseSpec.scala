@@ -58,6 +58,31 @@ class CYKParseSpec extends Specification {
     }
   }
 
+  "The inside algorithm" should {
+    import ProbGrammar.{eProb, eProbChomsky}
+
+    "give the probability of CYK-PARSE to a sentence with a single parse tree" in {
+      val sentence = words("the robot is good")
+      val inside   = InsideAlgorithm(sentence, eProbChomsky)
+      (CYKParse.parse(sentence, eProbChomsky.toCNF).map(_._2) must beSome(beCloseTo(inside, 1e-15))) and
+        (inside must beCloseTo(1 * (0.6 * 0.5 * 0.4) * (0.5 * 0.5 * 0.5), 1e-15))
+    }
+    "convert a grammar that is not in CNF first: \"he is\" has the one parse NP -> Pronoun, VP -> Verb" in {
+      InsideAlgorithm(words("he is"), eProb) must beCloseTo(0.6 * (0.2 * 0.3) * (0.3 * 0.5), 1e-15)
+    }
+    "sum the two trees in which the PP attaches to the VP or to the NP" in {
+      val (he, is, theRobot) = (0.2 * 0.3, 0.3 * 0.5, 0.15 * 0.5 * 0.4)
+      val pp                 = 1 * 0.3 * (0.15 * 0.5 * 0.2)
+      val vpAttachment       = 0.15 * (0.2 * is * theRobot) * pp
+      val npAttachment       = 0.2 * is * (0.15 * theRobot * pp)
+      InsideAlgorithm(words("he is the robot in the fence"), eProb) must
+        beCloseTo(0.6 * he * (vpAttachment + npAttachment), 1e-20)
+    }
+    "give 0 to a sentence that the grammar does not generate" in {
+      InsideAlgorithm(words("is he"), eProb) must_== 0.0
+    }
+  }
+
   "the edge cases of CYK-PARSE" should {
     "find no parse of the empty sentence and of a word not in the lexicon" in {
       CYKParse.parse(Nil, E0.grammar) must beNone

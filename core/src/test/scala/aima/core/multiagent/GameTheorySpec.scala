@@ -1,6 +1,8 @@
 package aima.core.multiagent
 
 import aima.core.multiagent.StrategicGames.Payoff
+import aima.core.search.problems.TwoPlayerGame
+import aima.core.search.problems.TwoPlayerGame.{Player, State}
 import org.specs2.mutable.Specification
 
 /**
@@ -69,6 +71,38 @@ class GameTheorySpec extends Specification {
     }
   }
 
+  "The mixed Nash equilibria" should {
+    "be (testify, testify) alone in the prisoner's dilemma" in {
+      StrategicGames.mixedNashEquilibria(ali, bo) must beLike {
+        case List((x, y)) => (close(x, Vector(1.0, 0.0)) must beTrue) and (close(y, Vector(1.0, 0.0)) must beTrue)
+      }
+    }
+    "be the maximin strategies [7/12, 5/12] of two-finger Morra played as a general-sum game" in {
+      val morra = matrix(Vector(2, -3), Vector(-3, 4))
+      StrategicGames.mixedNashEquilibria(morra, morra.map(_.map(-_))) must beLike {
+        case List((x, y)) =>
+          (close(x, Vector(7.0 / 12.0, 5.0 / 12.0)) must beTrue) and
+            (close(y, Vector(7.0 / 12.0, 5.0 / 12.0)) must beTrue)
+      }
+    }
+    "be the two pure equilibria and a mixed one, 2 y_0 = y_1 and 2 x_0 = x_1, in the coordination game" in {
+      val coordination = matrix(Vector(2, 0), Vector(0, 1))
+      val equilibria   = StrategicGames.mixedNashEquilibria(coordination, coordination)
+      def row(i: Int, y: Vector[Double]): Double    = y.indices.map(j => coordination(i)(j) * y(j)).sum
+      def column(j: Int, x: Vector[Double]): Double = x.indices.map(i => x(i) * coordination(i)(j)).sum
+      // no pure deviation pays more than the equilibrium
+      val stable = equilibria.forall {
+        case (x, y) =>
+          val value = x.indices.map(i => x(i) * row(i, y)).sum
+          x.indices.forall(i => row(i, y) <= value + 1e-9) && y.indices.forall(j => column(j, x) <= value + 1e-9)
+      }
+      (equilibria.take(2) must_== List((Vector(1.0, 0.0), Vector(1.0, 0.0)), (Vector(0.0, 1.0), Vector(0.0, 1.0)))) and
+        (equilibria must haveSize(3)) and
+        (close(equilibria(2)._1, Vector(1.0 / 3.0, 2.0 / 3.0)) must beTrue) and
+        (close(equilibria(2)._2, Vector(1.0 / 3.0, 2.0 / 3.0)) must beTrue) and (stable must beTrue)
+    }
+  }
+
   "A zero-sum game" should {
     "have value -1/12 and strategies [7/12, 5/12] in two-finger Morra" in {
       val solution = StrategicGames.solveZeroSumGame(matrix(Vector(2, -3), Vector(-3, 4)))
@@ -101,6 +135,43 @@ class GameTheorySpec extends Specification {
       (solution.value must beCloseTo(3.0, 1e-9)) and
         (close(solution.rowStrategy, Vector(1.0, 0.0)) must beTrue) and
         (close(solution.columnStrategy, Vector(0.0, 1.0)) must beTrue)
+    }
+  }
+
+  "Backward induction" should {
+    // the game tree of figure 5.2, MAX being player 0 and MIN player 1, the actions named after the states they reach
+    def asTree(state: State): GameTree[String] = {
+      val game = TwoPlayerGame.impl
+      if (game.isTerminalState(state))
+        Leaf(Vector(game.utility(state, Player("MAX")).value, game.utility(state, Player("MIN")).value))
+      else
+        Decision(
+          if (game.getPlayer(state) == Player("MAX")) 0 else 1,
+          game.getActions(state).map(a => (a.name, asTree(game.result(state, a))))
+        )
+    }
+
+    "be minimax on the zero-sum game of figure 5.2: MAX plays a1 for 3, MIN answers b1, c1 and d3" in {
+      BackwardInduction(asTree(TwoPlayerGame.impl.initialState)) must_==
+        ((Vector(3.0, -3.0), Map(List.empty[String] -> "B", List("B") -> "E", List("C") -> "H", List("D") -> "M")))
+    }
+    "make both players testify in the prisoner's dilemma played in turn, Ali first" in {
+      def outcome(ali: Int, bo: Int): GameTree[String] = Leaf(Vector(ali.toDouble, bo.toDouble))
+      val tree = Decision(
+        0,
+        List(
+          "testify" -> Decision(1, List("testify" -> outcome(-5, -5), "refuse" -> outcome(0, -10))),
+          "refuse"  -> Decision(1, List("testify" -> outcome(-10, 0), "refuse" -> outcome(-1, -1)))
+        )
+      )
+      BackwardInduction(tree) must_==
+        ((
+          Vector(-5.0, -5.0),
+          Map(List.empty[String] -> "testify", List("testify") -> "testify", List("refuse") -> "testify")
+        ))
+    }
+    "solve a leaf as itself" in {
+      BackwardInduction[String](Leaf(Vector(1.0, 2.0))) must_== ((Vector(1.0, 2.0), Map.empty[List[String], String]))
     }
   }
 

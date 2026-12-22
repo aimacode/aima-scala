@@ -1,6 +1,7 @@
 package aima.core.multiagent
 
 import scala.annotation.tailrec
+import scala.math.Ordering.Double.TotalOrdering
 
 /** The solution of a two-player zero-sum game: its value for the row player and the optimal mixed strategies of the
   * row (maximizing) and the column (minimizing) player.
@@ -62,6 +63,78 @@ object StrategicGames {
       if payoff1.indices.forall(k => payoff1(i)(j) >= payoff1(k)(j))
       if payoff2(i).indices.forall(k => payoff2(i)(j) >= payoff2(i)(k))
     } yield (i, j)
+
+  /** The Nash equilibria in mixed strategies of the game, by support enumeration (section 18.2 of the 4th edition),
+    * as pairs (x, y) of the mixed strategies of the row and of the column player, the pure equilibria included.
+    *
+    * For each pair of supports I and J of the same size k, the column strategy y on J must make the row player
+    * indifferent among the rows of I (&sum;<sub>j</sub> payoff1(i)(j) y<sub>j</sub> = u for i &isin; I), and the row
+    * strategy x on I must make the column player indifferent among the columns of J; the solution of these linear
+    * systems is an equilibrium if x and y are positive on I and J and no row (column) outside I (J) pays more than u
+    * (than w). Every equilibrium of a nondegenerate game, where a strategy with support of size k has at most k pure
+    * best responses, has supports of the same size, and so is found; in a degenerate game the equilibria are found
+    * only at the extreme points of the sets where they lie. The supports are enumerated by size, then in
+    * lexicographic order.
+    */
+  def mixedNashEquilibria(
+      payoff1: Payoff,
+      payoff2: Payoff,
+      tolerance: Double = 1e-9
+  ): List[(Vector[Double], Vector[Double])] = {
+    val m = payoff1.size
+    val n = payoff1.head.size
+    def spread(support: List[Int], weights: Vector[Double], size: Int): Vector[Double] =
+      Vector.tabulate(size)(i => support.indexOf(i) match {
+        case -1 => 0.0
+        case k  => weights(k)
+      })
+    for {
+      k        <- (1 to math.min(m, n)).toList
+      rows     <- (0 until m).toList.combinations(k).toList
+      columns  <- (0 until n).toList.combinations(k).toList
+      (yJ, u)  <- indifferent(payoff1, rows, columns).toList
+      (xI, w)  <- indifferent(payoff2.transpose, columns, rows).toList
+      if (yJ ++ xI).forall(_ > tolerance)
+      x = spread(rows, xI, m)
+      y = spread(columns, yJ, n)
+      // no pure strategy outside the supports is a better response
+      if payoff1.forall(row => row.zip(y).map { case (p, q) => p * q }.sum <= u + tolerance)
+      if payoff2.transpose.forall(column => column.zip(x).map { case (p, q) => p * q }.sum <= w + tolerance)
+    } yield (x, y)
+  }
+
+  /** The mix over the given columns that makes the player with this payoff matrix indifferent among the given rows,
+    * and the payoff u that the player then gets from each of them: the solution of &sum;<sub>j</sub> payoff(i)(j)
+    * y<sub>j</sub> &minus; u = 0 for each row i and &sum;<sub>j</sub> y<sub>j</sub> = 1, if the system is
+    * nonsingular.
+    */
+  private def indifferent(payoff: Payoff, rows: List[Int], columns: List[Int]): Option[(Vector[Double], Double)] = {
+    val k = rows.size
+    val system = rows.toVector.map(i => (columns.toVector.map(j => payoff(i)(j)) :+ -1.0) :+ 0.0) :+
+      (Vector.fill(k)(1.0) ++ Vector(0.0, 1.0))
+    solveLinear(system).map(solution => (solution.take(k), solution(k)))
+  }
+
+  /** The solution of the square linear system whose rows are the coefficients followed by the right-hand side, by
+    * Gaussian elimination with partial pivoting, or None if the system is singular.
+    */
+  private def solveLinear(augmented: Vector[Vector[Double]]): Option[Vector[Double]] = {
+    val size = augmented.size
+    val reduced = (0 until size).foldLeft(Option(augmented)) { (current, c) =>
+      current.flatMap { a =>
+        val pivot = (c until size).maxBy(r => math.abs(a(r)(c)))
+        if (math.abs(a(pivot)(c)) < 1e-12) None
+        else {
+          val swapped = a.updated(c, a(pivot)).updated(pivot, a(c))
+          val row     = swapped(c).map(_ / swapped(c)(c))
+          Some(swapped.indices.toVector.map { r =>
+            if (r == c) row else swapped(r).zip(row).map { case (p, q) => p - swapped(r)(c) * q }
+          })
+        }
+      }
+    }
+    reduced.map(_.map(_(size)))
+  }
 
   /** The solution of the zero-sum game in which the row player receives payoff and the column player its negation,
     * by linear programming. The payoffs are shifted by a constant to make them positive, so that the value is

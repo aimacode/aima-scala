@@ -82,6 +82,22 @@ class JointDistributionSpec extends Specification {
       }
       (joint.isIndependent(List(toothache, cavity)) must beFalse) and (conditional must beTrue)
     }
+    "hold for Weather and Cavity up to the rounding of the products 0.2 * 0.6, ... (section 12.4)" in {
+      val cavity  = RandomVariable("Cavity", List("true", "false"))
+      val weather = RandomVariable("Weather", List("sunny", "rain", "cloudy", "snow"))
+      val pWeather = Map("sunny" -> 0.6, "rain" -> 0.1, "cloudy" -> 0.29, "snow" -> 0.01)
+      val table = for {
+        (c, p) <- Map("true" -> 0.2, "false" -> 0.8)
+        (w, q) <- pWeather
+      } yield (List(c, w), p * q)
+      val joint = JointDistribution(List(cavity, weather), table)
+      val moved = JointDistribution(
+        List(cavity, weather),
+        table.updated(List("true", "sunny"), 0.2 * 0.6 + 0.01).updated(List("true", "rain"), 0.2 * 0.1 - 0.01)
+      )
+      (joint.isIndependent(List(cavity, weather)) must beTrue) and
+        (moved.isIndependent(List(cavity, weather)) must beFalse)
+    }
   }
 
   "A probability distribution" should {

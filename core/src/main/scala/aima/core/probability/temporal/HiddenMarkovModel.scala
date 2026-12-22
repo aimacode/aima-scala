@@ -31,6 +31,15 @@ final case class HiddenMarkovModel[E](
 
   def backward(b: Vector[Double], e: E): Vector[Double] = Matrix.times(transition, Matrix.pointwise(sensor(e), b))
 
+  /** The likelihood P(e<sub>1:t</sub>) of the evidence sequence (section 14.2.1 of the 4th edition), by the forward
+    * recursion without the normalization: the message l<sub>1:t</sub> = P(X<sub>t</sub>, e<sub>1:t</sub>) follows
+    * l<sub>1:t+1</sub> = O<sub>t+1</sub> T<sup>T</sup> l<sub>1:t</sub> from the prior, and the likelihood is the sum
+    * of the entries of the last message (1 for no evidence). In the umbrella world, P(u<sub>1</sub>) = 0.5 &times;
+    * 0.9 + 0.5 &times; 0.2 = 0.55.
+    */
+  def likelihood(ev: List[E]): Double =
+    ev.foldLeft(prior)((l, e) => Matrix.pointwise(sensor(e), Matrix.times(transition.transpose, l))).sum
+
   /** A run of the model: X<sub>0</sub> drawn from the given distribution (the prior by default), then for t = 1, ...,
     * steps a transition and an evidence drawn from the sensor model; the states X<sub>1</sub>, ..., X<sub>steps</sub>
     * and the evidence e<sub>1</sub>, ..., e<sub>steps</sub>.
