@@ -29,18 +29,18 @@ class Exercises4e07Spec extends Specification {
   // 4e/7/CNFZ
   "ch4e07_ex3: the valid steps of the conversion to CNF, and the worlds where the -ish procedure fails" in {
     val steps = List(
-      (1, 'a') -> ((p <=> q) <=> ((p ==> q) & (q ==> p))),
-      (1, 'b') -> ((p <=> q) <=> ((p ==> q) | (q ==> p))),
-      (1, 'c') -> ((p <=> q) <=> (p & q)),
-      (2, 'a') -> ((p ==> q) <=> (p | !q)),
-      (2, 'b') -> ((p ==> q) <=> (!p | q)),
-      (2, 'c') -> ((p ==> q) <=> (!p & q)),
-      (3, 'a') -> (!(p | q) <=> (!p & !q)),
-      (3, 'b') -> (!(p | q) <=> (!p | !q)),
-      (3, 'c') -> (!(p & q) <=> (!p | !q)),
-      (4, 'a') -> ((p | (q & r)) <=> (p | q | r)),
-      (4, 'b') -> ((p | (q & r)) <=> ((p | q) & (p | r))),
-      (4, 'c') -> ((p | (q & r)) <=> ((p & q) | (p & r)))
+      (1, 'a') -> ((pp <=> q) <=> ((pp ==> q) & (q ==> pp))),
+      (1, 'b') -> ((pp <=> q) <=> ((pp ==> q) | (q ==> pp))),
+      (1, 'c') -> ((pp <=> q) <=> (pp & q)),
+      (2, 'a') -> ((pp ==> q) <=> (pp | !q)),
+      (2, 'b') -> ((pp ==> q) <=> (!pp | q)),
+      (2, 'c') -> ((pp ==> q) <=> (!pp & q)),
+      (3, 'a') -> (!(pp | q) <=> (!pp & !q)),
+      (3, 'b') -> (!(pp | q) <=> (!pp | !q)),
+      (3, 'c') -> (!(pp & q) <=> (!pp | !q)),
+      (4, 'a') -> ((pp | (q & r)) <=> (pp | q | r)),
+      (4, 'b') -> ((pp | (q & r)) <=> ((pp | q) & (pp | r))),
+      (4, 'c') -> ((pp | (q & r)) <=> ((pp & q) | (pp & r)))
     )
     // as in the authors' answer
     steps.collect { case (k, s) if valid(s) => k } must_== List((1, 'a'), (2, 'b'), (3, 'a'), (3, 'c'), (4, 'b'))
@@ -58,8 +58,7 @@ class Exercises4e07Spec extends Specification {
       x <- List(false, true)
       y <- List(false, true)
       z <- List(false, true)
-      model = Map(a -> x, c -> y, d -> z)
-      if Sentence.plTrue(stages.head, model) != Sentence.plTrue(stages.last, model)
+      if Sentence.plTrue(stages.head, Map(a -> x, c -> y, d -> z)) != Sentence.plTrue(stages.last, Map(a -> x, c -> y, d -> z))
     } yield (x, y, z)
     differ must_== List((false, false, true), (false, true, false))
     // the library's conversion to CNF, unlike the -ish procedure, is equivalent to the input
@@ -137,7 +136,7 @@ object Exercises4e07Spec {
   val b: Symbol = Symbol("B")
   val c: Symbol = Symbol("C")
   val d: Symbol = Symbol("D")
-  val p: Symbol = Symbol("P")
+  val pp: Symbol = Symbol("P")
   val q: Symbol = Symbol("Q")
   val r: Symbol = Symbol("R")
 

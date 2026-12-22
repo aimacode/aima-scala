@@ -202,11 +202,10 @@ class Exercises4e06Spec extends Specification {
     } yield {
       val cycle = (0 until n).map(i => (i, List((i - 1 + n) % n, (i + 1) % n))).toMap
       val allowed = (0 until n).flatMap { i =>
-        val ok = for {
+        val ok = (for {
           a <- (0 until d).toList
           b <- (0 until d).toList
-          if random.nextDouble() < 0.6
-        } yield (a, b)
+        } yield (a, b)).filter(_ => random.nextDouble() < 0.6)
         List(((i, (i + 1) % n), ok.toSet), (((i + 1) % n, i), ok.map(_.swap).toSet))
       }.toMap
       val csp = CSP[Int, Int](
@@ -351,8 +350,8 @@ object Exercises4e06Spec {
     def pairs(step: Int): List[(RomaniaState, RomaniaAction)] =
       for {
         s <- states
-        a <- problem.actions(s) :+ NoAction
         if step > 0 || s == problem.initialState
+        a <- problem.actions(s) :+ NoAction
         if step < t - 1 || problem.isGoalState(problem.result(s, a))
       } yield (s, a)
     type Pair = (RomaniaState, RomaniaAction)
