@@ -51,6 +51,58 @@ final case class BayesNet[V](nodes: List[BayesNode[V]]) {
   def node(variable: RandomVariable[V]): BayesNode[V] = byVariable(variable)
 
   def children(variable: RandomVariable[V]): List[BayesNode[V]] = nodes.filter(_.parents.contains(variable))
+
+  /** The Markov blanket of the variable (section 13.2.1 of the 4th edition): its parents, its children and the other
+    * parents of its children. Given its Markov blanket, the variable is conditionally independent of every other
+    * variable of the network.
+    */
+  def markovBlanket(variable: RandomVariable[V]): Set[RandomVariable[V]] = {
+    val kids = children(variable)
+    (node(variable).parents ++ kids.map(_.variable) ++ kids.flatMap(_.parents)).toSet - variable
+  }
+
+  /** Whether the variables x and y are d-separated by the variables z (section 13.2.1 of the 4th edition), in which
+    * case x and y are conditionally independent given z in every distribution that the network can carry.
+    *
+    * The search is the reachability one of Koller and Friedman (2009, algorithm 3.1), a form of the Bayes ball of
+    * Shachter (1998): a trail from x is followed node by node, remembering whether it entered the node from a child
+    * (going up) or from a parent (going down). A node not in z lets the trail through, except that a trail going down
+    * cannot turn up again; a node in z blocks it, except that a trail going down into a node with a descendant in z
+    * (the common effect W of a v-structure X &rarr; W &larr; Y, or a descendant of W, being observed) turns up to the
+    * parents. The variables x and y are d-separated when no node of y is reached.
+    */
+  def dSeparated(
+      x: Set[RandomVariable[V]],
+      y: Set[RandomVariable[V]],
+      z: Set[RandomVariable[V]] = Set.empty[RandomVariable[V]]
+  ): Boolean = {
+    // the nodes of z and their ancestors, through which a v-structure is active
+    @tailrec def ancestors(frontier: List[RandomVariable[V]], seen: Set[RandomVariable[V]]): Set[RandomVariable[V]] =
+      frontier match {
+        case Nil                  => seen
+        case v :: rest if seen(v) => ancestors(rest, seen)
+        case v :: rest            => ancestors(node(v).parents ++ rest, seen + v)
+      }
+    val active = ancestors(z.toList, Set.empty)
+
+    // the states (node, going up) of the trails from x, and the nodes outside z that they reach
+    @tailrec def search(
+        frontier: List[(RandomVariable[V], Boolean)],
+        visited: Set[(RandomVariable[V], Boolean)],
+        reached: Set[RandomVariable[V]]
+    ): Set[RandomVariable[V]] = frontier match {
+      case Nil                             => reached
+      case state :: rest if visited(state) => search(rest, visited, reached)
+      case (v, up) :: rest =>
+        val down    = children(v).map(c => (c.variable, false))
+        val parents = node(v).parents.map(p => (p, true))
+        val next =
+          if (up) (if (z(v)) Nil else parents ++ down)
+          else (if (z(v)) Nil else down) ++ (if (active(v)) parents else Nil)
+        search(next ++ rest, visited + ((v, up)), if (z(v)) reached else reached + v)
+    }
+    search(x.toList.map(v => (v, true)), Set.empty, Set.empty).intersect(y).isEmpty
+  }
 }
 
 object Distribution {

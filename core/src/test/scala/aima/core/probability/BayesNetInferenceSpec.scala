@@ -34,6 +34,53 @@ class BayesNetInferenceSpec extends Specification {
     }
   }
 
+  "The Markov blanket" should {
+    "screen the burglary from the calls through the alarm (figure 13.2)" in {
+      (burglaryNetwork.markovBlanket(alarm) must_== Set(burglary, earthquake, johnCalls, maryCalls)) and
+        (burglaryNetwork.markovBlanket(burglary) must_== Set(earthquake, alarm)) and
+        (burglaryNetwork.markovBlanket(johnCalls) must_== Set(alarm))
+    }
+    "hold Rain, the other parent of WetGrass, for Sprinkler (figure 13.15a)" in {
+      sprinklerNetwork.markovBlanket(sprinkler) must_== Set(cloudy, rain, wetGrass)
+    }
+  }
+
+  "D-separation" should {
+    "keep the causes of the alarm independent until it, or a call it makes, is observed (figure 13.2)" in {
+      val bn = burglaryNetwork
+      (bn.dSeparated(Set(burglary), Set(earthquake)) must beTrue) and
+        (bn.dSeparated(Set(burglary), Set(earthquake), Set(alarm)) must beFalse) and
+        (bn.dSeparated(Set(burglary), Set(earthquake), Set(maryCalls)) must beFalse) and
+        (bn.dSeparated(Set(johnCalls), Set(maryCalls)) must beFalse) and
+        (bn.dSeparated(Set(johnCalls), Set(maryCalls), Set(alarm)) must beTrue) and
+        (bn.dSeparated(Set(burglary, earthquake), Set(johnCalls, maryCalls), Set(alarm)) must beTrue)
+    }
+    "follow the common cause Cloudy and the common effect WetGrass of Sprinkler and Rain (figure 13.15a)" in {
+      val bn = sprinklerNetwork
+      (bn.dSeparated(Set(sprinkler), Set(rain)) must beFalse) and
+        (bn.dSeparated(Set(sprinkler), Set(rain), Set(cloudy)) must beTrue) and
+        (bn.dSeparated(Set(sprinkler), Set(rain), Set(cloudy, wetGrass)) must beFalse) and
+        (bn.dSeparated(Set(cloudy), Set(wetGrass), Set(sprinkler, rain)) must beTrue)
+    }
+    "imply P(X | y, z) = P(X | z) for all the values of positive probability" in {
+      val checks = for {
+        bn <- List(burglaryNetwork, sprinklerNetwork)
+        pair <- bn.variables.combinations(2).toList
+        x = pair.head
+        y = pair(1)
+        others = bn.variables.filterNot(pair.contains)
+        size <- (0 to others.size).toList
+        z <- others.combinations(size).toList
+        if bn.dSeparated(Set(x), Set(y), z.toSet)
+        row <- Factor.assignments(y :: z)
+        evidence = (y :: z).zip(row).toMap
+        // impossible evidence, e.g., wet grass with no sprinkler and no rain, is left out
+        if EnumerationAsk.enumerateAll(bn.nodes, evidence) > 0.0
+      } yield math.abs(EnumerationAsk(x, evidence, bn)(true) - EnumerationAsk(x, evidence - y, bn)(true))
+      (checks must not(beEmpty)) and (checks.forall(_ < 1e-9) must beTrue)
+    }
+  }
+
   "Prior-Sample" should {
     "sample [true, false, true, true] with frequency 0.324 in the sprinkler network" in {
       val random = new Random(1L)
