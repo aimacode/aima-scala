@@ -34,6 +34,45 @@ class BayesNetInferenceSpec extends Specification {
     }
   }
 
+  "Elimination-Ask with an order and a trace" should {
+    def scopes(steps: List[EliminationAsk.Step[Boolean]]): List[(String, Set[String])] =
+      steps.map { case (v, scope) => (v.name, scope.map(_.name)) }
+
+    "sum out Alarm into f(B, E) and then Earthquake into f(B) by default (section 13.3.2)" in {
+      val (d, steps) = EliminationAsk.trace(burglary, johnAndMary, burglaryNetwork)
+      (d(true) must beCloseTo(0.284 +/- 0.001)) and
+        (scopes(steps) must_== List(("Alarm", Set("Burglary", "Earthquake")), ("Earthquake", Set("Burglary"))))
+    }
+    "make f(A, B) instead when Earthquake is summed out first, with the same answer" in {
+      val (d, steps) = EliminationAsk.trace(burglary, johnAndMary, burglaryNetwork, Some(List(earthquake, alarm)))
+      (d(true) must beCloseTo(0.284 +/- 0.001)) and
+        (EliminationAsk(burglary, johnAndMary, burglaryNetwork, List(earthquake, alarm))(true) must
+          beCloseTo(d(true), 1e-12)) and
+        (scopes(steps) must_== List(("Earthquake", Set("Alarm", "Burglary")), ("Alarm", Set("Burglary"))))
+    }
+    "give the prior with no evidence in every order, the calls summed out first leaving factors of Alarm alone" in {
+      val noEvidence: Event[Boolean] = Map.empty
+      val orders                     = List(earthquake, alarm, johnCalls, maryCalls).permutations.toList
+      val all = orders.forall { order =>
+        val (d, steps) = EliminationAsk.trace(burglary, noEvidence, burglaryNetwork, Some(order))
+        math.abs(d(true) - 0.001) < 1e-12 && steps.map(_._1) == order
+      }
+      val (_, steps) =
+        EliminationAsk.trace(burglary, noEvidence, burglaryNetwork, Some(List(johnCalls, maryCalls, alarm, earthquake)))
+      (all must beTrue) and
+        (scopes(steps).map(_._2) must_== List(
+          Set("Alarm"),
+          Set("Alarm"),
+          Set("Burglary", "Earthquake"),
+          Set("Burglary")
+        ))
+    }
+    "reject an order that does not list each hidden variable once" in {
+      EliminationAsk(burglary, Map(johnCalls -> true), burglaryNetwork, List(alarm)) must
+        throwA[IllegalArgumentException]
+    }
+  }
+
   "The Markov blanket" should {
     "screen the burglary from the calls through the alarm (figure 13.2)" in {
       (burglaryNetwork.markovBlanket(alarm) must_== Set(burglary, earthquake, johnCalls, maryCalls)) and
