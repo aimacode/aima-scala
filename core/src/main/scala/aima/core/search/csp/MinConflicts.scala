@@ -27,13 +27,18 @@ import scala.util.Random
   */
 object MinConflicts {
 
+  /** The value v of the variable that minimizes CONFLICTS(csp, var, v, current), ties broken at random. */
+  def minConflictsValue[Var, Value](csp: CSP[Var, Value], variable: Var, current: Map[Var, Value], random: Random)
+      : Value = {
+    val conflicts = csp.domainOf(variable).map(value => (value, csp.conflicts(variable, value, current)))
+    val fewest    = conflicts.map(_._2).min
+    val best      = conflicts.collect { case (value, n) if n == fewest => value }
+    best(random.nextInt(best.size))
+  }
+
   def apply[Var, Value](csp: CSP[Var, Value], maxSteps: Int, random: Random): Option[Map[Var, Value]] = {
-    def minConflictsValue(variable: Var, current: Map[Var, Value]): Value = {
-      val conflicts = csp.domainOf(variable).map(value => (value, csp.conflicts(variable, value, current)))
-      val fewest    = conflicts.map(_._2).min
-      val best      = conflicts.collect { case (value, n) if n == fewest => value }
-      best(random.nextInt(best.size))
-    }
+    def minConflictsValue(variable: Var, current: Map[Var, Value]): Value =
+      MinConflicts.minConflictsValue(csp, variable, current, random)
 
     @tailrec def loop(current: Map[Var, Value], i: Int): Option[Map[Var, Value]] =
       if (i > maxSteps) None
