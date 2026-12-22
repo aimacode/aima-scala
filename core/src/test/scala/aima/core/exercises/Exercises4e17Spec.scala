@@ -336,7 +336,7 @@ object Exercises4e17Spec {
     Vector(Vector(0.5, 0.5), Vector(0.5, 0.5)), Vector(Vector(0.8, 0.2), Vector(0.3, 0.7)))
   val rewards: Vector[Vector[Double]] = Vector(Vector(5.0, -10.0), Vector(-20.0, 5.0), Vector(-1.0, -1.0))
 
-  val voicemail: DecisionProcess[Int, Int, Int] = DecisionProcess[Int, Int, Int](
+  val voicemail: DecisionProcess[Int, Int, Int] = new DecisionProcess[Int, Int, Int](
     List(0, 1),
     List(0, 1, 2),
     List(0, 1),
