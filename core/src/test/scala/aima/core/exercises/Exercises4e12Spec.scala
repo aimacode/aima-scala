@@ -39,7 +39,7 @@ class Exercises4e12Spec extends Specification {
     // as in the authors' answer
     List(1, 2, 3).map(px) must beCloseToList(List(1.0 / 2, 1.0 / 3, 1.0 / 6))
     List(1, 2, 3).map(py) must beCloseToList(List(1.0 / 2, 1.0 / 8, 3.0 / 8))
-    val joint = JointDistribution(List(x, y), (for {
+    val joint = JointDistribution[Int](List(x, y), (for {
       i <- List(1, 2, 3)
       j <- List(1, 2, 3)
     } yield (List(i, j), px(i) * py(j))).toMap)
@@ -66,7 +66,7 @@ class Exercises4e12Spec extends Specification {
     val known = Map(List(0, 0, 0) -> 0.01, List(0, 0, 1) -> 0.02, List(0, 1, 0) -> 0.03, List(1, 0, 0) -> 0.01,
       List(1, 0, 1) -> 0.1)
     def independentSlice(cells: List[Double]): Boolean =
-      cells.forall(_ > 0) && JointDistribution(List(b, c), List(List(0, 0), List(0, 1), List(1, 0), List(1, 1)).zip(cells).toMap)
+      cells.forall(_ > 0) && JointDistribution[Int](List(b, c), List(List(0, 0), List(0, 1), List(1, 0), List(1, 1)).zip(cells).toMap)
         .isIndependent(List(b, c))
     val xs = grid.filter(x => independentSlice(List(known(List(0, 0, 0)), known(List(0, 0, 1)), known(List(0, 1, 0)), x)))
     xs.size must_== 1
@@ -104,7 +104,7 @@ class Exercises4e12Spec extends Specification {
     val p      = randomJoint(List("A", "B", "C"), random)
     def marginal(names: String*): Event[Boolean] => Double = e => prob(p, restrict(e, names))
     def c(names: String, given: String): Event[Boolean] => Double =
-      e => cond(p, restrict(e, names.map(_.toString)), restrict(e, given.map(_.toString)))
+      e => cond(p, restrict(e, letters(names)), restrict(e, letters(given)))
     def times(fs: (Event[Boolean] => Double)*): Event[Boolean] => Double = e => fs.map(_(e)).product
     val abc = marginal("A", "B", "C")
     val identities = List(
@@ -146,7 +146,7 @@ class Exercises4e12Spec extends Specification {
     // recognizes, and a generic joint does not
     val a = randomJoint(List("A", "B", "C"), random, List(List("A"), List("B", "C")))
     independentGiven(a, v("A"), v("B"), List(v("C"))) must beTrue
-    val ac = JointDistribution(List(v("A"), v("C")), events(List(v("A"), v("C"))).map(e => (List(e(v("A")), e(v("C"))), prob(a, e))).toMap)
+    val ac = JointDistribution[Boolean](List(v("A"), v("C")), events(List(v("A"), v("C"))).map(e => (List(e(v("A")), e(v("C"))), prob(a, e))).toMap)
     ac.isIndependent(List(v("A"), v("C"))) must beTrue
     val b = randomJoint(List("A", "B", "C"), random, List(List("A", "C"), List("B", "C")))
     independentGiven(b, v("A"), v("B"), List(v("C"))) must beTrue
@@ -303,6 +303,9 @@ object Exercises4e12Spec {
 
   def ev(pairs: (String, Boolean)*): Event[Boolean] = pairs.map { case (name, value) => (v(name), value) }.toMap
 
+  /** The variables named by the letters of a string, e.g., "BC" for B and C. */
+  def letters(s: String): List[String] = s.map(_.toString).toList
+
   def restrict(e: Event[Boolean], names: Seq[String]): Event[Boolean] = names.map(n => (v(n), e(v(n)))).toMap
 
   def cpt0(p: Double): Map[List[Boolean], Double] = Map(List.empty[Boolean] -> p)
@@ -337,12 +340,12 @@ object Exercises4e12Spec {
         a <- x.domain
         b <- y.domain
       } yield (List(a, b), cond(p, Map(x -> a, y -> b), given))
-      JointDistribution(List(x, y), slice.toMap).isIndependent(List(x, y))
+      JointDistribution[V](List(x, y), slice.toMap).isIndependent(List(x, y))
     }
 
   /** The joint of a Bayesian network, the product of its CPTs. */
   def jointOf(bn: BayesNet[Boolean]): JointDistribution[Boolean] =
-    JointDistribution(bn.variables, events(bn.variables).map { e =>
+    JointDistribution[Boolean](bn.variables, events(bn.variables).map { e =>
       (bn.variables.map(e), bn.nodes.map(n => n.p(e(n.variable), e)).product)
     }.toMap)
 
@@ -358,7 +361,7 @@ object Exercises4e12Spec {
       (variables.map(e), factors.map { case (scope, f) => f(scope.map(e)) }.product)
     }
     val total = table.map(_._2).sum
-    JointDistribution(variables, table.map { case (values, w) => (values, w / total) }.toMap)
+    JointDistribution[Boolean](variables, table.map { case (values, w) => (values, w / total) }.toMap)
   }
 
   /** A Bayesian network with the given variables and parents, and random CPTs. */
