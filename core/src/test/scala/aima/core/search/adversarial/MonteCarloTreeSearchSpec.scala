@@ -1,5 +1,6 @@
 package aima.core.search.adversarial
 
+import aima.core.search.problems.{TicTacToe, TicTacToeState}
 import org.specs2.mutable.Specification
 
 import scala.util.Random
@@ -24,6 +25,14 @@ class MonteCarloTreeSearchSpec extends Specification {
   "From a terminal state" should {
     "the search return no action" in {
       mcts(3L)((4, "MAX")) must beEqualTo(0)
+    }
+  }
+
+  "In tic-tac-toe with O to move" should {
+    "O take its only winning square, whose utility for O is 1" in {
+      val game  = TicTacToe()
+      val state = game.state('O', List((1, 1), (1, 3), (3, 1)), List((2, 2), (2, 3)))
+      MonteCarloTreeSearch.monteCarloTreeSearch[Char, TicTacToeState, (Int, Int)](game, (0, 0), 2000, new Random(4L))(state) must beEqualTo((2, 1))
     }
   }
 }

@@ -60,10 +60,10 @@ object MonteCarloTreeSearch {
       }
 
     @tailrec def simulate(s: STATE): Double =
-      if (g.isTerminalState(s)) g.getUtility(s).value
+      if (g.isTerminalState(s)) g.utility(s, player).value
       else
         g.getActions(s) match {
-          case Nil     => g.getUtility(s).value
+          case Nil     => g.utility(s, player).value
           case actions => simulate(g.result(s, actions(random.nextInt(actions.size))))
         }
 
@@ -73,7 +73,7 @@ object MonteCarloTreeSearch {
     // one SELECT / EXPAND / SIMULATE / BACK-PROPAGATE cycle on the subtree of node: the updated subtree and the result
     def iterate(node: Node): (Node, Double) =
       if (g.isTerminalState(node.state)) {
-        val result = g.getUtility(node.state).value
+        val result = g.utility(node.state, player).value
         (backPropagate(node, result), result)
       } else
         node.children match {

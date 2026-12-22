@@ -22,6 +22,9 @@ package aima.core.search.adversarial
   *
   * Figure 5.3 (3rd edition; 5.3 in the 4th edition as MINIMAX-SEARCH).
   *
+  * The utility is that of the player to move in the state given to the search, as UTILITY(state, player) in the
+  * 4th edition, so that the search plays for either player of a zero-sum game.
+  *
   * @author Donato Meoli
   * @author Aditya Lahiri
   * @author Shawn Garner
@@ -33,26 +36,26 @@ object MinimaxDecision {
       g: Game[PLAYER, STATE, ACTION],
       noAction: ACTION
   ): (STATE) => ACTION = {
-    def maxValue(state: STATE): UtilityValue =
-      if (g.isTerminalState(state)) g.getUtility(state)
+    def maxValue(state: STATE, player: PLAYER): UtilityValue =
+      if (g.isTerminalState(state)) g.utility(state, player)
       else
         g.getActions(state).foldLeft(UtilityValue(Double.NegativeInfinity)) { (v, a) =>
-          val w = minValue(g.result(state, a))
+          val w = minValue(g.result(state, a), player)
           if (w > v) w else v
         }
 
-    def minValue(state: STATE): UtilityValue =
-      if (g.isTerminalState(state)) g.getUtility(state)
+    def minValue(state: STATE, player: PLAYER): UtilityValue =
+      if (g.isTerminalState(state)) g.utility(state, player)
       else
         g.getActions(state).foldLeft(UtilityValue(Double.PositiveInfinity)) { (v, a) =>
-          val w = maxValue(g.result(state, a))
+          val w = maxValue(g.result(state, a), player)
           if (w < v) w else v
         }
 
     (state: STATE) =>
       g.getActions(state) match {
         case Nil     => noAction
-        case actions => actions.maxBy(a => minValue(g.result(state, a)))
+        case actions => actions.maxBy(a => minValue(g.result(state, a), g.getPlayer(state)))
       }
   }
 }

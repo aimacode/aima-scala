@@ -1,6 +1,6 @@
 package aima.core.search.adversarial
 
-import aima.core.search.problems.TwoPlayerGame
+import aima.core.search.problems.{TicTacToe, TicTacToeState, TwoPlayerGame}
 import org.specs2.mutable.Specification
 
 /**
@@ -60,6 +60,14 @@ class MinimaxSearchSpec extends Specification {
   "the decision at a terminal state" should {
     "be no action" in {
       MinimaxDecision.minMaxDecision(impl, Action("none"))(State("E")) must beEqualTo(Action("none"))
+    }
+  }
+
+  "In tic-tac-toe with O to move" should {
+    "O take its only winning square, whose utility for O is 1" in {
+      val game  = TicTacToe()
+      val state = game.state('O', List((1, 1), (1, 3), (3, 1)), List((2, 2), (2, 3)))
+      MinimaxDecision.minMaxDecision[Char, TicTacToeState, (Int, Int)](game, (0, 0))(state) must beEqualTo((2, 1))
     }
   }
 }

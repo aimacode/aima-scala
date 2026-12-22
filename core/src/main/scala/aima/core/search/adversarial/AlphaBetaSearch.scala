@@ -45,36 +45,37 @@ object AlphaBetaSearch {
       g: Game[PLAYER, STATE, ACTION],
       noAction: ACTION
   ): (STATE) => ACTION = {
-    def maxValue(state: STATE, alpha: UtilityValue, beta: UtilityValue): (UtilityValue, ACTION) = {
+    def maxValue(state: STATE, alpha: UtilityValue, beta: UtilityValue, player: PLAYER): (UtilityValue, ACTION) = {
       @tailrec def loop(actions: List[ACTION], v: UtilityValue, move: ACTION, a: UtilityValue): (UtilityValue, ACTION) =
         actions match {
           case Nil => (v, move)
           case action :: rest =>
-            val v2                      = minValue(g.result(state, action), a, beta)._1
+            val v2                      = minValue(g.result(state, action), a, beta, player)._1
             val (updatedV, updatedMove) = if (v2 > v) (v2, action) else (v, move)
             if (!(updatedV < beta)) (updatedV, updatedMove)
             else loop(rest, updatedV, updatedMove, if (updatedV > a) updatedV else a)
         }
 
-      if (g.isTerminalState(state)) (g.getUtility(state), noAction)
+      if (g.isTerminalState(state)) (g.utility(state, player), noAction)
       else loop(g.getActions(state), UtilityValue(Double.NegativeInfinity), noAction, alpha)
     }
 
-    def minValue(state: STATE, alpha: UtilityValue, beta: UtilityValue): (UtilityValue, ACTION) = {
+    def minValue(state: STATE, alpha: UtilityValue, beta: UtilityValue, player: PLAYER): (UtilityValue, ACTION) = {
       @tailrec def loop(actions: List[ACTION], v: UtilityValue, move: ACTION, b: UtilityValue): (UtilityValue, ACTION) =
         actions match {
           case Nil => (v, move)
           case action :: rest =>
-            val v2                      = maxValue(g.result(state, action), alpha, b)._1
+            val v2                      = maxValue(g.result(state, action), alpha, b, player)._1
             val (updatedV, updatedMove) = if (v2 < v) (v2, action) else (v, move)
             if (!(updatedV > alpha)) (updatedV, updatedMove)
             else loop(rest, updatedV, updatedMove, if (updatedV < b) updatedV else b)
         }
 
-      if (g.isTerminalState(state)) (g.getUtility(state), noAction)
+      if (g.isTerminalState(state)) (g.utility(state, player), noAction)
       else loop(g.getActions(state), UtilityValue(Double.PositiveInfinity), noAction, beta)
     }
 
-    (state: STATE) => maxValue(state, UtilityValue(Double.NegativeInfinity), UtilityValue(Double.PositiveInfinity))._2
+    (state: STATE) =>
+      maxValue(state, UtilityValue(Double.NegativeInfinity), UtilityValue(Double.PositiveInfinity), g.getPlayer(state))._2
   }
 }
