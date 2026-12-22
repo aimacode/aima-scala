@@ -73,6 +73,46 @@ class MDPSpec extends Specification {
     }
   }
 
+  "The sequence of value iteration" should {
+    "start from 0 and give each state its best expected reward after one step" in {
+      val v = ValueIteration.sequence(world, 3)
+      (v must haveSize(4)) and (v.head.values.forall(_ == 0.0) must beTrue) and
+        // V_1(3, 3) = 0.8 (1 - 0.04) - 0.1 (0.04) - 0.1 (0.04), and -0.04 wherever no terminal state is near
+        (v(1)((3, 3)) must beCloseTo(0.76 +/- 1e-12)) and (v(1)((1, 1)) must beCloseTo(-0.04 +/- 1e-12)) and
+        (v(1)((4, 3)) must_== 0.0)
+    }
+    "make the second Bellman update V_2(3, 3) = 0.8 (0.96) + 0.1 (0.72) + 0.1 (-0.08) = 0.832" in {
+      // moving Right, the agent stays in (3, 3), where V_1 = 0.76, or slips to (3, 2), where V_1 = -0.04
+      ValueIteration.sequence(world, 2)(2)((3, 3)) must beCloseTo(0.832 +/- 1e-12)
+    }
+    "tend to the utilities of figure 17.3 with gamma = 1" in {
+      val u = ValueIteration.sequence(world, 200).last
+      val expected = Map(
+        (1, 1) -> 0.705,
+        (1, 2) -> 0.762,
+        (1, 3) -> 0.812,
+        (2, 1) -> 0.655,
+        (2, 3) -> 0.868,
+        (3, 1) -> 0.611,
+        (3, 2) -> 0.660,
+        (3, 3) -> 0.918,
+        (4, 1) -> 0.388
+      )
+      (u((4, 3)) must_== 0.0) and (u((4, 2)) must_== 0.0) and
+        (expected.forall { case (s, v) => math.round(u(s) * 1000) == math.round(v * 1000) } must beTrue)
+    }
+    "tend to the result of Value-Iteration with gamma = 0.9" in {
+      val discounted = FourByThreeWorld(gamma = 0.9)
+      val u          = ValueIteration(discounted, 1e-12)
+      val last       = ValueIteration.sequence(discounted, 300).last
+      discounted.states.forall(s => math.abs(last(s) - u(s)) < 1e-9) must beTrue
+    }
+    "start from the given estimates" in {
+      val u0 = world.states.map(s => (s, 1.0)).toMap
+      ValueIteration.sequence(world, 0, Some(u0)) must_== List(u0)
+    }
+  }
+
   "Policy-Iteration" should {
     "find the optimal policy from any random initial policy" in {
       List(13L, 14L, 15L).map(seed => PolicyIteration(world, new Random(seed))) must_== List.fill(3)(optimal)

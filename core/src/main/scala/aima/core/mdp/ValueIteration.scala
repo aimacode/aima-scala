@@ -48,4 +48,24 @@ object ValueIteration {
 
     loop(mdp.states.map(s => (s, 0.0)).toMap)
   }
+
+  /** The first k steps of value iteration, as the list V<sub>0</sub>, ..., V<sub>k</sub> of the utility estimates:
+    * V<sub>0</sub> is u0 (0 in every state by default) and V<sub>i+1</sub>(s) = max<sub>a &isin; A(s)</sub>
+    * &sum;<sub>s&prime;</sub> P(s&prime; | s, a) [R(s, a, s&prime;) + &gamma; V<sub>i</sub>(s&prime;)], the Bellman
+    * update of the loop above, with V<sub>i+1</sub>(s) = 0 in a terminal state. The last estimate tends to the
+    * result of [[ValueIteration.apply]] as k grows.
+    */
+  def sequence[S, A](mdp: MDP[S, A], k: Int, u0: Option[Map[S, Double]] = None): List[Map[S, Double]] = {
+    MDP.requireDiscount(mdp)
+    require(k >= 0, s"the number of steps must be nonnegative, not $k")
+    val start = u0.getOrElse(mdp.states.map(s => (s, 0.0)).toMap)
+    List.iterate(start, k + 1) { u =>
+      mdp.states.map { s =>
+        mdp.actions(s).map(MDP.qValue(mdp, s, _, u)) match {
+          case Nil     => (s, 0.0)
+          case qValues => (s, qValues.max)
+        }
+      }.toMap
+    }
+  }
 }
