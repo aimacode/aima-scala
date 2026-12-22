@@ -8,6 +8,7 @@ import org.specs2.mutable.Specification
 
 import scala.collection.immutable.Queue
 import scala.reflect.ClassTag
+import scala.math.Ordering.Double.TotalOrdering
 import scala.util.Random
 
 /**
