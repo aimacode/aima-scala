@@ -69,6 +69,38 @@ class GameTheorySpec extends Specification {
     }
   }
 
+  "The mixed Nash equilibria" should {
+    "be (testify, testify) alone in the prisoner's dilemma" in {
+      StrategicGames.mixedNashEquilibria(ali, bo) must beLike {
+        case List((x, y)) => (close(x, Vector(1.0, 0.0)) must beTrue) and (close(y, Vector(1.0, 0.0)) must beTrue)
+      }
+    }
+    "be the maximin strategies [7/12, 5/12] of two-finger Morra played as a general-sum game" in {
+      val morra = matrix(Vector(2, -3), Vector(-3, 4))
+      StrategicGames.mixedNashEquilibria(morra, morra.map(_.map(-_))) must beLike {
+        case List((x, y)) =>
+          (close(x, Vector(7.0 / 12.0, 5.0 / 12.0)) must beTrue) and
+            (close(y, Vector(7.0 / 12.0, 5.0 / 12.0)) must beTrue)
+      }
+    }
+    "be the two pure equilibria and a mixed one, 2 y_0 = y_1 and 2 x_0 = x_1, in the coordination game" in {
+      val coordination = matrix(Vector(2, 0), Vector(0, 1))
+      val equilibria   = StrategicGames.mixedNashEquilibria(coordination, coordination)
+      def row(i: Int, y: Vector[Double]): Double    = y.indices.map(j => coordination(i)(j) * y(j)).sum
+      def column(j: Int, x: Vector[Double]): Double = x.indices.map(i => x(i) * coordination(i)(j)).sum
+      // no pure deviation pays more than the equilibrium
+      val stable = equilibria.forall {
+        case (x, y) =>
+          val value = x.indices.map(i => x(i) * row(i, y)).sum
+          x.indices.forall(i => row(i, y) <= value + 1e-9) && y.indices.forall(j => column(j, x) <= value + 1e-9)
+      }
+      (equilibria.take(2) must_== List((Vector(1.0, 0.0), Vector(1.0, 0.0)), (Vector(0.0, 1.0), Vector(0.0, 1.0)))) and
+        (equilibria must haveSize(3)) and
+        (close(equilibria(2)._1, Vector(1.0 / 3.0, 2.0 / 3.0)) must beTrue) and
+        (close(equilibria(2)._2, Vector(1.0 / 3.0, 2.0 / 3.0)) must beTrue) and (stable must beTrue)
+    }
+  }
+
   "A zero-sum game" should {
     "have value -1/12 and strategies [7/12, 5/12] in two-finger Morra" in {
       val solution = StrategicGames.solveZeroSumGame(matrix(Vector(2, -3), Vector(-3, 4)))
