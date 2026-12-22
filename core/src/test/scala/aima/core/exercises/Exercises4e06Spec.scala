@@ -159,8 +159,9 @@ class Exercises4e06Spec extends Specification {
       assigns
     }
     val ratios = List(0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 7.0)
-    val work   = ratios.map(r => List.fill(20)(effort(r)).sum)
-    val peak   = work.indexOf(work.max)
+    // the median over 20 instances, since the effort has a heavy tail even at the low ratios
+    val work = ratios.map(r => median(List.fill(20)(effort(r))))
+    val peak = work.indexOf(work.max)
     // the solving effort is low at both ends and peaks in a critical range, as in the authors' answer
     (0 < peak && peak < ratios.size - 1) must beTrue
     (2 * work.head < work.max && 2 * work.last < work.max) must beTrue
@@ -249,6 +250,12 @@ class Exercises4e06Spec extends Specification {
 }
 
 object Exercises4e06Spec {
+
+  def median(xs: List[Int]): Double = {
+    val sorted = xs.sorted
+    val k      = sorted.size / 2
+    if (sorted.size % 2 == 1) sorted(k).toDouble else (sorted(k - 1) + sorted(k)) / 2.0
+  }
 
   def differentValues[Var, Value]: (Var, Value, Var, Value) => Boolean = (_, a, _, b) => a != b
 
