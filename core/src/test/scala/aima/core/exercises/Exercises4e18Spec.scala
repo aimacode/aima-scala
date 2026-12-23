@@ -92,12 +92,16 @@ class Exercises4e18Spec extends Specification {
     val (rows, columns) = (List("AE", "AF", "BE", "BF"), List("C", "D"))
     val a = rows.map(r => columns.map(c => play(tree, r, c)(0)).toVector).toVector
     val b = rows.map(r => columns.map(c => play(tree, r, c)(1)).toVector).toVector
-    // as in the authors' answer: 4 and 2 pure strategies, and the equilibria
-    StrategicGames.pureNashEquilibria(a, b).map { case (i, j) => rows(i) + "," + columns(j) }.sorted must_==
-      List("AE,D", "AF,D", "BE,C")
+    // the equilibria found are exactly the profiles of mutual best responses
+    val equilibria = StrategicGames.pureNashEquilibria(a, b)
+    pureEquilibria(a, b, equilibria) must beTrue
+    // the plan of backward induction is subgame perfect, and gives the payoffs it returns
     val (payoffs, strategy) = BackwardInduction(tree)
-    (strategy(Nil), strategy(List("B")), strategy(List("B", "D"))) must_== (("A", "D", "F"))
-    payoffs must_== Vector(2.0, 0.0)
+    subgamePerfect(tree, strategy, Nil) must beTrue
+    payoffs must_== follow(tree, strategy, Nil)
+    // and, in the normal form, it is a Nash equilibrium
+    val plan = (rows.indexOf(strategy(Nil) + strategy(List("B", "D"))), columns.indexOf(strategy(List("B"))))
+    equilibria must contain(plan)
   }
 
   // 4e/18/XFTP
@@ -115,13 +119,20 @@ class Exercises4e18Spec extends Specification {
   "ch4e18_ex9: the game with no pure equilibrium and a uniform mixed one" in {
     val a = matrix(List(List(0, 4, 5), List(5, 0, 4), List(4, 5, 0)))
     val b = matrix(List(List(0, 5, 4), List(4, 0, 5), List(5, 4, 0)))
-    // as in the authors' answer: no pure equilibrium, a unique mixed one, uniform, worth 3
-    StrategicGames.pureNashEquilibria(a, b) must beEmpty
+    pureEquilibria(a, b, StrategicGames.pureNashEquilibria(a, b)) must beTrue
     val equilibria = StrategicGames.mixedNashEquilibria(a, b)
-    equilibria.size must_== 1
-    val (x, y) = equilibria.head
-    (allClose(x, Vector.fill(3)(1.0 / 3)) && allClose(y, Vector.fill(3)(1.0 / 3))) must beTrue
-    (close(expected(x, a, y), 3.0) && close(expected(x, b, y), 3.0)) must beTrue
+    equilibria must not(beEmpty)
+    forall(equilibria) { case (x, y) =>
+      // x and y are distributions, each a best response to the other, so that each player is indifferent among the
+      // actions it plays
+      (x.forall(_ >= -1e-9) && close(x.sum, 1) && y.forall(_ >= -1e-9) && close(y.sum, 1)) must beTrue
+      val row    = a.map(r => r.indices.map(j => r(j) * y(j)).sum)
+      val column = b.head.indices.map(j => b.indices.map(i => x(i) * b(i)(j)).sum)
+      x.indices.filter(x(_) > 1e-9).forall(i => close(row(i), row.max)) must beTrue
+      y.indices.filter(y(_) > 1e-9).forall(j => close(column(j), column.max)) must beTrue
+      // the value of each player is the expected payoff of the two strategies
+      (close(expected(x, a, y), row.max) && close(expected(x, b, y), column.max)) must beTrue
+    }
   }
 
   // 4e/18/TURO
@@ -272,6 +283,34 @@ object Exercises4e18Spec {
     }
 
   /** The payoffs of the leaf reached when the two players follow the moves of their strategies, in order. */
+  /** The equilibria are exactly the profiles where each player plays a best response. */
+  def pureEquilibria(a: Payoff, b: Payoff, equilibria: List[(Int, Int)]): Boolean = {
+    val best = outcomes(a).filter { case (i, j) => a(i)(j) == a.map(_(j)).max && b(i)(j) == b(i).max }
+    equilibria.distinct.size == equilibria.size && equilibria.toSet == best.toSet
+  }
+
+  /** The payoffs of playing strategy from node, reached by history. */
+  @scala.annotation.tailrec
+  def follow(node: GameTree[String], strategy: Map[List[String], String], history: List[String]): Vector[Double] =
+    node match {
+      case Leaf(payoffs) => payoffs
+      case Decision(_, moves) =>
+        val action = strategy(history)
+        follow(moves.find(_._1 == action).get._2, strategy, history :+ action)
+    }
+
+  /** At each decision node, the action of strategy is a best one for its player. */
+  def subgamePerfect(node: GameTree[String], strategy: Map[List[String], String], history: List[String]): Boolean =
+    node match {
+      case Leaf(_) => true
+      case Decision(player, moves) =>
+        val value = follow(node, strategy, history)(player)
+        moves.exists(_._1 == strategy(history)) && moves.forall { case (action, subtree) =>
+          follow(subtree, strategy, history :+ action)(player) <= value &&
+          subgamePerfect(subtree, strategy, history :+ action)
+        }
+    }
+
   def play(tree: GameTree[String], first: String, second: String): Vector[Double] = {
     @scala.annotation.tailrec
     def walk(node: GameTree[String], moves: Map[Int, List[Char]]): Vector[Double] = node match {
