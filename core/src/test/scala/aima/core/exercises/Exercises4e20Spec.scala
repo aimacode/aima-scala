@@ -199,27 +199,35 @@ class Exercises4e20Spec extends Specification {
             val py = if (y == 0) lambda else 1 - lambda
             c * (math.log(py) + math.log(if (x1 == y) p1 else 1 - p1) + math.log(if (x2 == y) p2 else 1 - p2))
         }.sum
-      // (a) the estimate of the authors' answer maximizes the likelihood of M1
-      val num = 2 * n((0, 0, 0)) + n((0, 1, 0)) + n((0, 1, 1)) + n((1, 0, 0)) + n((1, 0, 1)) + 2 * n((1, 1, 1))
-      val p      = num / (2 * total)
+      // the counting estimates of M2, where each feature has its own parameter
       val lambda = n.collect { case ((_, _, 0), c) => c }.sum / total
-      if (!(0 < p && p < 1 && 0 < lambda && lambda < 1)) true
+      val p1     = n.collect { case ((x1, _, y), c) if x1 == y => c }.sum / total
+      val p2     = n.collect { case ((_, x2, y), c) if x2 == y => c }.sum / total
+      if (!(0 < lambda && lambda < 1 && 0 < p1 && p1 < 1 && 0 < p2 && p2 < 1)) true
       else {
+        val top  = logLikelihood(lambda, p1, p2)
         val grid = (1 until 200).map(_ / 200.0)
-        val m1   = grid.forall(q => logLikelihood(lambda, p, p) >= logLikelihood(lambda, q, q) - 1e-9)
-        // (c) the likelihood of M2 at its own estimates is at least that of M1
-        val p1 = n.collect { case ((x1, _, y), c) if x1 == y => c }.sum / total
-        val p2 = n.collect { case ((_, x2, y), c) if x2 == y => c }.sum / total
-        m1 && (!(0 < p1 && p1 < 1 && 0 < p2 && p2 < 1) || logLikelihood(lambda, p1, p2) >= logLikelihood(lambda, p, p) - 1e-9)
+        // they maximize the likelihood of M2, one parameter at a time
+        val m2 = grid.forall { q =>
+          List(logLikelihood(q, p1, p2), logLikelihood(lambda, q, p2), logLikelihood(lambda, p1, q)).max <= top + 1e-9
+        }
+        // (c) and its likelihood is at least that of M1, the case p1 = p2, at every p
+        m2 && grid.forall(q => logLikelihood(lambda, q, q) <= top + 1e-9)
       }
     }.forall(identity) must beTrue
-    // (b) as in the authors' answer: Y = 0, then Y = 1
+    // (b) the class of largest joint probability is the sign of the log odds of naive Bayes
     def classify(lambda: Double, p: Double, x1: Int, x2: Int): Int =
       List(0, 1).maxBy { y =>
         (if (y == 0) lambda else 1 - lambda) * (if (x1 == y) p else 1 - p) * (if (x2 == y) p else 1 - p)
       }
-    classify(3.0 / 4, 5.0 / 8, 0, 0) must_== 0
-    classify(3.0 / 5, 3.0 / 7, 0, 0) must_== 1
+    // log P(Y = 0 | x1, x2) - log P(Y = 1 | x1, x2)
+    def logOdds(lambda: Double, p: Double, x1: Int, x2: Int): Double =
+      math.log(lambda / (1 - lambda)) + List(x1, x2).map(x => (if (x == 0) 1 else -1) * math.log(p / (1 - p))).sum
+    (for {
+      (lambda, p) <- List((3.0 / 4, 5.0 / 8), (3.0 / 5, 3.0 / 7))
+      x1          <- List(0, 1)
+      x2          <- List(0, 1)
+    } yield classify(lambda, p, x1, x2) == (if (logOdds(lambda, p, x1, x2) >= 0) 0 else 1)).forall(identity) must beTrue
   }
 }
 
