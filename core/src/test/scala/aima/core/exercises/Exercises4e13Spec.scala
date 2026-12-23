@@ -512,9 +512,11 @@ class Exercises4e13Spec extends Specification {
     val bn      = dag("A->B B->C B->D C->E D->E", random = new Random(33L))
     val problem = new EliminationOrder(bn, "D", ev("E" -> true, "C" -> true))
     val order   = orderSearch.search(problem, "").get
-    // first A and then B, with cost 2 + 2 = 4, as in the authors' answer
+    // first A and then B, with cost 4 + 4 = 8, as in the authors' answer
     order must_== List("A", "B")
-    order.indices.map(i => problem.stepCost(order.take(i), order(i), order.take(i + 1))).sum must_== 4
+    order.indices.map(i => problem.stepCost(order.take(i), order(i), order.take(i + 1))).sum must_== 8
+    // first B and then A costs 8 + 4 = 12
+    problem.stepCost(Nil, "B", List("B")) + problem.stepCost(List("B"), "A", List("B", "A")) must_== 12
   }
 
   // 4e/13/TANB
@@ -1130,7 +1132,8 @@ object Exercises4e13Spec {
     steps.map(_._2).reduceLeft((a, b) => if (b.size > a.size) b else a).map(_.name).toList.sorted
 
   /** The search of the authors' answer: a state is the list of the variables eliminated so far, an action
-    * eliminates one more, and its cost is the size of the table of the factor that the elimination creates.
+    * eliminates one more, and its cost is the size of the table that the join step creates, i.e., of the product of
+    * the factors that mention the variable, before it is summed out.
     */
   final class EliminationOrder(bn: BayesNet[Boolean], x: String, e: Event[Boolean]) extends Problem[List[String], String] {
     val hidden: List[String]                     = bn.variables.map(_.name).filter(n => n != x && !e.contains(v(n)))
@@ -1140,7 +1143,8 @@ object Exercises4e13Spec {
     def result(state: List[String], action: String): List[String] = state :+ action
     def stepCost(state: List[String], action: String, childPrime: List[String]): Int = {
       val steps = trace(bn, x, e, childPrime ++ hidden.filterNot(childPrime.contains))._2
-      1 << steps(state.size)._2.size
+      val (variable, scope) = steps(state.size)
+      1 << (scope + variable).size
     }
   }
 
